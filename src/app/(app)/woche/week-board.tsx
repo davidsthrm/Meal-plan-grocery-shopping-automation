@@ -190,6 +190,12 @@ export function WeekBoard({
       press = null;
       const moving = latest.current.find((meal) => meal.id === from.cell.dataset.slot);
       if (!moving) return;
+      // A pointer that is gone already, lifted the moment the hold ran out, picks up nothing.
+      try {
+        list.setPointerCapture(from.id);
+      } catch {
+        return;
+      }
       const rect = from.cell.getBoundingClientRect();
       const boxes = [...list.querySelectorAll<HTMLElement>("[data-place]")].map((place) => {
         const box = place.getBoundingClientRect();
@@ -214,7 +220,6 @@ export function WeekBoard({
         moving,
         over: null,
       };
-      list.setPointerCapture(from.id);
       list.dataset.dragging = "";
       from.cell.dataset.lifted = "";
       from.cell.style.transformOrigin = `${from.x - rect.left}px ${from.y - rect.top}px`;
