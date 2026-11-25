@@ -4430,6 +4430,18 @@ main > .page {
     margin-inline: -0.75rem;
     padding-inline: 0.75rem;
   }
+  /*
+   * Another note chosen is there at once, with a short fade instead of the picked-up note's
+   * zoom from 95%: scaling in on every tap read as a web page's effect (25 November 2026).
+   */
+  .panes .zoom-in {
+    animation: fade-in 100ms ease backwards;
+  }
+}
+@media (width >= 64rem) and (prefers-reduced-motion: reduce) {
+  .panes .zoom-in {
+    animation: none;
+  }
 }
 /*
  * The animation itself is never switched, only where it starts: a change of its name starts
