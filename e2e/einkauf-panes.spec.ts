@@ -4,7 +4,9 @@ import { sheet, tile } from "./helpers";
 
 // From 64rem (1024px) on, an iPad held across and a laptop, Einkauf lies in two panes: the
 // notes of the week as rows at the left, the open note beside them. The desktop project is
-// 1280px wide; the iPad of `tablet-webkit` is 810px upright and is turned across here.
+// 1280px wide; the iPad of `tablet-webkit` is 810px upright and is turned across here. The
+// page learns the width from a cookie its own script sets (`WideScreen`); each test starts
+// without it, as a first visit.
 
 // A week far enough ahead that every errand of it is still to come.
 const WEEK = "2027-03-01";
@@ -27,6 +29,29 @@ const row = (page: Page, note: string) =>
   rows(page).getByRole("link", { name: new RegExp(`^${note}`) });
 /** The pane of the notes. */
 const notesPane = (page: Page) => page.locator(".pane-list");
+/** Whether the device has told the server that its screen is wide. */
+const saidWide = async (page: Page) =>
+  (await page.context().cookies()).some(({ name, value }) => name === "panes" && value === "1");
+
+test("the first visit on a wide screen opens a note after one more read", async ({ page }) => {
+  await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
+  const reads: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["rsc"] === "1" && new URL(request.url()).pathname === "/einkauf") {
+      reads.push(request.url());
+    }
+  });
+  await page.goto(`/einkauf?w=${WEEK}`);
+  // Drawn as tiles first, the page asks once more and opens the week's first note.
+  await expect(sheet(page, MONDAY)).toBeVisible();
+  await expect(page).toHaveURL(`/einkauf?w=${WEEK}`);
+  expect(await saidWide(page)).toBe(true);
+  await page.waitForTimeout(1000);
+  expect(reads).toHaveLength(1);
+  // One heading for the page, the week's; the note's title under it.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("1.–7. März");
+  await expect(sheet(page, MONDAY).getByRole("heading", { level: 2 })).toHaveCount(1);
+});
 
 /** A day as the app writes it, `days` from today in the household's time zone. */
 function fromToday(days: (weekday: number) => number): { date: string; monday: string } {
@@ -43,6 +68,10 @@ test("the notes lie beside the next errand, open without a note in the address @
   // The next dm is today or later, the only note with something on it.
   const next = fromToday((weekday) => (6 - weekday + 7) % 7);
   await page.goto(`/einkauf?w=${next.monday}&zettel=${next.date}.drugstore`);
+  // A note in the address is open on any screen; told that this one is wide, the page has
+  // the week's heading over both panes.
+  await expect.poll(() => saidWide(page)).toBe(true);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await page.getByLabel("Was").fill("Zahnpasta");
   await page.getByRole("button", { name: "Hinzufügen" }).click();
   await expect(page.getByRole("button", { name: "Zahnpasta: gekauft" })).toBeVisible();
@@ -106,14 +135,16 @@ test("choosing a note changes the right pane and the address, not the left one",
   ]);
   await expect(page.getByRole("button", { name: "Zettel anlegen" })).toBeVisible();
 
-  // With a row in focus, arrow up and down open the note above or below.
+  // With a row in focus, arrow up and down open the note above or below, in place of the
+  // address: Back goes to where the tap came from.
   await row(page, DRUGSTORE).focus();
   await page.keyboard.press("ArrowUp");
   await expect(page).toHaveURL(new RegExp(`zettel=${WEEK}\\.supermarket`));
   await expect(sheet(page, MONDAY)).toBeVisible();
   await expect(row(page, MONDAY)).toBeFocused();
   await page.goBack();
-  await expect(sheet(page, DRUGSTORE)).toBeVisible();
+  await expect(page).toHaveURL(`/einkauf?w=${WEEK}`);
+  await expect(sheet(page, MONDAY)).toBeVisible();
 });
 
 test("a line written in the open note shows there, and its count at the left follows", async ({
@@ -121,6 +152,7 @@ test("a line written in the open note shows there, and its count at the left fol
 }) => {
   await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
   await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(sheet(page, MONDAY)).toBeVisible();
   const monday = row(page, MONDAY);
   const open = Number((await monday.textContent())!.match(/(\d+) offen/)![1]);
 
@@ -138,16 +170,21 @@ test("below 64rem the notes are tiles and one is picked up over the page, as bef
   page,
 }) => {
   await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
-  // An iPad upright, and a phone.
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(sheet(page, MONDAY)).toBeVisible();
+  // Turned upright, an iPad stops asking for the panes; so does a phone.
   for (const size of [
     { width: 810, height: 1080 },
     { width: 390, height: 844 },
   ]) {
     await page.setViewportSize(size);
+    await expect.poll(() => saidWide(page)).toBe(false);
     await page.goto(`/einkauf?w=${WEEK}`);
     await expect(tile(page, MONDAY)).toContainText("Eier");
-    await expect(sheet(page, MONDAY)).toHaveCount(0);
-    await expect(page.locator(".note-row:visible")).toHaveCount(0);
+    // No note carried out of sight, nor the catalog's names its field offers.
+    await expect(page.locator(".pane-note")).toHaveCount(0);
+    await expect(page.locator("datalist#zutaten")).toHaveCount(0);
+    await expect(page.locator(".note-row")).toHaveCount(0);
     await tile(page, MONDAY).click();
     await expect(sheet(page, MONDAY)).toBeVisible();
     await expect(page.getByRole("link", { name: "← Alle Zettel" })).toBeVisible();
