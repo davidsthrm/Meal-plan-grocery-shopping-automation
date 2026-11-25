@@ -174,6 +174,7 @@ export function NoteSheet({
   renderedAt,
   choices,
   history,
+  heading = "h1",
 }: {
   note: NoteList;
   week: IsoDate;
@@ -188,8 +189,14 @@ export function NoteSheet({
   supermarkets: Shop[];
   /** When the server drew the page, by its clock: ticks of this device after it count more. */
   renderedAt: number;
+  /**
+   * The note's title: the page's heading where it lies alone, a heading under the week's
+   * where it lies beside the notes on a wide screen.
+   */
+  heading?: "h1" | "h2";
 }) {
   const { trip, view } = note;
+  const Heading = heading;
   const page: NotePage = { week, note: note.id, renderedAt };
   const pageLines = pageLinesOf(view);
   const drugstore = trip.place === "drugstore";
@@ -302,9 +309,9 @@ export function NoteSheet({
       <LineActions page={page} note={trip} today={now} choices={choices}>
         <div className="px-4 pt-4 pb-5 sm:px-6 print:p-0">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h1>
+            <Heading>
               <NoteHead note={note} markets={markets} />
-            </h1>
+            </Heading>
             {pageLines.length > 0 && (
               <p className="text-sm text-muted tabular-nums print:hidden">
                 <TickCount page={page} lines={pageLines} />

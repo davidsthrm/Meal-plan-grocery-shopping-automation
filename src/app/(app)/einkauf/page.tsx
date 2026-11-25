@@ -399,6 +399,7 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
               // "Jetzt einkaufen" on the next errand's tile leads to it with #laden, which only
               // a view for the shop that comes new opens.
               key={picked ? picked.id : `${shown.note.id}:default`}
+              heading={wide ? "h2" : "h1"}
               week={week}
               index={index}
               today={now}
