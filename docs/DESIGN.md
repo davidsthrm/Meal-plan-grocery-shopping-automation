@@ -125,6 +125,12 @@ The shopping notes of a week:
 - A screen reader names a note's tile, the next errand's too, by what it shows: "Aldi &
   Rewe, Montag, 23. November", not "Supermarkt", which is nowhere on it (`shownName`;
   audit, 24 November 2026).
+- Beside the open note on a wide screen the notes are rows on the paper, without an edge or a
+  card (`.note-row`): the head a tile has, its pictogram or logos, its place and its day, and
+  how much is open at the end. The open one lies on the tint of a button, as a selected row
+  of a native list; a press deepens it, nothing shrinks. The open note beside them is the
+  pad's sheet, picked up from 95% as on a phone each time another one is chosen (25 November
+  2026).
 - "Neuer Zettel" and "Haben wir schon" under the notes are rows to open, 44px tall under a
   hairline, not white cards with an edge: boxes among the notes (audit, 24 November 2026).
 - In the view for the shop the tick sits inside its box (`.tickbox-large`); on the note it
@@ -249,6 +255,15 @@ The paper metaphors in motion:
 - What a screen can do is asked of the screen, never read from the name of the device:
   widths, and `(hover: hover) and (pointer: fine)` for hover. Nothing may depend on hover or
   a mouse.
+- From 64rem (1024px, an iPad held across, a laptop) Einkauf is two panes, the notes as rows
+  beside the open note (the rule is in [SHOPPING.md](SHOPPING.md#the-page-on-a-wide-screen)).
+  Each pane scrolls on its own under the header, and the page itself stands still from the
+  header down to the screen's foot (`.panes`, unlayered in `globals.css` over the frame's
+  own sizes); a pane's end clears the iPad's home bar as a page's foot does. With a mouse and
+  a keyboard it works as a native list: a row is a link, tinted lighter under the pointer and
+  ringed in the green under the keyboard, and with a row in focus arrow up and down open the
+  note above or below (`NoteRows`). A right click on a line of the note opens the menu a
+  finger held still opens, and Escape closes it and a sheet, as on every screen.
 - The `tablet` variant (`@custom-variant` in `globals.css`) is at least 46rem wide and 30rem
   tall: an iPad either way and an iPad mini upright, not a phone held across. On it the
   recipe chooser has the week beside it, a recipe's ingredients and steps stand side by side,

@@ -335,6 +335,36 @@ specification of the receipt upload (not built yet).
   the week ahead is still empty: on a Saturday it showed the empty cart beside today's dm
   (review, 24 November 2026).
 
+## The page on a wide screen
+
+- From 64rem (1024px: an iPad held across, a laptop) the page has two panes. At the left the
+  notes of the week as rows, in the order above: the next errand first under "Nächster
+  Einkauf", what is still to do, the Merkzettel while it has entries, what is done under
+  "Erledigt", each with its supermarkets or place, its day and how much is open, as its tile
+  has them (`NoteRow`); under them "Neuer Zettel", "Haben wir schon" and "Alle Zettel als
+  PDF". At the right the open note: the same sheet as the note's own page (`NoteSheet`), with
+  "Drucken", "Als PDF" and "Jetzt einkaufen". The week's arrows and "Zum Wochenplan" stay in
+  the head above both. Below 64rem, a phone and an iPad upright, the page is as it was.
+  Chosen from drawn drafts on 25 November 2026: on a laptop and an iPad held across, the
+  tiles and a note opened over the whole page read as a phone's page stretched, the note
+  mostly empty paper, where Notes and Reminders show a list and its item side by side.
+- The open note is the one in the address (`?zettel=`), so that links, a reload, back and
+  forward work as before. Without one in the address, the next errand is open, else the
+  first note of the page; a week without any note shows the page as below 64rem, with its
+  empty state. A row is a link to its note's address: the page is read again and only the
+  right pane changes, the left one keeps its place and whatever is opened in it (see
+  [ARCHITECTURE.md](ARCHITECTURE.md#speed)). A row counts this device's ticks before the
+  server has them (`TickCount`), as the note's own count does, and a line written on the
+  note is counted at the left with the page's answer.
+- "Jetzt einkaufen" is the whole screen as before, and printed the page is the open note
+  alone, on the paper of its PDF.
+- The server does not know how wide the screen is, so the page without a note in the address
+  carries the open note on a phone too, out of sight: about the size of a note's own page
+  more, most of it the catalog's names that "Dazuschreiben" offers. A note picked up over
+  the page is drawn anew rather than kept from that hidden one: "Jetzt einkaufen" on the next
+  errand's tile leads there with `#laden`, which only a view for the shop that comes new
+  opens.
+
 ## Moving lines between notes
 
 - A line moved to another note (the arrow, above) is offered only shops that sell it

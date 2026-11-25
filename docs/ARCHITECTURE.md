@@ -113,7 +113,9 @@ decisions, code layout, routes, data access and tests of Essensplan.
   names what to keep (`pagesForTheShop`, `KeepForTheShop`): the notes of the running week,
   each note, and the next errand when it lies in the week after. From Saturday on, while
   the page shows the week ahead, it keeps the running week's notes from today on with it:
-  the day's market and dm are on them. On Saturday and Sunday the running week's own page
+  the day's market and dm are on them. A note's own page of that week does so too, since
+  the notes lie beside it on a wide screen. Every kept page of Einkauf holds both panes, so
+  a note's address opens without a connection on any screen. On Saturday and Sunday the running week's own page
   and each of its notes, once opened, are kept as on the other days (`week === running`):
   the next errand leads into its own week. A copy asked for earlier
   never replaces one asked for later. `experimental.useOffline` stays off: with it a soft
@@ -169,6 +171,13 @@ decisions, code layout, routes, data access and tests of Essensplan.
   seconds to 30 to 130ms. `router.refresh()` (LiveRefresh) and the answer to every form
   clear that memory, so a change of the household still shows at once. Prefetching runs in
   production only; the browser tests run on the dev server and do not see it.
+- A link that changes only the search part of the address keeps the page's place in the
+  router: Next.js keys a segment's state by its path, without its search params. The page is
+  read again from the server and React keeps in the DOM whatever stays the same, with its
+  scroll and what is opened in it, and the loading shape does not show (a change of the
+  search part is a transition). Einkauf's two panes rely on it: a tap on a row at the left
+  changes only the note at the right, which is drawn anew by its key
+  ([SHOPPING.md](SHOPPING.md#the-page-on-a-wide-screen)).
 - The loading shapes (`loading.tsx`) and the green progress line: see
   [DESIGN.md](DESIGN.md#app-feel-and-loading). Without a `loading.tsx` a dynamic route is not prefetched.
 - What the layout and a page both need is read once per request (`cache` of React):
@@ -282,7 +291,7 @@ decisions, code layout, routes, data access and tests of Essensplan.
 | `/import/pruefen/angaben`                  | Assigned fields that do not fit; `?feld=` one of them                                                                                                                                                                                                          |
 | `/import/pruefen/doppelt`                  | Duplicates; `?behalten=<id>&weg=<id>` asks before a merge                                                                                                                                                                                                      |
 | `/import/pruefen/schritte`                 | Steps read with doubts                                                                                                                                                                                                                                         |
-| `/einkauf`                                 | The shopping notes of a week as tiles; `?zettel=<date>.<place>` shows one of them picked up                                                                                                                                                                    |
+| `/einkauf`                                 | The shopping notes of a week as tiles; `?zettel=<date>.<place>` shows one of them picked up. From 64rem the notes are rows beside the open one, without `zettel` the next errand                                                                               |
 | `/einkauf/pdf`                             | All notes, or with `zettel` one, as a PDF                                                                                                                                                                                                                      |
 | `/merkzettel`                              | What ran out at home, as a page; the header pulls the same note down over any page                                                                                                                                                                             |
 | `/einstellungen`                           | Settings                                                                                                                                                                                                                                                       |
