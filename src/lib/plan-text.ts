@@ -4,6 +4,7 @@ import type { PlannedAt } from "@/domain/planned";
 import { VOLUME_UNIT } from "@/domain/import/servings";
 import { volumeText } from "./recipe-text";
 import type { RecipeKindGroup } from "@/domain/library/grouping";
+import type { MealMove } from "@/domain/move-meal";
 import type { Meal, PlanSlot } from "@/domain/plan";
 import type { ProteinType } from "@/domain/library/summary";
 import { groupOf, type BalanceGroup, type BalanceLine } from "@/domain/recommend/balance";
@@ -224,6 +225,23 @@ export function leftoversFirstText(
   source: { date: IsoDate; meal: Meal },
 ): string {
   return `Die Reste am ${mealPlaceText(leftovers)} sind von ${mealPlaceText(source)} und müssen danach kommen.`;
+}
+
+/**
+ * What dropping a meal on the place under the pointer does, said on the board while it is
+ * dragged: "Hierher verschieben", "Tauscht mit Kartoffelsuppe", or why leftovers cannot go.
+ */
+export function dropText(move: MealMove<{ date: IsoDate; meal: Meal; name: string }>): string {
+  switch (move.kind) {
+    case "move":
+      return "Hierher verschieben";
+    case "swap":
+      return `Tauscht mit ${move.other.name}`;
+    case "refused":
+      return leftoversFirstText(move.leftovers, move.source);
+    case "stay":
+      return "";
+  }
 }
 
 /** What a meal without a recipe says on the plan. */

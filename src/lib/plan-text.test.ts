@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leftoversFirstText, plannedAtText, targetText, whyText } from "./plan-text";
+import { dropText, leftoversFirstText, plannedAtText, targetText, whyText } from "./plan-text";
 
 describe("plannedAtText", () => {
   it("names the meal and its day", () => {
@@ -74,5 +74,22 @@ describe("leftoversFirstText", () => {
         { date: "2026-11-24", meal: "dinner" },
       ),
     ).toBe("Die Reste am Mi Mittag sind von Di Abend und müssen danach kommen.");
+  });
+});
+
+describe("dropText", () => {
+  const soup = { id: "a", date: "2026-11-24", meal: "lunch" as const, name: "Kartoffelsuppe" };
+  const rest = { id: "b", date: "2026-11-24", meal: "dinner" as const, name: "Reste" };
+
+  it("says what a drop on the place under the pointer does", () => {
+    expect(dropText({ kind: "move", slots: [] })).toBe("Hierher verschieben");
+    expect(dropText({ kind: "swap", other: soup, slots: [] })).toBe("Tauscht mit Kartoffelsuppe");
+    expect(dropText({ kind: "stay" })).toBe("");
+  });
+
+  it("says why leftovers cannot go there", () => {
+    expect(dropText({ kind: "refused", leftovers: rest, source: soup })).toBe(
+      "Die Reste am Di Abend sind von Di Mittag und müssen danach kommen.",
+    );
   });
 });
