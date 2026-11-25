@@ -349,21 +349,23 @@ specification of the receipt upload (not built yet).
   tiles and a note opened over the whole page read as a phone's page stretched, the note
   mostly empty paper, where Notes and Reminders show a list and its item side by side.
 - The open note is the one in the address (`?zettel=`), so that links, a reload, back and
-  forward work as before. Without one in the address, the next errand is open, else the
-  first note of the page; a week without any note shows the page as below 64rem, with its
-  empty state. A row is a link to its note's address: the page is read again and only the
+  forward work as before (`noteOpen`). Without one in the address, the next errand is open,
+  else the first note of the page; a week without any note shows the page as below 64rem,
+  with its empty state. A row is a link to its note's address: the page is read again and only the
   right pane changes, the left one keeps its place and whatever is opened in it (see
   [ARCHITECTURE.md](ARCHITECTURE.md#speed)). A row counts this device's ticks before the
   server has them (`TickCount`), as the note's own count does, and a line written on the
   note is counted at the left with the page's answer.
 - "Jetzt einkaufen" is the whole screen as before, and printed the page is the open note
   alone, on the paper of its PDF.
-- The server does not know how wide the screen is, so the page without a note in the address
-  carries the open note on a phone too, out of sight: about the size of a note's own page
-  more, most of it the catalog's names that "Dazuschreiben" offers. A note picked up over
-  the page is drawn anew rather than kept from that hidden one: "Jetzt einkaufen" on the next
-  errand's tile leads there with `#laden`, which only a view for the shop that comes new
-  opens.
+- The server cannot see the screen: the device says in a cookie that it is wide (`panes`,
+  `WideScreen`), and takes it back when it is not, also when an iPad is turned upright. Only
+  with it does the page without a note in the address open one beside the notes. Without it
+  the page is the tiles alone, and a phone carries no note it does not show: a note's page
+  carries every name of the catalog for "Dazuschreiben" to offer, 1,366 of them in November 2026. The first visit on a wide screen is drawn as tiles, sets the cookie and reads the
+  page once more, which then opens the note; that is the only extra read.
+- Moving between the rows with the arrow keys replaces the address instead of adding to the
+  history: Back goes to the note before them, as after a tap on a row, which adds one.
 
 ## Moving lines between notes
 

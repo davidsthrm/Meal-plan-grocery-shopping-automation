@@ -129,8 +129,10 @@ The shopping notes of a week:
   card (`.note-row`): the head a tile has, its pictogram or logos, its place and its day, and
   how much is open at the end. The open one lies on the tint of a button, as a selected row
   of a native list; a press deepens it, nothing shrinks. The open note beside them is the
-  pad's sheet, picked up from 95% as on a phone each time another one is chosen (25 November
-  2026).
+  pad's sheet. Another one chosen is there at once, fading in over 100ms, not picked up from
+  95% as on a phone: scaling in on every tap read as a web page's effect (25 November 2026).
+  Beside the notes the week is the page's heading and the note's title one under it (`h2`);
+  a note's own page below 64rem keeps it as the page's heading.
 - "Neuer Zettel" and "Haben wir schon" under the notes are rows to open, 44px tall under a
   hairline, not white cards with an edge: boxes among the notes (audit, 24 November 2026).
 - In the view for the shop the tick sits inside its box (`.tickbox-large`); on the note it
@@ -501,7 +503,8 @@ Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECT
 - The stamp of an errand finished moments ago is pressed on (`justFinished`: its last tick
   less than two minutes ago), and simply there on every later visit.
 - A market's card on the map comes up from its lower edge.
-- A note picked up comes from 95%, not from 80%.
+- A note picked up comes from 95%, not from 80%. Beside the notes on a wide screen it fades in
+  over 100ms instead, and with less motion it is simply there.
 - Asked for less motion, what comes and goes still fades but does not travel, and nothing is
   drawn.
 
