@@ -9,6 +9,7 @@ import { PdfLink } from "@/components/pdf-link";
 import { KeepForTheShop } from "@/components/service-worker";
 import { SheetHoles } from "@/components/sheet-holes";
 import { SubmitButton } from "@/components/submit-button";
+import { TickCount } from "@/components/ticks";
 import type { Shop } from "@/domain/catalog";
 import {
   addDays,
@@ -39,7 +40,8 @@ import { loadShoppingNotes, type NoteList } from "@/server/shopping/list";
 import { loadOwnRestock } from "@/server/shopping/restock";
 import { createSessionClient } from "@/server/supabase/server";
 import { buyAfterAll } from "./actions";
-import { NoteHead, NoteSheet, notBoughtText } from "./note-sheet";
+import { NoteHead, NoteSheet, notBoughtText, pageLinesOf } from "./note-sheet";
+import { NoteRows } from "./note-rows";
 import { OpenNote } from "./open-note";
 
 export const metadata: Metadata = { title: "Einkaufszettel" };
@@ -52,7 +54,8 @@ const PREVIEW = 7;
 /**
  * The shopping notes of a week. Every errand has a note of its own: the supermarket on
  * Monday, the market on Saturday. They lie next to each other as small notes; one is picked
- * up to work through it.
+ * up to work through it. On a wide screen, an iPad held across or a laptop, the notes are
+ * rows at the left and the open one lies beside them (`.panes`).
  */
 export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   const params = await props.searchParams;
@@ -63,8 +66,9 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   const running = mondayOf(now);
   const week = weekShown(one(params.w), thisWeek, household.firstWeek);
   // From Saturday on the page opens on the week ahead, while that day's market and dm are
-  // notes of the running week: its notes are read too, for the next errand.
-  const readRunning = week === thisWeek && week !== running && !one(params.zettel);
+  // notes of the running week: its notes are read too, for the next errand. Also beside a
+  // note picked up: on a wide screen the notes lie next to it.
+  const readRunning = week === thisWeek && week !== running;
   const db = await createSessionClient();
   const [
     { notes, atHome, index, members, supermarkets, readAt, choices, history },
@@ -92,38 +96,6 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
       runningNotes.map((note) => note.trip),
     );
 
-  if (picked) {
-    const notePdf = `/einkauf/pdf?w=${week}&zettel=${picked.id}`;
-    const noteTitle = `Einkaufszettel ${noteName(picked.trip)}`;
-    return (
-      <div className="mx-auto max-w-5xl">
-        {/* Printed, the note has the size and the layout of its PDF. */}
-        <style>{printRules()}</style>
-        <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <BackLink href={`/einkauf?w=${week}`}>Alle Zettel</BackLink>
-          <span className="flex gap-2">
-            {picked.open > 0 && <PrintButton href={notePdf} name={noteTitle} />}
-            <PdfLink href={notePdf} name={noteTitle} className="btn btn-small">
-              Als PDF
-            </PdfLink>
-          </span>
-        </div>
-        <NoteSheet
-          note={picked}
-          week={week}
-          index={index}
-          today={now}
-          members={members}
-          supermarkets={supermarkets}
-          renderedAt={readAt}
-          choices={choices}
-          history={history}
-        />
-        {keep && <KeepForTheShop pages={keep} readAt={readAt} />}
-      </div>
-    );
-  }
-
   const open = notes.reduce((sum, note) => sum + note.open, 0);
   const atHomeGroups = groupAtHome(atHome, index);
   // "Bei den Stührmanns": the household's name where it is a family name.
@@ -150,6 +122,11 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
         )
       : undefined;
   const nothing = nothingOnTheNotes(open + done, atHome.length, next);
+  // The note that lies open: the one in the address. On a wide screen, where the notes lie
+  // beside it, without one in the address the next errand, else the first note; on a phone
+  // and an iPad upright only one picked up shows, over the whole page.
+  const first = [...arranged.toDo, ...arranged.done][0];
+  const shown = picked ? { week, note: picked } : (next ?? (first && { week, note: first }));
   const marketsOf = (note: NoteList) =>
     note.trip.place === "supermarket" ? marketsOfNote(note.view, supermarkets) : [];
   const tile = (note: NoteList) => (
@@ -163,10 +140,27 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
       />
     </li>
   );
+  const row = (note: NoteList, of: IsoDate) => (
+    <NoteRow
+      note={note}
+      week={of}
+      today={now}
+      markets={marketsOf(note)}
+      renderedAt={readAt}
+      selected={note.id === shown?.note.id}
+    />
+  );
 
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5">
+      {/* Printed, the note has the size and the layout of its PDF. */}
+      {shown && <style>{printRules()}</style>}
+      {/* The week's head: on a phone not over a note picked up, which has its way back. */}
+      <div
+        className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-2.5 ${
+          picked ? "max-lg:hidden" : ""
+        } ${shown ? "print:hidden" : ""}`}
+      >
         <div>
           <p className="eyebrow">
             Einkaufszettel
@@ -225,110 +219,225 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
         </nav>
       </div>
 
-      {nothing && <PictogramIcon name="wagen" className="empty-picture mt-6" />}
-      {nothing && (
-        <p className="text-muted">
-          {family
-            ? `Bei den ${family} steht noch nichts auf den Einkaufszetteln.`
-            : "Noch nichts auf den Einkaufszetteln."}{" "}
-          Sie füllen sich aus dem{" "}
-          <Link href={`/woche?w=${week}`} className="link underline">
-            Wochenplan
-          </Link>
-          .
-        </p>
-      )}
+      <div className={shown ? "panes" : undefined}>
+        {/* The notes of the week: tiles, or on a wide screen rows beside the open one. */}
+        <div
+          className={`pane-list ${picked ? "max-lg:hidden" : ""} ${shown ? "print:hidden" : ""}`}
+        >
+          {nothing && <PictogramIcon name="wagen" className="empty-picture mt-6" />}
+          {nothing && (
+            <p className="text-muted">
+              {family
+                ? `Bei den ${family} steht noch nichts auf den Einkaufszetteln.`
+                : "Noch nichts auf den Einkaufszetteln."}{" "}
+              Sie füllen sich aus dem{" "}
+              <Link href={`/woche?w=${week}`} className="link underline">
+                Wochenplan
+              </Link>
+              .
+            </p>
+          )}
 
-      <ul aria-label="Zettel" className="tiles mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {/* The next errand is its note itself, first and in a row of its own, as wide as
-            the other notes, with "Jetzt einkaufen" on it: one tap from the page to the shop.
-            Chosen on 24 November 2026: large and apart from the notes, it did not show which
-            note was meant. */}
-        {next && (
-          <li className="next-errand sm:col-span-2 lg:col-span-3">
-            <section
-              aria-labelledby="naechster-einkauf"
-              className="sm:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)]"
-            >
-              <h2 id="naechster-einkauf" className="eyebrow mb-2">
-                Nächster Einkauf
-              </h2>
-              <NoteTile
-                note={next.note}
-                week={next.week}
-                today={now}
-                markets={marketsOf(next.note)}
-                justDone={false}
-              >
-                <p className="px-4 pt-1 pb-4">
-                  <Link
-                    href={`/einkauf?w=${next.week}&zettel=${next.note.id}#laden`}
-                    className="btn btn-primary"
-                  >
-                    Jetzt einkaufen
-                  </Link>
-                </p>
-              </NoteTile>
-            </section>
-          </li>
-        )}
-        {arranged.toDo.filter((note) => note.id !== next?.note.id).map(tile)}
-        {noted.length > 0 && (
-          <li>
-            <a href="#merkzettel" className="note lift flex h-full flex-col px-4 pt-6 pb-4">
-              <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
-                <NoteIcon />
-                Merkzettel
-              </span>
-              <span className="note-lines mt-2 block flex-1">
-                {noted.slice(0, PREVIEW).map((item) => (
-                  <span key={item.id} className="block truncate py-1">
-                    {item.text}
-                  </span>
-                ))}
-              </span>
-              <span className="muted mt-2 text-sm">
-                {noted.length === 1 ? "1 Eintrag" : `${noted.length} Einträge`}, noch auf keinem
-                Zettel
-              </span>
-            </a>
-          </li>
-        )}
-      </ul>
-
-      {daysToOpen(week, now).length > 0 && <OpenNote week={week} days={daysToOpen(week, now)} />}
-
-      {arranged.done.length > 0 && (
-        <section aria-labelledby="erledigt" className="mt-10">
-          <h2 id="erledigt" className="eyebrow">
-            Erledigt
-          </h2>
           <ul
-            aria-label="Erledigte Zettel"
-            className="tiles mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            aria-label="Zettel"
+            className={`tiles mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 ${
+              shown ? "lg:hidden" : ""
+            }`}
           >
-            {arranged.done.map(tile)}
+            {/* The next errand is its note itself, first and in a row of its own, as wide as
+                the other notes, with "Jetzt einkaufen" on it: one tap from the page to the
+                shop. Chosen on 24 November 2026: large and apart from the notes, it did not
+                show which note was meant. */}
+            {next && (
+              <li className="next-errand sm:col-span-2 lg:col-span-3">
+                <section
+                  aria-labelledby="naechster-einkauf"
+                  className="sm:w-[calc(50%-0.75rem)] lg:w-[calc((100%-3rem)/3)]"
+                >
+                  <h2 id="naechster-einkauf" className="eyebrow mb-2">
+                    Nächster Einkauf
+                  </h2>
+                  <NoteTile
+                    note={next.note}
+                    week={next.week}
+                    today={now}
+                    markets={marketsOf(next.note)}
+                    justDone={false}
+                  >
+                    <p className="px-4 pt-1 pb-4">
+                      <Link
+                        href={`/einkauf?w=${next.week}&zettel=${next.note.id}#laden`}
+                        className="btn btn-primary"
+                      >
+                        Jetzt einkaufen
+                      </Link>
+                    </p>
+                  </NoteTile>
+                </section>
+              </li>
+            )}
+            {arranged.toDo.filter((note) => note.id !== next?.note.id).map(tile)}
+            {noted.length > 0 && (
+              <li>
+                <a href="#merkzettel" className="note lift flex h-full flex-col px-4 pt-6 pb-4">
+                  <span className="flex items-center gap-2 text-lg font-bold tracking-tight">
+                    <NoteIcon />
+                    Merkzettel
+                  </span>
+                  <span className="note-lines mt-2 block flex-1">
+                    {noted.slice(0, PREVIEW).map((item) => (
+                      <span key={item.id} className="block truncate py-1">
+                        {item.text}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="muted mt-2 text-sm">
+                    {entriesText(noted.length)}, noch auf keinem Zettel
+                  </span>
+                </a>
+              </li>
+            )}
           </ul>
-        </section>
-      )}
 
-      {atHomeGroups.length > 0 && <AtHomeList groups={atHomeGroups} week={week} />}
+          {/* The same notes as rows, the next errand first, those done under "Erledigt":
+              arrow up and down open the one above or below. */}
+          {shown && (
+            <NoteRows>
+              <ul aria-label="Zettel" className="mt-4 space-y-0.5">
+                {next && (
+                  <li>
+                    <h2 className="eyebrow mb-1 px-2.5">Nächster Einkauf</h2>
+                    {row(next.note, next.week)}
+                  </li>
+                )}
+                {arranged.toDo
+                  .filter((note) => note.id !== next?.note.id)
+                  .map((note) => (
+                    <li key={note.id}>{row(note, week)}</li>
+                  ))}
+                {noted.length > 0 && (
+                  <li>
+                    <a href="#merkzettel" className="note-row">
+                      <span className="flex size-11 shrink-0 items-center justify-center rounded-[0.6rem] bg-note">
+                        <NoteIcon />
+                      </span>
+                      <span className="text-lg leading-tight font-bold tracking-tight">
+                        Merkzettel
+                      </span>
+                      <span className="ml-auto shrink-0 text-sm text-muted tabular-nums">
+                        {entriesText(noted.length)}
+                      </span>
+                    </a>
+                  </li>
+                )}
+              </ul>
+              {arranged.done.length > 0 && (
+                <section aria-label="Erledigt" className="mt-6">
+                  <h2 className="eyebrow px-2.5">Erledigt</h2>
+                  <ul aria-label="Erledigte Zettel" className="mt-1 space-y-0.5">
+                    {arranged.done.map((note) => (
+                      <li key={note.id}>{row(note, week)}</li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </NoteRows>
+          )}
 
-      {/* One link: a chip for every note wrapped onto three rows on a phone. A note on its
-          own is a PDF from its page. */}
-      {open > 0 && (
-        <p className="mt-8 border-t border-line pt-2">
-          <PdfLink
-            href={`/einkauf/pdf?w=${week}`}
-            name={`Einkaufszettel ${weekRange(week)}`}
-            className="link inline-flex min-h-11 items-center gap-1.5"
-          >
-            Alle Zettel als PDF
-          </PdfLink>
-        </p>
-      )}
+          {daysToOpen(week, now).length > 0 && (
+            <OpenNote week={week} days={daysToOpen(week, now)} />
+          )}
+
+          {arranged.done.length > 0 && (
+            <section aria-labelledby="erledigt" className={`mt-10 ${shown ? "lg:hidden" : ""}`}>
+              <h2 id="erledigt" className="eyebrow">
+                Erledigt
+              </h2>
+              <ul
+                aria-label="Erledigte Zettel"
+                className="tiles mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {arranged.done.map(tile)}
+              </ul>
+            </section>
+          )}
+
+          {atHomeGroups.length > 0 && (
+            <AtHomeList groups={atHomeGroups} week={week} inPane={shown !== undefined} />
+          )}
+
+          {/* One link: a chip for every note wrapped onto three rows on a phone. A note on its
+              own is a PDF from its page. */}
+          {open > 0 && (
+            <p className="mt-8 border-t border-line pt-2">
+              <PdfLink
+                href={`/einkauf/pdf?w=${week}`}
+                name={`Einkaufszettel ${weekRange(week)}`}
+                className="link inline-flex min-h-11 items-center gap-1.5"
+              >
+                Alle Zettel als PDF
+              </PdfLink>
+            </p>
+          )}
+        </div>
+
+        {/* The open note: picked up over the whole page on a phone, beside the notes on a wide
+            screen. Printed, it is the note alone. */}
+        {shown && (
+          <div className={`pane-note ${picked ? "" : "max-lg:not-print:hidden"}`}>
+            <OpenSheet
+              shown={shown}
+              // Drawn afresh when it is picked in the address: on a phone, "Jetzt einkaufen"
+              // on the next errand's tile leads to it with #laden, which only a view for the
+              // shop that comes new opens.
+              key={picked ? picked.id : `${shown.note.id}:default`}
+              week={week}
+              index={index}
+              today={now}
+              members={members}
+              supermarkets={supermarkets}
+              renderedAt={readAt}
+              choices={choices}
+              history={history}
+            />
+          </div>
+        )}
+      </div>
       {keep && <KeepForTheShop pages={keep} readAt={readAt} />}
     </div>
+  );
+}
+
+/**
+ * A note open: on a phone with the way back to all notes, and wherever it lies "Drucken" and
+ * "Als PDF" above it.
+ */
+function OpenSheet({
+  shown,
+  week,
+  ...sheet
+}: { shown: { week: IsoDate; note: NoteList }; week: IsoDate } & Omit<
+  React.ComponentProps<typeof NoteSheet>,
+  "note" | "week"
+>) {
+  const notePdf = `/einkauf/pdf?w=${shown.week}&zettel=${shown.note.id}`;
+  const noteTitle = `Einkaufszettel ${noteName(shown.note.trip)}`;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-end print:hidden">
+        {/* Beside the notes, the way back is not needed. */}
+        <span className="lg:hidden">
+          <BackLink href={`/einkauf?w=${week}`}>Alle Zettel</BackLink>
+        </span>
+        <span className="flex gap-2">
+          {shown.note.open > 0 && <PrintButton href={notePdf} name={noteTitle} />}
+          <PdfLink href={notePdf} name={noteTitle} className="btn btn-small">
+            Als PDF
+          </PdfLink>
+        </span>
+      </div>
+      <NoteSheet note={shown.note} week={shown.week} {...sheet} />
+    </>
   );
 }
 
@@ -336,7 +445,16 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
  * "Haben wir schon": what the week needs and is at home, each thing once by kind of grocery.
  * "Doch kaufen" puts it on the note that buys it next.
  */
-function AtHomeList({ groups: atHomeGroups, week }: { groups: AtHomeGroup[]; week: IsoDate }) {
+function AtHomeList({
+  groups: atHomeGroups,
+  week,
+  inPane,
+}: {
+  groups: AtHomeGroup[];
+  week: IsoDate;
+  /** Under the notes in the narrow pane of a wide screen: one column there. */
+  inPane: boolean;
+}) {
   return (
     // A row to open, under a hairline: a white card with an edge was a box among the notes
     // (audit, 24 November 2026).
@@ -351,7 +469,7 @@ function AtHomeList({ groups: atHomeGroups, week }: { groups: AtHomeGroup[]; wee
         Wird für die Woche gebraucht, steht aber auf keinem Zettel. „Doch kaufen“ schreibt es auf
         den Zettel, der es als Nächstes kauft.
       </p>
-      <div className="mt-3 gap-x-10 sm:columns-2 lg:columns-3">
+      <div className={`mt-3 gap-x-10 sm:columns-2 ${inPane ? "lg:columns-1" : "lg:columns-3"}`}>
         {atHomeGroups.map(({ aisleGroup, items }) => (
           <section
             key={aisleGroup.id}
@@ -405,6 +523,66 @@ function shownName(note: NoteList, markets: Shop[]): string {
     : PLACE_NAME[note.trip.place];
 }
 
+/** What a link to a note is called: "Aldi & Rewe, Montag, 23. November: 3 offen". */
+function noteLabel(note: NoteList, markets: Shop[]): string {
+  return `${shownName(note, markets)}, ${whenText(note.trip)}: ${
+    note.completed ? "erledigt" : `${note.open} offen`
+  }`;
+}
+
+/** What a note with nothing on it says. */
+function nothingText(note: NoteList): string {
+  return note.trip.place === "drugstore" ? "Noch nichts notiert" : "Nichts zu kaufen";
+}
+
+/** "1 Eintrag", "3 Einträge". */
+function entriesText(count: number): string {
+  return count === 1 ? "1 Eintrag" : `${count} Einträge`;
+}
+
+/**
+ * A note as a row beside the open one, on a wide screen: its place or supermarkets and its
+ * day, as its tile has them, and how much is open, with this device's ticks the page does not
+ * know yet (`TickCount`). The open one is selected.
+ */
+function NoteRow({
+  note,
+  week,
+  today: now,
+  markets,
+  renderedAt,
+  selected,
+}: {
+  note: NoteList;
+  week: IsoDate;
+  today: IsoDate;
+  markets: Shop[];
+  renderedAt: number;
+  selected: boolean;
+}) {
+  const lines = pageLinesOf(note.view);
+  return (
+    <Link
+      href={`/einkauf?w=${week}&zettel=${note.id}`}
+      aria-label={noteLabel(note, markets)}
+      aria-current={selected || undefined}
+      className="note-row"
+      data-row
+    >
+      <NoteHead note={note} today={now} markets={markets} />
+      <span className="ml-auto shrink-0 text-sm text-muted tabular-nums">
+        {note.completed ? (
+          `${note.done} gekauft`
+        ) : lines.length === 0 ? (
+          nothingText(note)
+        ) : (
+          <TickCount page={{ week, note: note.id, renderedAt }} lines={lines} />
+        )}
+      </span>
+    </Link>
+  );
+}
+
 /**
  * A note as it lies among the others: its heading, its first lines, and how much is open.
  * The next errand carries "Jetzt einkaufen" on it (`children`): beside the note's link, not in
@@ -430,9 +608,7 @@ function NoteTile({
   const lines = note.view.groups.flatMap((group) => group.lines);
   const more = lines.length - PREVIEW;
   const href = `/einkauf?w=${week}&zettel=${note.id}`;
-  const label = `${shownName(note, markets)}, ${whenText(note.trip)}: ${
-    note.completed ? "erledigt" : `${note.open} offen`
-  }`;
+  const label = noteLabel(note, markets);
   const sheet = `sheet lift relative flex h-full flex-col ${note.completed ? "done-sheet" : ""}`;
   const face = (
     <>
@@ -442,9 +618,7 @@ function NoteTile({
         // page for an empty note made the shopping notes look like more work than they are.
         <span className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-3">
           <NoteHead note={note} today={now} markets={markets} />
-          <span className="shrink-0 text-sm text-muted">
-            {note.trip.place === "drugstore" ? "Noch nichts notiert" : "Nichts zu kaufen"}
-          </span>
+          <span className="shrink-0 text-sm text-muted">{nothingText(note)}</span>
         </span>
       ) : (
         // As tall as what is on it.
