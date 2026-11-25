@@ -15,6 +15,7 @@ import {
   nextErrand,
   notesOf,
   notesOfWeek,
+  noteOpen,
   nothingOnTheNotes,
 } from "./week-notes";
 
@@ -345,5 +346,53 @@ describe("daysToOpen", () => {
     expect(daysToOpen(MONDAY, FRIDAY)).toEqual([FRIDAY, SATURDAY, SUNDAY]);
     expect(daysToOpen(MONDAY, SAT_BEFORE)).toHaveLength(7);
     expect(daysToOpen(MONDAY, "2026-10-19")).toEqual([]);
+  });
+});
+
+describe("noteOpen", () => {
+  const monday = { id: `${MONDAY}.supermarket` };
+  const dm = { id: `${SATURDAY}.drugstore` };
+  const hidden = { id: `${FRIDAY}.supermarket` };
+  const notes = [monday, dm, hidden];
+  const shown = [monday, dm];
+
+  it("opens the note in the address on any screen, also one the page does not show", () => {
+    for (const wide of [false, true]) {
+      expect(noteOpen(MONDAY, notes, shown, { asked: dm.id, wide })).toEqual({
+        week: MONDAY,
+        note: dm,
+        asked: true,
+      });
+      expect(noteOpen(MONDAY, notes, shown, { asked: hidden.id, wide })?.note).toBe(hidden);
+    }
+  });
+
+  it("opens nothing without one in the address on a screen not known to be wide", () => {
+    expect(noteOpen(MONDAY, notes, shown, { wide: false })).toBeUndefined();
+    expect(
+      noteOpen(MONDAY, notes, shown, { wide: false, next: { week: MONDAY, note: dm } }),
+    ).toBeUndefined();
+  });
+
+  it("opens the next errand on a wide screen, in its own week, else the first note", () => {
+    const running = "2026-10-05";
+    expect(
+      noteOpen(MONDAY, notes, shown, { wide: true, next: { week: running, note: dm } }),
+    ).toEqual({ week: running, note: dm, asked: false });
+    expect(noteOpen(MONDAY, notes, shown, { wide: true })).toEqual({
+      week: MONDAY,
+      note: monday,
+      asked: false,
+    });
+    expect(noteOpen(MONDAY, [], [], { wide: true })).toBeUndefined();
+  });
+
+  it("falls back to the default where the address names no note of the week", () => {
+    expect(
+      noteOpen(MONDAY, notes, shown, { asked: "2026-10-20.market", wide: false }),
+    ).toBeUndefined();
+    expect(noteOpen(MONDAY, notes, shown, { asked: "2026-10-20.market", wide: true })?.note).toBe(
+      monday,
+    );
   });
 });

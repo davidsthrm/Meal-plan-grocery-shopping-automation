@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { BACK, FORWARD } from "@/lib/transitions";
 import { BackLink } from "@/components/back-link";
 import Link from "next/link";
@@ -29,12 +30,14 @@ import {
   daysToOpen,
   justFinished,
   nextErrand,
+  noteOpen,
   nothingOnTheNotes,
 } from "@/domain/shopping-list/week-notes";
 import { noteName, PLACE_NAME, whenText } from "@/lib/list-text";
 import { hasErrandFrom, pagesForTheShop } from "@/lib/offline-pages";
 import { printRules } from "@/lib/note-paper";
 import { momentNow, today } from "@/lib/today";
+import { PANES_COOKIE } from "@/lib/wide-screen";
 import { requireHousehold } from "@/server/auth";
 import { loadShoppingNotes, type NoteList } from "@/server/shopping/list";
 import { loadOwnRestock } from "@/server/shopping/restock";
@@ -43,6 +46,7 @@ import { buyAfterAll } from "./actions";
 import { NoteHead, NoteSheet, notBoughtText, pageLinesOf } from "./note-sheet";
 import { NoteRows } from "./note-rows";
 import { OpenNote } from "./open-note";
+import { WideScreen } from "./wide-screen";
 
 export const metadata: Metadata = { title: "Einkaufszettel" };
 
@@ -59,6 +63,8 @@ const PREVIEW = 7;
  */
 export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   const params = await props.searchParams;
+  // Whether the device said its screen is wide enough for the notes beside the open one.
+  const wide = (await cookies()).get(PANES_COOKIE)?.value === "1";
   const household = await requireHousehold();
   const now = today();
   const moment = momentNow();
@@ -79,7 +85,6 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
     loadOwnRestock(now),
     readRunning ? loadShoppingNotes(db, household, running).then((read) => read.notes) : [],
   ]);
-  const picked = notes.find((note) => note.id === one(params.zettel));
   // The notes of the running week are kept on the device for the shop, and the next errand
   // with them when it lies in the week after. From Saturday on the week ahead keeps today's
   // notes of the running week with its own.
@@ -122,11 +127,14 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
         )
       : undefined;
   const nothing = nothingOnTheNotes(open + done, atHome.length, next);
-  // The note that lies open: the one in the address. On a wide screen, where the notes lie
-  // beside it, without one in the address the next errand, else the first note; on a phone
-  // and an iPad upright only one picked up shows, over the whole page.
-  const first = [...arranged.toDo, ...arranged.done][0];
-  const shown = picked ? { week, note: picked } : (next ?? (first && { week, note: first }));
+  // The note that lies open: the one in the address, and on a screen the device said is wide
+  // without one the next errand, else the first note. A page drawn before the device said so
+  // is read once more where it would be drawn otherwise (`WideScreen`).
+  const inOrder = [...arranged.toDo, ...arranged.done];
+  const asked = one(params.zettel);
+  const shown = noteOpen(week, notes, inOrder, { asked, wide, next });
+  const picked = shown?.asked ? shown.note : undefined;
+  const ask = !wide && noteOpen(week, notes, inOrder, { asked, wide: true, next }) !== undefined;
   const marketsOf = (note: NoteList) =>
     note.trip.place === "supermarket" ? marketsOfNote(note.view, supermarkets) : [];
   const tile = (note: NoteList) => (
@@ -387,9 +395,9 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
           <div className={`pane-note ${picked ? "" : "max-lg:not-print:hidden"}`}>
             <OpenSheet
               shown={shown}
-              // Drawn afresh when it is picked in the address: on a phone, "Jetzt einkaufen"
-              // on the next errand's tile leads to it with #laden, which only a view for the
-              // shop that comes new opens.
+              // Drawn afresh when it is picked in the address: on an iPad turned upright,
+              // "Jetzt einkaufen" on the next errand's tile leads to it with #laden, which only
+              // a view for the shop that comes new opens.
               key={picked ? picked.id : `${shown.note.id}:default`}
               week={week}
               index={index}
@@ -404,6 +412,7 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
         )}
       </div>
       {keep && <KeepForTheShop pages={keep} readAt={readAt} />}
+      <WideScreen ask={ask} />
     </div>
   );
 }
