@@ -1,0 +1,180 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { resetLibrary, signIn } from "./fixtures";
+import { closePen, meal, persons, plan } from "./helpers";
+
+// From 64rem on the week is a board: seven days side by side, lunch and dinner in rows, the
+// whole week on the screen, and while planning a meal is dragged to another place of its
+// week (25 November 2026). A laptop's screen.
+
+// A week far enough ahead that every meal of it is still to come.
+const WEEK = "2027-05-17";
+const DAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+
+test.use({ viewport: { width: 1280, height: 800 } });
+
+test.beforeEach(async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "a laptop with a mouse");
+  await resetLibrary();
+  await signIn(page);
+});
+
+/**
+ * Presses a meal beside its dish, where nothing else of it is, and moves the mouse onto
+ * another place, as a hand does: a few pixels first, which pick it up, then the way there.
+ * The button is still down when it returns.
+ */
+async function dragOnto(page: Page, from: Locator, to: Locator) {
+  const start = (await from.boundingBox())!;
+  const end = (await to.boundingBox())!;
+  const x = start.x + start.width - 12;
+  const y = start.y + start.height - 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, y + 4, { steps: 3 });
+  await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 12 });
+}
+
+/** What the board says above the meal while it is dragged. */
+const caption = (page: Page) => page.locator(".board-caption");
+
+test("the whole week is in view without scrolling the page", async ({ page }) => {
+  await page.goto(`/woche?w=${WEEK}`);
+  await plan(page, "Montag Mittag", "Pilzrisotto");
+  await plan(page, "Mittwoch Abend", "Kartoffelsuppe");
+
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 1024, height: 768 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.goto(`/woche?w=${WEEK}`);
+    const board = page.locator("#wochenblatt");
+    await expect(board).toHaveCSS("display", "grid");
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // Every lunch and dinner lies inside the screen, below the header, side by side.
+    const header = (await page.locator(".app-header").boundingBox())!;
+    for (const day of DAYS) {
+      for (const which of ["Mittag", "Abend"]) {
+        const box = (await meal(page, `${day} ${which}`).boundingBox())!;
+        expect(box.y, `${day} ${which} at ${size.width}`).toBeGreaterThanOrEqual(
+          header.y + header.height - 1,
+        );
+        expect(box.y + box.height, `${day} ${which} at ${size.width}`).toBeLessThanOrEqual(
+          size.height,
+        );
+      }
+    }
+    const monday = (await meal(page, "Montag Mittag").boundingBox())!;
+    const sunday = (await meal(page, "Sonntag Mittag").boundingBox())!;
+    expect(Math.abs(monday.y - sunday.y)).toBeLessThan(2);
+    expect(sunday.x).toBeGreaterThan(monday.x);
+  }
+});
+
+test("a click on a meal opens its pen's panel at the meal, and so does a right-click", async ({
+  page,
+}) => {
+  await page.goto(`/woche?w=${WEEK}`);
+  await plan(page, "Montag Mittag", "Pilzrisotto");
+  const lunch = meal(page, "Montag Mittag");
+  const cell = (await lunch.boundingBox())!;
+
+  // Beside the dish, not on its name, which leads to the recipe.
+  await lunch.click({ position: { x: cell.width - 12, y: cell.height - 10 } });
+  const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
+  await expect(panel).toBeVisible();
+  const hangs = (await panel.boundingBox())!;
+  // At the meal: across its column, and not across the screen.
+  expect(hangs.width).toBeLessThan(400);
+  expect(hangs.x).toBeLessThan(cell.x + cell.width);
+  expect(hangs.x + hangs.width).toBeGreaterThan(cell.x);
+  // On the board the persons are stepped in the panel.
+  await expect(panel.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Auf einen anderen Tag" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+
+  await lunch.click({ button: "right", position: { x: cell.width - 12, y: cell.height - 10 } });
+  await expect(panel).toBeVisible();
+  await closePen(page);
+
+  // By keyboard the pen opens it, and "Auf einen anderen Tag" in it moves the meal.
+  await lunch.getByRole("button", { name: "Montag Mittag bearbeiten" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeVisible();
+  await closePen(page);
+});
+
+test("a meal dragged onto a free place moves there", async ({ page }) => {
+  await page.goto(`/woche?w=${WEEK}`);
+  await plan(page, "Montag Mittag", "Pilzrisotto");
+
+  await dragOnto(page, meal(page, "Montag Mittag"), meal(page, "Mittwoch Abend"));
+  await expect(caption(page)).toHaveText("Hierher verschieben");
+  await page.mouse.up();
+
+  await expect(meal(page, "Mittwoch Abend")).toContainText("Pilzrisotto");
+  await expect(
+    meal(page, "Montag Mittag").getByRole("link", { name: "Montag Mittag planen" }),
+  ).toBeVisible();
+  // The end of the drag opened nothing.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a meal dragged onto a planned place swaps with it, each with its persons", async ({
+  page,
+}) => {
+  await page.goto(`/woche?w=${WEEK}`);
+  await plan(page, "Montag Mittag", "Pilzrisotto");
+  await (
+    await persons(page, "Montag Mittag")
+  )
+    .getByRole("button", { name: "Mehr von Pilzrisotto" })
+    .click();
+  await expect(meal(page, "Montag Mittag")).toContainText("5 Personen");
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+  await closePen(page);
+  await plan(page, "Dienstag Abend", "Tomatensalat");
+
+  await dragOnto(page, meal(page, "Montag Mittag"), meal(page, "Dienstag Abend"));
+  await expect(caption(page)).toHaveText("Tauscht mit Tomatensalat");
+  await page.mouse.up();
+
+  const tuesday = meal(page, "Dienstag Abend");
+  await expect(tuesday).toContainText("Pilzrisotto");
+  await expect(tuesday).toContainText("5 Personen");
+  const monday = meal(page, "Montag Mittag");
+  await expect(monday).toContainText("Tomatensalat");
+  await expect(monday).toContainText("4 Personen");
+});
+
+test("Escape during a drag puts the meal back", async ({ page }) => {
+  await page.goto(`/woche?w=${WEEK}`);
+  await plan(page, "Montag Mittag", "Pilzrisotto");
+
+  await dragOnto(page, meal(page, "Montag Mittag"), meal(page, "Mittwoch Abend"));
+  await expect(meal(page, "Montag Mittag")).toHaveAttribute("data-lifted", "");
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+
+  await expect(meal(page, "Montag Mittag")).not.toHaveAttribute("data-lifted");
+  await expect(meal(page, "Montag Mittag")).toContainText("Pilzrisotto");
+  await expect(
+    meal(page, "Mittwoch Abend").getByRole("link", { name: "Mittwoch Abend planen" }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Nothing was sent: after a reload it is still there.
+  await page.reload();
+  await expect(meal(page, "Montag Mittag")).toContainText("Pilzrisotto");
+});
+
+test("at an iPad's 810px the week is the list it was", async ({ page }) => {
+  await page.setViewportSize({ width: 810, height: 1080 });
+  await page.goto(`/woche?w=${WEEK}`);
+  await expect(page.locator("#wochenblatt")).not.toHaveCSS("display", "grid");
+  // Monday above Tuesday, as the days of a list.
+  const monday = (await page.locator("#tag-2027-05-17").boundingBox())!;
+  const tuesday = (await page.locator("#tag-2027-05-18").boundingBox())!;
+  expect(monday.y + monday.height).toBeLessThanOrEqual(tuesday.y + 1);
+  expect(Math.abs(monday.x - tuesday.x)).toBeLessThan(2);
+});

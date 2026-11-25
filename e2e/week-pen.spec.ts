@@ -22,11 +22,13 @@ function wide(page: Page): boolean {
   return !!size && size.width >= 736 && size.height >= 480;
 }
 
-test("on an iPad or a laptop the pen's panel hangs at the pen, and the persons stay on the line @webkit", async ({
+test("on an iPad the pen's panel hangs at the pen, and the persons stay on the line @webkit", async ({
   page,
   browserName,
 }) => {
   test.skip(!wide(page), "a wide screen");
+  // From 64rem on the week is a board, with its own test (`week-board.spec.ts`).
+  test.skip(page.viewportSize()!.width >= 1024, "an iPad upright, not the board");
   await page.goto(`/woche?w=${WEEK}`);
   await plan(page, "Montag Mittag", "Pilzrisotto");
   const lunch = meal(page, "Montag Mittag");
