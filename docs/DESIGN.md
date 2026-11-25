@@ -278,8 +278,24 @@ The paper metaphors in motion:
   recipe chooser has the week beside it, a recipe's ingredients and steps stand side by side,
   and the cooking view puts its ingredients beside the steps.
 - The week plan stands each day above its lunch and dinner from `sm` to `lg` (an iPad
-  upright) and beside them from `lg` on; in a third of the width a long dish ran into its
-  stepper.
+  upright); in a third of the width beside the day a long dish ran into its stepper. From
+  `lg` on (64rem) it is a board, the whole week on the screen
+  ([PLANNING.md](PLANNING.md#the-week-as-a-board)): the sheet with its holes, seven
+  columns, the rows ruled across, a hairline between the days, no box in a cell and no new
+  colour. The parts above it stand in three rows beside "Heute" (`.week-page`, a grid of
+  the page's own parts). Outside the layers, as it has to win over the list's utilities.
+- On the board a planned meal says it can be picked up when a mouse points at it (the hand
+  of grabbing, a quiet tint of the ink), and nothing moves on hover. Picked up, it lifts off
+  the sheet, 3% larger with a soft shadow, and follows the pointer from where it was grabbed
+  with a transform only, under pointer capture, its origin at the grab; a finger picks it up
+  after holding still for 350ms (one that moves first scrolls), a mouse after 4px. The
+  places it can go to are dashed in the green, the one under the pointer is tinted, in the
+  warning colour where leftovers would come before their meal, and a dark caption above the
+  meal says what a drop does. Dropped, it travels to its place in 200ms on `--ease-out`, the
+  meal it swaps with to the other one, before the server answers; put back, it travels back
+  the same way. Asked for less motion, it still follows the pointer, which is the hand's own
+  movement, and the landing and the way back are not drawn: it simply stands there. No
+  library: the repo has none for dragging, and pointer events do it in one component.
 - The sections are Woche, Einkauf, Rezepte and Favoriten. "Rezepte" has two views at its
   top, as the week has (`RecipeViews`, a segmented control): "Entdecken" to find something
   to cook and "Regal" to leaf through the cookbooks. Bringing recipes in is the import's
@@ -513,7 +529,8 @@ Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECT
 - A note picked up comes from 95%, not from 80%. Beside the notes on a wide screen it fades in
   over 100ms instead, and with less motion it is simply there.
 - Asked for less motion, what comes and goes still fades but does not travel, and nothing is
-  drawn.
+  drawn. A meal dragged on the board still follows the pointer, but lands and goes back
+  without travelling.
 
 ## Tailwind and checking the look
 
