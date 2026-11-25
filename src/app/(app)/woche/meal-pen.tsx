@@ -3,6 +3,7 @@
 import { useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { ActionSheet, useCloseSheet } from "@/components/action-sheet";
 import { PenIcon } from "@/components/icons";
+import { BOARD } from "./week-board";
 
 /**
  * The meal whose pen is open, by its id. A change made in the sheet comes back as a new page,
@@ -54,7 +55,7 @@ export function MealPen({
         <ActionSheet
           title={what}
           closeLabel="Fertig"
-          anchor={anchor}
+          anchor={anchor && atMeal(anchor)}
           still={open === "again"}
           onClose={() => {
             openMeal = null;
@@ -66,6 +67,15 @@ export function MealPen({
       )}
     </>
   );
+}
+
+/**
+ * Where the panel hangs: at the pen, and on the board at the meal's whole place, which a
+ * click anywhere on it opens.
+ */
+function atMeal(pen: HTMLElement): HTMLElement {
+  if (!window.matchMedia(BOARD).matches) return pen;
+  return pen.closest<HTMLElement>("[data-slot]") ?? pen;
 }
 
 /**

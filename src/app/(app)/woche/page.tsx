@@ -10,6 +10,7 @@ import {
   BookIcon,
   CalendarIcon,
   ChartIcon,
+  DiceIcon,
   ListIcon,
   MoveIcon,
   PenIcon,
@@ -17,6 +18,7 @@ import {
   PlusIcon,
   PrinterIcon,
   StackIcon,
+  TickIcon,
   TrashIcon,
   WishIcon,
 } from "@/components/icons";
@@ -30,6 +32,7 @@ import {
   addDays,
   dayAndMonth,
   daysFromToday,
+  isoWeekday,
   mondayOf,
   monthOfWeek,
   weekDates,
@@ -100,6 +103,7 @@ import { MealSection, MealUndoBar } from "./meal-undo";
 import { MoveMeal, type GridMeal } from "./move-meal";
 import { PhoneWeek } from "./phone-week";
 import { Balance, gridMeals, hasToday, KindTitle, SlotName, Today } from "./week-parts";
+import { WeekBoard } from "./week-board";
 import {
   acceptSuggestions,
   changeExtraServings,
@@ -265,11 +269,16 @@ export default async function WeekPage(props: PageProps<"/woche">) {
     <li
       key={date}
       id={`tag-${date}`}
-      className="grid scroll-mt-4 gap-x-4 gap-y-2.5 px-4 py-3 sm:grid-cols-2 sm:px-5 sm:py-4 lg:grid-cols-[7.5rem_1fr_1fr]"
+      data-weekday={isoWeekday(date)}
+      // On the board each day is the column of its weekday, Monday first, whichever day
+      // the sheet starts with below it.
+      style={{ gridColumn: isoWeekday(date) }}
+      className="week-day grid scroll-mt-4 gap-x-4 gap-y-2.5 px-4 py-3 sm:grid-cols-2 sm:px-5 sm:py-4"
     >
       {/* On an iPad upright the day stands above its meals: beside them, each meal had a
           third of the width and a long dish ran into its stepper. The gap clears the
-          highlighter, which reaches past the name: "Heute" stood right against it. */}
+          highlighter, which reaches past the name: "Heute" stood right against it. On the
+          board it heads its column. */}
       <h2 className="flex items-baseline gap-3 sm:col-span-2 lg:col-span-1 lg:block">
         <span
           className={`text-lg font-bold tracking-tight ${date === now ? "marked" : ""} ${over ? "text-muted" : ""}`}
@@ -309,7 +318,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
   );
 
   const title = (
-    <div>
+    <div className="week-title">
       {greeting ? (
         /*
          * A large title, as on the first screen of an app: the day small above it, the
@@ -317,10 +326,11 @@ export default async function WeekPage(props: PageProps<"/woche">) {
          * the heading of the page.
          */
         <>
-          <p className="font-medium text-muted">
+          {/* On the board today's column says it, and the week has to fit the screen. */}
+          <p className="font-medium text-muted lg:hidden">
             {weekdayLong(now)}, {dayAndMonth(now)}
           </p>
-          <p className="greeting mt-1">
+          <p className="greeting mt-1 lg:mt-0">
             {salutation(hourNow())}, <span className="text-accent">{greeting}</span>
           </p>
           <h1 className="mt-1.5 text-lg font-semibold tracking-tight text-muted">
@@ -346,7 +356,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
   const weekNav = (
     <nav
       aria-label="Woche wechseln"
-      className="flex items-center gap-1.5 max-sm:text-sm sm:gap-x-3"
+      className="week-nav flex items-center gap-1.5 max-sm:text-sm sm:gap-x-3 lg:gap-x-1.5"
     >
       <span className="capsule">
         {/* Not before the week the household started with the app. */}
@@ -385,28 +395,30 @@ export default async function WeekPage(props: PageProps<"/woche">) {
       <Link
         href={`/woche/verlauf?w=${week}`}
         transitionTypes={[FORWARD]}
-        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3"
+        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:px-3"
         aria-label="Alle Wochen"
         title="Alle Wochen"
       >
         <CalendarIcon />
-        <span className="max-sm:hidden">Alle Wochen</span>
+        <span className="max-sm:hidden lg:hidden">Alle Wochen</span>
       </Link>
       <Link
         href="/woche/statistik"
         transitionTypes={[FORWARD]}
-        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3"
+        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:px-3"
         aria-label="Statistik"
         title="Statistik"
       >
         <ChartIcon />
-        <span className="max-sm:hidden">Statistik</span>
+        <span className="max-sm:hidden lg:hidden">Statistik</span>
       </Link>
     </nav>
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
+    // From 64rem on the parts above the plan stand in three rows beside "Heute", so that the
+    // whole week fits the screen below them (`.week-page`).
+    <div className="week-page mx-auto max-w-5xl">
       {/* Back from a recipe, the plan stands where it was left: at the meal being planned. */}
       <ListMemory />
       <MealUndoBar />
@@ -415,21 +427,21 @@ export default async function WeekPage(props: PageProps<"/woche">) {
          * Once something is planned for today or the weekend, it stands next to the greeting
          * like a widget on a large screen, and under it on a phone.
          */
-        <div className="grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:items-start">
-          <div className="flex flex-col gap-4">
+        <div className="grid gap-x-10 gap-y-5 lg:contents">
+          <div className="flex flex-col gap-4 lg:contents">
             {title}
             {weekNav}
           </div>
           <Today now={now} week={week} slots={runningSlots} recipeOf={recipeOf} dated={!greeting} />
         </div>
       ) : (
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:contents">
           {title}
           {weekNav}
         </div>
       )}
 
-      <Balance lines={balance} />
+      <Balance lines={balance} className="week-balance mt-4 lg:mt-0" />
       {/* A week ahead planned to its last meal is celebrated, once. */}
       {week > running && (
         <WeekDone
@@ -440,7 +452,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
       )}
 
       {placing ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3">
+        <div className="week-placing mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-3 lg:mt-0">
           <p>
             <span className="font-semibold">{placing.title}</span> einplanen: Mahlzeit wählen.
           </p>
@@ -460,8 +472,8 @@ export default async function WeekPage(props: PageProps<"/woche">) {
          * The two views of the week on the left; on the right what can be done with the
          * whole plan, saving it last. On a phone they wrap below the views.
          */
-        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2">
-          <nav aria-label="Ansicht" className="segmented">
+        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-2 lg:contents">
+          <nav aria-label="Ansicht" className="week-views segmented">
             <SegmentPill name="pill-woche" at={showExtras ? 1 : 0} of={2} />
             <Link
               href={`/woche?w=${week}`}
@@ -495,9 +507,12 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                       value={`${pick.date}|${pick.meal}|${pick.suggestion.recipe.id}`}
                     />
                   ))}
-                  <SubmitButton className="btn btn-small max-sm:px-2" label="Plan vervollständigen">
-                    <span className="sm:hidden">Vervollständigen</span>
-                    <span className="max-sm:hidden">Plan vervollständigen</span>
+                  <SubmitButton
+                    className="btn btn-small max-sm:px-2 lg:px-2"
+                    label="Plan vervollständigen"
+                  >
+                    <span className="sm:max-lg:hidden">Vervollständigen</span>
+                    <span className="max-sm:hidden lg:hidden">Plan vervollständigen</span>
                   </SubmitButton>
                 </form>
               )}
@@ -509,7 +524,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                   name={`Wochenplan ${weekRange(week)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className={`btn btn-small ${picks.length > 0 ? "max-sm:w-[2.6rem] max-sm:px-0 max-sm:[&>span]:hidden" : ""}`}
+                  className={`btn btn-small ${picks.length > 0 ? "max-sm:w-[2.6rem] max-sm:px-0 max-sm:[&>span]:hidden lg:w-[2.6rem] lg:px-0 lg:[&>span]:hidden" : ""}`}
                   aria-label="Drucken"
                   title="Drucken"
                 >
@@ -539,11 +554,11 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                       <input type="hidden" name="week" value={week} />
                       <input type="hidden" name="saved" value="1" />
                       <SubmitButton
-                        className="btn btn-primary btn-small max-sm:px-2"
+                        className="btn btn-primary btn-small max-sm:px-2 lg:px-2"
                         label="Plan speichern"
                       >
-                        <span className="sm:hidden">Speichern</span>
-                        <span className="max-sm:hidden">Plan speichern</span>
+                        <span className="sm:max-lg:hidden">Speichern</span>
+                        <span className="max-sm:hidden lg:hidden">Plan speichern</span>
                       </SubmitButton>
                     </form>
                   </>
@@ -556,19 +571,28 @@ export default async function WeekPage(props: PageProps<"/woche">) {
       {showExtras && <Extras week={week} extras={extras} recipeOf={recipeOf} />}
 
       {!showExtras && (
-        <div className="sheet mt-6">
+        <div className="week-sheet sheet mt-6 lg:mt-0">
           <SheetHoles />
-          <ol id="wochenblatt" className="relative divide-y divide-rule">
+          {/* From 64rem on the days stand side by side as a board, and while planning a meal
+              is dragged there to another place (`WeekBoard`). */}
+          <WeekBoard
+            id="wochenblatt"
+            className="week-board relative divide-y divide-rule"
+            week={week}
+            meals={moves}
+            planning={!saved && !placing}
+          >
             {ahead.map((date) => dayRow(date, false))}
             {/* The days that are over lie at the foot, under a word that says so: the
-                household looks at what is coming, not at Monday on a Tuesday. */}
+                household looks at what is coming, not at Monday on a Tuesday. On the board
+                they stand in their columns, their names grey. */}
             {past.length > 0 && (
-              <li className="px-4 pt-5 pb-1 sm:px-5" aria-hidden>
+              <li className="px-4 pt-5 pb-1 sm:px-5 lg:hidden" aria-hidden>
                 <span className="eyebrow">Vorbei</span>
               </li>
             )}
             {past.map((date) => dayRow(date, true))}
-          </ol>
+          </WeekBoard>
         </div>
       )}
 
@@ -820,9 +844,9 @@ function ServingsSaid({ servings, unit }: { servings: number; unit: string | nul
  */
 function ServingsQuiet({ servings, unit }: { servings: number; unit: string | null }) {
   const amount = plannedText(servings, unit);
-  if (unit !== null) return <p className="text-sm text-muted tablet:hidden">{amount}</p>;
+  if (unit !== null) return <p className="text-sm text-muted tablet:max-lg:hidden">{amount}</p>;
   return (
-    <span className="pt-0.5 text-sm whitespace-nowrap text-muted tabular-nums tablet:hidden">
+    <span className="pt-0.5 text-sm whitespace-nowrap text-muted tabular-nums tablet:max-lg:hidden">
       <span aria-hidden>{servings} Pers.</span>
       <span className="sr-only">{amount}</span>
     </span>
@@ -905,14 +929,15 @@ function MealCell({
     slot?.kind === "recipes" &&
     !(slot.extra ?? 0) &&
     slot.items.some((item) => !recipeOf.get(item.recipeId)?.servings?.unit);
-  // From tablet width on lunch and dinner stand side by side under the day, and from a large
-  // screen on beside it; coffee sits below lunch.
+  // From tablet width on lunch and dinner stand side by side under the day, coffee below
+  // lunch. On the board each is a row across the week, Sunday's coffee a row of its own
+  // under dinner, so that lunch and dinner stay level on every day.
   const column =
     meal === "coffee"
-      ? "sm:col-start-1 sm:row-start-3 lg:col-start-2 lg:row-start-2"
+      ? "sm:col-start-1 sm:row-start-3 lg:col-start-1 lg:row-start-4"
       : meal === "dinner"
-        ? "sm:col-start-2 sm:row-start-2 lg:col-start-3 lg:row-start-1"
-        : "sm:col-start-1 sm:row-start-2 lg:col-start-2 lg:row-start-1";
+        ? "sm:col-start-2 sm:row-start-2 lg:col-start-1 lg:row-start-3"
+        : "sm:col-start-1 sm:row-start-2 lg:col-start-1 lg:row-start-2";
 
   // The kind of its first dish colours the meal's edge: the week reads at a glance.
   const first = slot?.kind === "recipes" ? recipeOf.get(slot.items[0]?.recipeId ?? "") : undefined;
@@ -944,7 +969,7 @@ function MealCell({
                 // planning: a line below it went unseen (23 November 2026).
                 <li
                   key={item.recipeId}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 lg:grid-cols-1"
                 >
                   <KindTitle
                     recipe={recipe}
@@ -1014,7 +1039,7 @@ function MealCell({
                 className={
                   unit
                     ? "space-y-1.5"
-                    : `grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 ${calm ? "items-start tablet:items-center" : "items-center"}`
+                    : `grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 lg:grid-cols-1 lg:justify-items-start ${calm ? "items-start tablet:items-center" : "items-center"}`
                 }
               >
                 <KindTitle
@@ -1027,7 +1052,7 @@ function MealCell({
                 {calm ? (
                   <>
                     <ServingsQuiet servings={item.servings} unit={unit} />
-                    <div className="hidden tablet:block">{stepper}</div>
+                    <div className="hidden tablet:max-lg:block">{stepper}</div>
                   </>
                 ) : (
                   stepper
@@ -1124,7 +1149,7 @@ function MealCell({
   const penRows = slot && (
     <>
       {slot.kind === "recipes" && (
-        <div className="pen-row-block tablet:hidden">
+        <div className="pen-row-block tablet:max-lg:hidden">
           <PersonIcon />
           <ul className="min-w-0 flex-1 space-y-2">
             {slot.items.map((item) => {
@@ -1219,6 +1244,8 @@ function MealCell({
       said={`${weekdayShort(date)} ${MEAL_NAME[meal]}`}
       was={slot ? contentOf(slot) : null}
       leftovers={leftoversOn.map((on) => `${on.date}.${on.meal}`)}
+      place={meal !== "coffee" ? `${date}.${meal}` : undefined}
+      slot={calm && slot ? slot.id : undefined}
     >
       {/* On a phone the kind stands beside the dish, so that a meal is one line; where lunch
           and dinner stand side by side, above it, as on an open meal. */}
@@ -1262,12 +1289,15 @@ function MealCell({
           role="group"
           aria-label="Vorschlag"
           className={`suggestion ${recipeTone(shown.recipe)?.className ?? ""}`}
+          title={shown.reasons.length > 0 ? whyText(shown.reasons) : undefined}
         >
           <div className="suggestion-title">
             <KindTitle recipe={shown.recipe} id={shown.recipe.id} week={week} day={date} />
           </div>
           {shown.reasons.length > 0 && (
-            <p className="mt-1 text-sm text-muted">{whyText(shown.reasons)}</p>
+            // On the board its reasons are said to a screen reader and in its title: the week
+            // has to fit the screen.
+            <p className="mt-1 text-sm text-muted lg:sr-only">{whyText(shown.reasons)}</p>
           )}
           {/* One row, also on a phone: "Lieber was anderes" took a second one. */}
           <div className="mt-2 flex items-center gap-2">
@@ -1278,16 +1308,30 @@ function MealCell({
               {/* Green words on the green's pastel: as a solid green button it stood up to five
                   times on an empty week, and "Speichern" was no longer the one (D9, audit, 24
                   November 2026). Still apart from the grey "Was anderes". */}
+              {/* On the board a sign, its words its label and its title. */}
               <SubmitButton
-                className="btn btn-small bg-accent-soft text-accent"
+                className="btn btn-small bg-accent-soft text-accent lg:w-[2.6rem] lg:px-0"
                 label={`${what}: ${shown.recipe.title} einplanen`}
+                title="Gute Idee!"
               >
-                Gute Idee!
+                <span className="lg:hidden">Gute Idee!</span>
+                <span className="hidden lg:contents">
+                  <TickIcon />
+                </span>
               </SubmitButton>
             </form>
             {/* An idea offered unasked is the first answer; the next one is the second. */}
-            <Link href={ask(proposal ? draw + 1 : 1)} scroll={false} className="btn btn-small">
-              Was anderes
+            <Link
+              href={ask(proposal ? draw + 1 : 1)}
+              scroll={false}
+              className="btn btn-small lg:w-[2.6rem] lg:px-0"
+              aria-label="Was anderes"
+              title="Was anderes"
+            >
+              <span className="lg:hidden">Was anderes</span>
+              <span className="hidden lg:contents">
+                <DiceIcon />
+              </span>
             </Link>
           </div>
         </div>
@@ -1297,7 +1341,7 @@ function MealCell({
           as its button is tapped (`data-landing`, `data-does="place"` or "add"). */}
       {!calm && (
         <div
-          className={`meal-actions mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 ${placing ? (recipeTone(placing)?.className ?? "kind-none") : ""}`}
+          className={`meal-actions mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 ${placing ? (recipeTone(placing)?.className ?? "kind-none") : ""} ${shown && !slot && !placing ? "lg:absolute lg:top-0 lg:right-0 lg:mt-0" : ""}`}
           data-landing={placing?.title}
         >
           {placing ? (
@@ -1370,12 +1414,27 @@ function MealCell({
             </>
           ) : (
             <>
+              {/* Beside a suggestion on the board a sign in the corner, as a planned meal's pen. */}
               <Link
                 href={choose("replace")}
-                className={shown ? "link text-sm" : "btn btn-small"}
+                className={
+                  shown
+                    ? "link text-sm lg:flex lg:size-11 lg:items-center lg:justify-center lg:text-muted"
+                    : "btn btn-small"
+                }
                 aria-label={`${what} planen`}
+                title={shown ? "Selbst wählen" : undefined}
               >
-                {shown ? "Selbst wählen" : "Planen"}
+                {shown ? (
+                  <>
+                    <span className="lg:hidden">Selbst wählen</span>
+                    <span className="hidden lg:contents">
+                      <BookIcon />
+                    </span>
+                  </>
+                ) : (
+                  "Planen"
+                )}
               </Link>
               {canAsk && !shown && (
                 <Link

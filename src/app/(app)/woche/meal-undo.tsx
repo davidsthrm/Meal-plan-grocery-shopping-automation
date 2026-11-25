@@ -48,6 +48,8 @@ export function MealSection({
   said,
   was,
   leftovers,
+  place,
+  slot,
   children,
 }: {
   label: string;
@@ -61,6 +63,10 @@ export function MealSection({
   was: SlotContent | null;
   /** The meals its leftovers are planned for, each "<date>.<meal>". */
   leftovers: string[];
+  /** Its place on the board, "<date>.<meal>", where a meal can be put: not Sunday's coffee. */
+  place?: string;
+  /** The meal's id where it can be picked up on the board, or its pen opened from it. */
+  slot?: string;
   children: ReactNode;
 }) {
   function listen(event: FormEvent<HTMLElement>) {
@@ -88,7 +94,13 @@ export function MealSection({
     });
   }
   return (
-    <section aria-label={label} className={className} onSubmit={listen}>
+    <section
+      aria-label={label}
+      className={className}
+      data-place={place}
+      data-slot={slot}
+      onSubmit={listen}
+    >
       {children}
     </section>
   );

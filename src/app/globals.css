@@ -3406,6 +3406,191 @@ summary,
 }
 
 /*
+ * The week as a board, from 64rem on: a laptop, an iPad held across. On those screens the
+ * week was a long page, the plan three screens down; the paper plan on the fridge shows the
+ * whole week at once (25 November 2026). Seven columns, Monday first, a row for lunch and
+ * one for dinner, ruled across, Sunday's coffee a short row of its own under dinner. Above
+ * it the greeting and the week's count beside "Heute", and one row of the views, the week's
+ * arrows and the plan's actions, so that the whole week fits under the header at 1024 by
+ * 768. Outside the layers: it has to win over the utilities of the list it is below 64rem.
+ */
+@media (width >= 64rem) {
+  .week-page {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 22rem);
+    align-items: center;
+    gap: 0.6rem 1rem;
+  }
+  .week-page > * {
+    grid-column: 1 / -1;
+  }
+  .week-page .week-title {
+    grid-row: 1;
+    grid-column: 1 / 4;
+  }
+  .week-page .today-card {
+    grid-row: 1 / span 2;
+    grid-column: 4;
+    align-self: start;
+  }
+  .week-page .week-balance {
+    grid-row: 2;
+    grid-column: 1 / 4;
+  }
+  .week-page:not(:has(.today-card)) :is(.week-title, .week-balance) {
+    grid-column: 1 / -1;
+  }
+  .week-page .week-views {
+    grid-row: 3;
+    grid-column: 1;
+  }
+  .week-page .week-nav {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  .week-page .plan-actions {
+    grid-row: 3;
+    grid-column: 3 / -1;
+    justify-self: end;
+  }
+  /* A recipe being placed says so where the views and the actions stood. */
+  .week-page .week-placing {
+    grid-row: 3;
+    grid-column: 3 / -1;
+  }
+  .week-page .week-sheet {
+    grid-row: 4;
+  }
+
+  .week-board {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto;
+  }
+  .week-board > li {
+    border: 0;
+  }
+  /* A day is a column: its name, its lunch, its dinner, on the board's own rows. */
+  .week-board > .week-day {
+    grid-row: 1 / span 4;
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0;
+  }
+  .week-board > .week-day:not([data-weekday="1"]) {
+    border-left: 1px solid var(--color-rule);
+  }
+  .week-day > h2 {
+    padding: 0.5rem 0.4rem 0.45rem 0.9rem;
+  }
+  /* No boxes: ruled lines between the rows, the kind's edge as on the list. */
+  .week-day > .meal-cell {
+    padding: 0.45rem 0.4rem 0.55rem 0.9rem;
+    border-top: 1px solid var(--color-rule);
+  }
+  .week-day > .meal-cell[class*="kind-"]::before {
+    top: 0.55rem;
+    bottom: 0.55rem;
+    left: 0.35rem;
+  }
+  /* A dish in three lines at most, breaking where a compound joins (`.dish-name`). */
+  .week-board .dish-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .week-board .suggestion {
+    padding-bottom: 0.5rem;
+  }
+  /* The pen in the corner of its meal, taking nothing of the dish's width. */
+  .week-board .meal-cell .pen-button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+
+  /*
+   * While planning a meal can be picked up: it is not selected as text, and a finger held
+   * on it shows no callout. Pointed at with a mouse, it says so and is tinted; nothing moves.
+   */
+  .week-board[data-planning] [data-slot] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .week-board[data-planning] [data-slot] a {
+    -webkit-touch-callout: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .week-board[data-planning] [data-slot][data-place] {
+      cursor: grab;
+    }
+    .week-board[data-planning]:not([data-dragging]) [data-slot]:hover {
+      background: rgb(35 33 29 / 0.035);
+    }
+  }
+
+  /*
+   * A meal picked up lifts off the sheet, a little larger and with a shadow, and follows the
+   * pointer (`WeekBoard`, a transform only). The places it can go to are dashed, the one under
+   * the pointer is tinted, and the caption above the meal says what a drop does there.
+   */
+  .week-board[data-dragging],
+  .week-board[data-dragging] * {
+    cursor: grabbing;
+  }
+  .week-board[data-dragging] [data-place]:not([data-lifted]) {
+    outline: 1.5px dashed color-mix(in oklab, var(--color-accent) 35%, transparent);
+    outline-offset: -0.3rem;
+    border-radius: 0.6rem;
+  }
+  .week-board[data-dragging] [data-place][data-over] {
+    outline-style: solid;
+    outline-color: color-mix(in oklab, var(--color-accent) 70%, transparent);
+    background: color-mix(in oklab, var(--color-accent-soft) 70%, transparent);
+  }
+  .week-board[data-dragging] [data-place][data-over][data-refused] {
+    outline-color: var(--color-warn);
+    background: color-mix(in oklab, var(--color-warn-soft) 70%, transparent);
+  }
+  .week-board [data-lifted] {
+    z-index: 5;
+    border-top-color: transparent;
+    border-radius: 0.6rem;
+    background: var(--color-surface);
+    box-shadow:
+      0 2px 6px rgb(35 33 29 / 0.08),
+      0 18px 34px -16px rgb(35 33 29 / 0.5);
+    will-change: transform;
+  }
+  .week-board [data-landing] {
+    z-index: 4;
+  }
+  .board-caption {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 6;
+    margin-top: -0.35rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 0.5rem;
+    background: var(--color-ink);
+    color: var(--color-surface);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    line-height: 1.35;
+    pointer-events: none;
+  }
+  .board-caption[data-refused] {
+    background: var(--color-warn);
+  }
+}
+
+/*
  * The map of the supermarkets (`LiveMap`, and `SupermarketMap` before its script loads).
  * Outside the layers: Leaflet's own stylesheet has none and would win over them. The tiles
  * of OpenStreetMap are tinted towards the paper of the app, quieter and warmer, so that the
