@@ -128,6 +128,38 @@ after.
   vorhanden"; `?schritte=bearbeiten`, saved by `saveSteps` and shown open with
   `?schritte=offen`), and there an emptied field means none (`savedSteps`), so they are not
   read from the photo again. The old column `recipe.steps` was never written and is not read.
+- A time in a step is a button in the cooking view that starts a timer (25 November 2026,
+  chosen from drawn drafts; `findTimes`, `src/domain/timers.ts`): "20 Minuten", "20 Min.",
+  "1 ½ Stunden", "1,5 Std.", "1 1/2 Stunden", "eine halbe Stunde", "eine Viertelstunde",
+  numbers in words, "30 Sekunden"; "1 Stunde 30 Minuten" is one time. A range ("5–7
+  Minuten", "5 bis 7 Minuten") is one button that runs to its longer end, and says so to a
+  screen reader ("bis zum längeren Ende"): the shorter end is when to look, which whoever
+  stands at the stove does anyway, the longer when it has to come off; two buttons in so few
+  words were too small to hit apart. No timer for what is no time to start now: "über
+  Nacht", "einige Minuten" (no number), a temperature, an amount, "Stufe 3", and a moment of
+  another time ("10 Minuten vor Ende", "in den letzten 10 Minuten"), which started now would
+  ring at the wrong moment. Times are never scaled (see "Servings and scaling"), so they are
+  found in the words scaling left as they were (`ScaledStep`'s `written`), and as printed
+  too. A tap anywhere else on a step still makes it the one being cooked.
+- A running timer stands in the cooking view's header (`CookTimers`): the step it is for
+  ("Schritt 2", not a verb read from the step: German puts the verb last, often after the
+  time, and a guess would often be wrong) and the time left in figures of one width, with a
+  cross to stop it. Several stand side by side, and they stay while the steps go on. The same
+  time of the same step tapped again starts no second one. A timer keeps the moment it ends
+  (`startTimer`, `secondsLeft`) and is read from the clock four times a second, not counted
+  down: after the phone slept or the tab was in the background it is right at once. Ended,
+  it flashes in the amber (steady for whoever asked for less motion), beeps three times every
+  two seconds and vibrates where the browser can, until a tap anywhere on it ("Aus"). The
+  sound is made with Web Audio and readied by the tap that started the timer: Safari plays
+  nothing a page starts by itself. An iPhone has no vibration for a web page.
+- What a timer cannot do, said where it matters: it rings only while the cooking view is open
+  and in front ("Klingelt nur, solange Kochen offen ist." under the timers). The screen stays
+  on, but another app or a locked phone stops the page; the timer then rings as soon as the
+  page is back. Timers end with the view: while one runs, "Fertig", "Fertig gekocht" and
+  Escape ask first ("Der Timer endet beim Schließen.", "Schließen" or "Weiterkochen", in
+  place of "Fertig", as "Woche leeren?" asks in place of the plan's actions). Nothing is
+  stored, so a reload ends them too. No notifications, no durations of one's own, no
+  settings: the least that times a step.
 - Recipes imported before steps were read get them from their stored page photos with
   `npm run import:fill-steps`, one cookbook at a time: a reading of the steps alone
   (`STEPS_PROMPT`, `createAnthropicStepsReader`) and a check of them
