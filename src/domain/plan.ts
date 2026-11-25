@@ -180,6 +180,33 @@ export function cookedServings(
   return forPersons ? servings + (extra ?? 0) : servings;
 }
 
+/**
+ * The hours at which lunch and dinner are over where the household lives. The app knows no
+ * times of meals: lunch is the cooked meal and is on the table by two, dinner by nine.
+ */
+const LUNCH_OVER_AT = 14;
+const DINNER_OVER_AT = 21;
+
+/**
+ * The meal that comes next today at this hour (0 to 23): lunch until its time has passed,
+ * then dinner, and none once both are over. Sunday's coffee is passed over: it is no meal
+ * that is cooked.
+ */
+export function nextMealToday(hour: number): Meal | null {
+  if (hour < LUNCH_OVER_AT) return "lunch";
+  if (hour < DINNER_OVER_AT) return "dinner";
+  return null;
+}
+
+/**
+ * The one recipe a meal is cooked from, with what is bought beside it or not. None for a
+ * meal of several recipes, one without a recipe, or nothing planned: there is no one view to
+ * cook it from.
+ */
+export function soleRecipe(slot: PlanSlot | undefined): SlotItem | null {
+  return slot?.kind === "recipes" && slot.items.length === 1 ? slot.items[0] : null;
+}
+
 /** A slot's content without its place in the calendar, as it is entered or copied. */
 export type SlotContent =
   | {
