@@ -1,6 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { GAP } from "@/domain/import/steps";
 import { parseIngredientLine } from "@/domain/library/typed-recipe";
 import { scaleFactor, type Servings } from "@/domain/recipe";
@@ -212,14 +220,24 @@ export function useScaledStep(text: string): StepPart[] {
   );
 }
 
-/** A step with its scaled amounts marked, and "[…]" where it could not be read. */
-export function ScaledStep({ text }: { text: string }) {
+/**
+ * A step with its scaled amounts marked, and "[…]" where it could not be read. `written`
+ * shows the rest of the words, which no scaling changes: the cooking view makes its times
+ * buttons there.
+ */
+export function ScaledStep({
+  text,
+  written = (part) => <Gaps text={part} />,
+}: {
+  text: string;
+  written?: (part: string) => ReactNode;
+}) {
   const parts = useScaledStep(text);
   return (
     <>
       {parts.map((part, at) =>
         typeof part === "string" ? (
-          <Gaps key={at} text={part} />
+          <Fragment key={at}>{written(part)}</Fragment>
         ) : (
           <ScaledText key={at} text={part.text} original={part.original} />
         ),
@@ -229,7 +247,7 @@ export function ScaledStep({ text }: { text: string }) {
 }
 
 /** A part of a step with what could not be read marked. */
-function Gaps({ text }: { text: string }) {
+export function Gaps({ text }: { text: string }) {
   return text.split(GAP).map((piece, at) => (
     <span key={at}>
       {at > 0 && <span className="rounded bg-warn-soft px-1 font-semibold text-warn">{GAP}</span>}
