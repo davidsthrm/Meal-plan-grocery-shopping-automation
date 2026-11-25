@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { openPen, plan, sheet, tile } from "./helpers";
+import { onePane, openPen, plan, sheet, tile } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
   await resetHousehold();
   await resetLibrary();
   await signIn(page);
+  await onePane(page);
 });
 
 /** One kind of grocery on a note picked up. */

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { meal, plan } from "./helpers";
+import { meal, onePane, plan } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -229,6 +229,8 @@ test("the household sets its shopping days, and the notes follow", async ({ page
 test("the meat of several meals is one visit to the butcher, on the household's day", async ({
   page,
 }) => {
+  // The butcher's note is read as its tile shows it, with its first lines.
+  await onePane(page);
   // Without a butcher day of its own, the household goes there when it shops anyway.
   await page.goto("/woche?w=2027-03-01");
   // Dinners: a lunch on a working day is bought on the errand before its day.
