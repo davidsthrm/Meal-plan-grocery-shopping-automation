@@ -4,7 +4,7 @@ import { expectSearchRowWithAdd } from "./helpers";
 
 // The narrowest phone of the household's: 375 by 667 pixels, an iPhone SE. On it the week's
 // arrows broke onto two rows, and the Rezept-Stapel's buttons lay under the strip of the
-// sections then at the foot (November 2026).
+// sections at the foot (November 2026).
 test.use({ viewport: { width: 375, height: 667 } });
 
 test.beforeEach(async ({ page, isMobile }) => {
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   await signIn(page);
 });
 
-/** Where the header, with the row of the sections, ends on the screen, from the top. */
+/** Where the header ends on the screen, from the top. */
 async function headerBottom(page: Page): Promise<number> {
   const header = await page.locator(".app-header").boundingBox();
   expect(header).not.toBeNull();
@@ -21,12 +21,14 @@ async function headerBottom(page: Page): Promise<number> {
 }
 
 /**
- * The controls of the page that are never seen whole between the header and the foot of the
- * screen while the page is scrolled from its top to its end, by their names.
+ * The controls of the page that are never seen whole between the header and the strip of the
+ * sections at the foot of the screen while the page is scrolled from its top to its end, by
+ * their names.
  */
 async function neverSeenWhole(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
     const header = document.querySelector(".app-header")!;
+    const strip = document.querySelector('nav[aria-label="Hauptbereiche"]')!;
     const controls = [
       ...document.querySelectorAll<HTMLElement>("main :is(a[href], button, input, summary)"),
     ].filter(
@@ -40,9 +42,10 @@ async function neverSeenWhole(page: Page): Promise<string[]> {
       window.scrollTo(0, Math.min(y, end));
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const top = header.getBoundingClientRect().bottom;
+      const foot = strip.getBoundingClientRect().top;
       for (const element of controls) {
         const box = element.getBoundingClientRect();
-        if (box.top >= top - 0.5 && box.bottom <= innerHeight + 0.5) seen.add(element);
+        if (box.top >= top - 0.5 && box.bottom <= foot + 0.5) seen.add(element);
       }
     }
     return controls
@@ -64,8 +67,8 @@ test("the week's row of arrows is one line on every week, and nothing stays unde
     expect(box!.height).toBeLessThan(60);
   }
 
-  // The header with the sections stays at the top, 109px tall: every control of the page
-  // comes out whole below it somewhere on the way down.
+  // The header stays at the top and the sections at the foot: every control of the page
+  // comes out whole between them somewhere on the way down.
   expect(await neverSeenWhole(page)).toEqual([]);
 });
 
@@ -76,16 +79,16 @@ test("+ Rezept and Filter leave the search field room for its words @webkit", as
   await expectSearchRowWithAdd(page);
 });
 
-test("the Rezept-Stapel's three buttons stand clear of the screen's foot as the page opens @webkit", async ({
+test("the Rezept-Stapel's three buttons stand clear of the sections as the page opens @webkit", async ({
   page,
 }) => {
   await page.goto("/rezepte/stapel");
   const buttons = page.getByRole("group", { name: "Entscheiden" }).getByRole("button");
   await expect(buttons).toHaveCount(3);
+  const strip = (await page.getByRole("navigation", { name: "Hauptbereiche" }).boundingBox())!;
   for (const button of await buttons.all()) {
     const box = await button.boundingBox();
-    // A finger's room below them; the iPhone's home bar the deck leaves free besides.
-    expect(box!.y + box!.height).toBeLessThanOrEqual(667 - 16);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(strip.y);
   }
 });
 

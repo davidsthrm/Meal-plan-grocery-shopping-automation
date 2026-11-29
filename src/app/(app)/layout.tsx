@@ -26,14 +26,15 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   // count of the Merkzettel and the initial follow. Waiting for them, opening the app showed
   // nothing at all until they were read (October 2026).
   return (
-    // The page's foot keeps clear of the iPhone's home bar. Coming from the welcome, the
+    // The page ends above what stands at the screen's foot (`--screen-foot`): on a phone the
+    // strip of the sections, else the iPhone's home bar. Coming from the welcome, the
     // whole app rises into place (`.app-in`); any other way in, it is simply there.
     <ViewTransition enter={{ willkommen: "app-in", default: "none" }} default="none">
-      <div className="app-shell min-h-dvh px-4 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:pb-10 print:p-0">
+      <div className="app-shell min-h-dvh px-4 pb-[calc(var(--screen-foot)+1.5rem)] sm:pb-10 print:p-0">
         <NavigationProgress />
         {/* Paper gets the content only: no header, no navigation. On a phone the sections
-            are a row of their own under the rest of the header (`.sections`). */}
-        <header className="app-header mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 pt-2.5 pb-[0.3rem] print:hidden sm:flex-nowrap sm:pb-3.5">
+            are a strip at the foot of the screen (`.sections`). */}
+        <header className="app-header mx-auto flex max-w-5xl items-center justify-between gap-4 pt-2.5 pb-3.5 print:hidden">
           <Link href="/" aria-label="Essensplan, zum Wochenplan">
             <Logo />
           </Link>

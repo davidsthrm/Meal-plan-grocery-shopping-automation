@@ -27,8 +27,8 @@ function sectionOf(pathname: string): number {
 }
 
 /**
- * The main sections, four words in the header: on a phone a row of their own under the
- * logo, the Merkzettel and the account, on a wider screen beside them. The open one is in
+ * The main sections, four words: on a phone a strip at the foot of the screen, under the
+ * thumb, on a wider screen in the header beside the logo, the Merkzettel and the account. The open one is in
  * ink under a stroke of the highlighter, the others muted (`.sections`).
  *
  * A tapped section is the current one the moment the finger lands, before its page has
