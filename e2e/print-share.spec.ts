@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { plan } from "./helpers";
+import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { weekMore } from "./helpers";
 
 // David on his iPhone (24 November 2026): in the app on the home screen, the plan's PDF and a
 // note's opened in a view without a share button, to be neither printed nor saved.
@@ -66,11 +66,11 @@ const pdf = (name: string): Shared => ({
 
 test("in the installed app the PDFs go to the share sheet, to print or keep", async ({ page }) => {
   await installed(page);
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
   // The PDF is asked for as the finger lands, to be here when the tap ends: Safari shares
   // only right after a tap.
-  const print = page.getByRole("link", { name: "Drucken" });
+  const print = (await weekMore(page)).getByRole("link", { name: "Drucken" });
   const asked = page.waitForRequest((request) => request.url().includes("/woche/pdf"));
   await print.dispatchEvent("pointerdown");
   await asked;
@@ -113,14 +113,14 @@ test("a PDF that came too late for its tap is shared by the next one", async ({ 
   await installed(page, ["NotAllowedError", "", "AbortError", "NotAllowedError"]);
   const errors: Error[] = [];
   page.on("pageerror", (error) => errors.push(error));
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
   let asked = 0;
   page.on("request", (request) => {
     if (request.url().includes("/woche/pdf")) asked += 1;
   });
 
-  const print = page.getByRole("link", { name: "Drucken" });
+  const print = (await weekMore(page)).getByRole("link", { name: "Drucken" });
   await print.click();
   const ready = page.getByRole("link", { name: "PDF teilen" });
   await expect(ready).toBeVisible();
@@ -138,13 +138,16 @@ test("a PDF that came too late for its tap is shared by the next one", async ({ 
   await expect(ready).toHaveCount(0);
 
   // A PDF kept for the next tap is the plan as it was then: anything sent to the server
-  // drops it, and the next tap asks for the plan as it is now.
-  await print.click();
-  await expect(ready).toBeVisible();
-  await page.getByRole("button", { name: "Plan speichern" }).click();
-  await expect(page.getByRole("button", { name: "Plan bearbeiten" })).toBeVisible();
-  await expect(print).toBeVisible();
-  await expect(ready).toHaveCount(0);
+  // drops it, and the next tap asks for the plan as it is now. The plan is saved on the iPad
+  // or the laptop.
+  if (!onPhone(page)) {
+    await print.click();
+    await expect(ready).toBeVisible();
+    await page.getByRole("button", { name: "Plan speichern" }).click();
+    await expect(page.getByRole("button", { name: "Plan bearbeiten" })).toBeVisible();
+    await expect(print).toBeVisible();
+    await expect(ready).toHaveCount(0);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -152,24 +155,24 @@ test("signed out, a PDF opens the login page instead of going to the share sheet
   page,
 }) => {
   await installed(page);
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
   // The login gone, as when it ran out on the phone: the server answers with the login page,
   // which must not be shared as the plan's PDF.
   await page.context().clearCookies();
-  await page.getByRole("link", { name: "Drucken" }).click();
+  await (await weekMore(page)).getByRole("link", { name: "Drucken" }).click();
   await expect(page).toHaveURL(/\/login$/);
 });
 
 test("in a browser the PDFs open as before", async ({ page }) => {
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
   // The plan in a tab of its own, where the browser prints and keeps it.
   const tab = page.context().waitForEvent("page");
   const opened = page
     .context()
     .waitForEvent("request", (request) => request.url().endsWith(`/woche/pdf?w=${WEEK}`));
-  await page.getByRole("link", { name: "Drucken" }).click();
+  await (await weekMore(page)).getByRole("link", { name: "Drucken" }).click();
   expect((await opened).isNavigationRequest()).toBe(true);
   expect(await tab).not.toBe(page);
 

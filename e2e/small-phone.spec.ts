@@ -54,14 +54,14 @@ async function neverSeenWhole(page: Page): Promise<string[]> {
   });
 }
 
-test("the week's row of arrows is one line on every week, and nothing stays under the header @webkit", async ({
+test("the week's ways to the weeks around it are one line, and nothing stays under the header @webkit", async ({
   page,
 }) => {
-  // The week the plan opens on, and a week that shows "Aktuelle" between the arrows.
+  // The week the plan opens on, and another one.
   for (const week of ["", "?w=2027-03-01"]) {
     await page.goto(`/woche${week}`);
     const row = page.getByRole("navigation", { name: "Woche wechseln" });
-    await expect(row.getByRole("link", { name: "Alle Wochen" })).toBeVisible();
+    await expect(row.getByRole("link", { name: "Nächste Woche" })).toBeVisible();
     const box = await row.boundingBox();
     // One control is 44px tall: two rows would be twice that.
     expect(box!.height).toBeLessThan(60);
@@ -92,42 +92,6 @@ test("the Rezept-Stapel's three buttons stand clear of the sections as the page 
     const box = await button.boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(strip.y);
   }
-});
-
-test("the meal chooser names a long dish whole, on two lines at most @webkit", async ({ page }) => {
-  await page.goto("/woche/auswahl?w=2027-03-01&ziel=extra&q=mohn");
-  const name = page
-    .getByRole("region", { name: "Ergebnisse" })
-    .getByText("Zitronen-Mohn-Kuchen", { exact: true });
-  await expect(name).toBeVisible();
-  // Cut to one line, a dish was chosen by "Spinat-Cannell…" (audit, 24 November 2026).
-  const cut = await name.evaluate(
-    (element) =>
-      element.scrollWidth > element.clientWidth + 1 ||
-      element.scrollHeight > element.clientHeight + 1,
-  );
-  expect(cut).toBe(false);
-});
-
-test("the meal chooser keeps a dish's facts to one line, leaving out whole what does not fit @webkit", async ({
-  page,
-}) => {
-  await page.goto("/woche/auswahl?w=2027-03-01&ziel=extra&q=e");
-  const results = page.getByRole("region", { name: "Ergebnisse" });
-  await expect(results.getByText("Kartoffelsuppe", { exact: true })).toBeVisible();
-  // A fact shown on the line ends inside it: "4 Portion" was cut in the word.
-  const cut = await results.locator(".dish-name").evaluateAll((names) =>
-    names.flatMap((name) => {
-      const line = name.parentElement!.nextElementSibling!;
-      const box = line.getBoundingClientRect();
-      return [...line.querySelectorAll("span")]
-        .map((fact) => ({ text: fact.textContent, rect: fact.getBoundingClientRect() }))
-        .filter(({ rect }) => rect.width > 0 && rect.top < box.bottom - 1)
-        .filter(({ rect }) => rect.right > box.right + 1)
-        .map(({ text }) => `${name.textContent}: ${text}`);
-    }),
-  );
-  expect(cut).toEqual([]);
 });
 
 test("the Rezept-Stapel's Zurück stands above the card after a decision @webkit", async ({

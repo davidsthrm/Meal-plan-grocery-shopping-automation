@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { resetLibrary, signIn } from "./fixtures";
-import { closePen, meal, onePane, persons } from "./helpers";
+import { onPhone, resetLibrary, signIn } from "./fixtures";
+import { closePen, meal, onePane, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -26,7 +26,8 @@ test("the first visit on a device asks what a week should contain", async ({ pag
   await page.getByLabel("Fleisch höchstens").selectOption("1");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page).toHaveURL(/\/woche$/);
-  const balance = page.getByRole("list", { name: "Ausgewogenheit der Woche" });
+  // On a phone the week's count is behind "Mehr".
+  const balance = (await weekMore(page)).getByRole("list", { name: "Ausgewogenheit der Woche" });
   await expect(balance.getByRole("listitem").filter({ hasText: "Fisch" })).toContainText("mind. 2");
   await expect(balance.getByRole("listitem").filter({ hasText: "Fleisch" })).toContainText(
     "max. 1",
@@ -35,7 +36,7 @@ test("the first visit on a device asks what a week should contain", async ({ pag
   // Asked once: the plan opens directly from now on, and the goals stay reachable.
   await page.goto("/woche");
   await expect(page).toHaveURL(/\/woche$/);
-  await page.getByRole("link", { name: "Ziele ändern" }).click();
+  await (await weekMore(page)).getByRole("link", { name: "Ziele ändern" }).click();
   await expect(page.getByLabel("Fisch mindestens")).toHaveValue("2");
 });
 
@@ -58,13 +59,17 @@ test("the goals can be left as they are", async ({ page }) => {
   await page.getByRole("button", { name: "So lassen" }).click();
   await expect(page).toHaveURL(/\/woche$/);
   await expect(
-    page.getByRole("list", { name: "Ausgewogenheit der Woche" }).getByRole("listitem").first(),
+    (await weekMore(page))
+      .getByRole("list", { name: "Ausgewogenheit der Woche" })
+      .getByRole("listitem")
+      .first(),
   ).toContainText("mind. 3");
   await page.goto("/woche");
   await expect(page).toHaveURL(/\/woche$/);
 });
 
 test("Sunday has a place for coffee and cake", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
   await expect(meal(page, "Samstag Kaffee & Kuchen")).toHaveCount(0);
@@ -85,6 +90,7 @@ test("Sunday has a place for coffee and cake", async ({ page }) => {
 });
 
 test("a week can need recipes that belong to none of its meals", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
   await page.getByRole("link", { name: "Außerdem" }).click();
@@ -115,6 +121,7 @@ test("a week can need recipes that belong to none of its meals", async ({ page }
 });
 
 test("a cold supper gets the things to buy for it", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
   await page.getByRole("link", { name: "Montag Abend planen" }).click();
@@ -154,6 +161,7 @@ test("a cold supper gets the things to buy for it", async ({ page }) => {
 test("a meal with a recipe takes bread to go with it, which the bakery's note buys", async ({
   page,
 }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   // The bakery's note is read as its tile shows it, with its first lines.
   await onePane(page);
@@ -192,6 +200,7 @@ test("a meal with a recipe takes bread to go with it, which the bakery's note bu
 });
 
 test("a typed meal becomes its recipe, or a new recipe typed in by hand", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
 
@@ -306,6 +315,7 @@ test("a recipe can come in as pasted text, which is asked for before anything is
 });
 
 test("Return adds a food the field offers while typing @webkit", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
   await page.getByRole("link", { name: "Montag Abend planen" }).click();

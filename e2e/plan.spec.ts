@@ -1,11 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openFilters, resetLibrary, signIn } from "./fixtures";
+import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
 import { meal, openPen, persons } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
 
 test.beforeEach(async ({ page }) => {
+  // The week is planned on the iPad and the laptop (decided on 25 November 2026).
+  test.skip(onPhone(page), "an iPad or a laptop");
   await resetLibrary();
   await signIn(page);
 });

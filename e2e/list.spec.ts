@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { onPhone, planAsExtra, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
 import { onePane, openPen, plan, sheet, tile } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
@@ -28,7 +28,9 @@ const DRUGSTORE = "dm, Samstag, 6. März";
 test("the week becomes a note for every errand, to pick up and work through @webkit", async ({
   page,
 }) => {
-  // A long walk: planning, seven notes, ticking, moving, and the plan changed again.
+  // A long walk: planning, seven notes, ticking, moving, and the plan changed again. The
+  // planning and the change are the iPad's and the laptop's.
+  test.skip(onPhone(page), "an iPad or a laptop");
   test.setTimeout(150_000);
   await page.goto(`/woche?w=${WEEK}`);
   // The steak for a dinner: a lunch on a working day is bought on the errand before its day.
@@ -196,8 +198,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
 });
 
 test("a meal planned after the shopping leaves the errand done @webkit", async ({ page }) => {
-  await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Montag Abend", "Kartoffelsuppe");
+  await planMeal("Kartoffelsuppe", "2027-03-01", "dinner");
   await page.goto(`/einkauf?w=${WEEK}`);
   await tile(page, MONDAY).click();
   await expect(sheet(page, MONDAY)).toContainText("Sahne");
@@ -209,8 +210,7 @@ test("a meal planned after the shopping leaves the errand done @webkit", async (
   // Back home, the soup is planned for Wednesday too. Monday's errand has not bought its
   // cream, and Monday stays done. The week lies ahead, so the Friday before it is still to
   // come and buys it.
-  await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Mittwoch Abend", "Kartoffelsuppe");
+  await planMeal("Kartoffelsuppe", "2027-03-03", "dinner");
   await page.goto(`/einkauf?w=${WEEK}`);
   await expect(tile(page, MONDAY)).toContainText("Erledigt");
   await expect(tile(page, MONDAY)).toContainText("1 gekauft");
@@ -446,8 +446,7 @@ test("what one device changes shows on another without reloading @webkit", async
 });
 
 test("a note written next to a line stays with it @webkit", async ({ page }) => {
-  await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
   await sheet(page, MONDAY).getByText("200 ml Sahne").click();
   // What an opened line holds runs the width of the note, under the line's actions, not in a
@@ -467,8 +466,7 @@ test("a note written next to a line stays with it @webkit", async ({ page }) => 
 test("on a note the shelf says what is at home; only a typed line can be removed @webkit", async ({
   page,
 }) => {
-  await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
   const row = (text: string) =>
     sheet(page, MONDAY).locator("li.swipe-row").filter({ hasText: text });
