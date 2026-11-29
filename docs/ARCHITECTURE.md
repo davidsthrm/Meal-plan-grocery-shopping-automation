@@ -280,7 +280,12 @@ decisions, code layout, routes, data access and tests of Essensplan.
   that opens the app for the first time therefore gets the phone's page once; `TabletWatch`
   writes the cookie and has the page read again, one hop. A page hidden with the stylesheet
   alone would still be read from the database and sent to the phone.
-- The iPad's and the laptop's alone so far, the pages for looking after the recipes:
+- The iPad's and the laptop's alone so far: planning the week (since 29 November 2026) and
+  the pages for looking after the recipes. A phone's `/woche` is a page of its own
+  (`PhoneWeek`, see [PLANNING.md](PLANNING.md#the-week-on-a-phone)) that reads nothing only
+  planning needs, and the pages that plan a meal (`/woche/auswahl`) or its foods
+  (`/woche/lebensmittel`) answer a phone with `TabletOnly`, "← Wochenplan" back to their
+  week. For looking after the recipes:
   checking what was read with doubts (`/import/pruefen` and the pages under it), the new
   ingredients (`/import/vorschlaege`), "Alle Rezepte" (`/import/rezepte`), the Stichworte
   (`/rezepte/stichworte`), and on the import's page (`/import`) the batches of many pages,

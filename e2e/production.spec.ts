@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { otherHouseholds, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { keptWith, plan } from "./helpers";
+import { otherHouseholds, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { keptWith } from "./helpers";
 
 // The smoke test of a deployment, as the test household: `npm run e2e:production`. It signs
-// in, plans a meal, ticks a line without a connection and sees the tick arrive, and checks
+// in on a phone, sees a meal planned (through the database: a phone does not plan) on its
+// note, ticks a line without a connection and sees the tick arrive, and checks
 // that no other household changed meanwhile. Under `npm run e2e` it is left out.
 
 // A week far enough ahead that every meal of it is still to come.
@@ -32,8 +33,7 @@ test("@production sign in, plan a meal, tick offline, and the family's data stay
   expect(headers["x-frame-options"]).toBe("DENY");
 
   // A meal planned shows on the shopping note of its errand.
-  await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
   await expect(page.getByRole("region", { name: "Supermarkt, Montag, 1. März" })).toContainText(
     "200 ml Sahne",

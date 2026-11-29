@@ -44,6 +44,8 @@ import { today } from "@/lib/today";
 import { listRecipes, loadLibraryForLists } from "@/server/recipe-list";
 import { loadExtras, loadHistory, loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
+import { onTablet } from "@/server/tablet";
+import { TabletOnly } from "@/components/tablet-only";
 import { addSlotFood, markSlot, planExtra, planRecipe, removeSlotFood } from "../actions";
 import { WeekStrip } from "./week-strip";
 
@@ -69,6 +71,11 @@ const RESULTS = 60;
 export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
   const params = await props.searchParams;
   const week = one(params.w) ?? "";
+  // Planning is the iPad's and the laptop's (decided on 25 November 2026).
+  if (!(await onTablet())) {
+    const href = isIsoDate(week) && mondayOf(week) === week ? `/woche?w=${week}` : "/woche";
+    return <TabletOnly title="Mahlzeit planen" back={{ href, label: "Wochenplan" }} />;
+  }
   if (!isIsoDate(week) || mondayOf(week) !== week) notFound();
 
   // Where the choice goes: outside the meals, or to the meal at a day and time.

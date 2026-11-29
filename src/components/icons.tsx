@@ -101,6 +101,17 @@ export function CalendarIcon() {
   );
 }
 
+/** Rings of a target: the goals of a week. */
+export function GoalIcon() {
+  return (
+    <svg {...base}>
+      <circle cx="12" cy="12" r="8.500" />
+      <circle cx="12" cy="12" r="4.500" />
+      <path d="M12 12h.01" />
+    </svg>
+  );
+}
+
 /** Three bars of a chart: the statistics. */
 export function ChartIcon() {
   return (

@@ -72,7 +72,11 @@ export function FeaturedRecipe({
         </div>
       </div>
       <div className="flex shrink-0 gap-2">
-        <Link href={`/woche?rezept=${recipe.id}`} className="btn btn-primary">
+        {/* Planning is the iPad's and the laptop's: on a phone the way onto the plan is left out. */}
+        <Link
+          href={`/woche?rezept=${recipe.id}`}
+          className="btn btn-primary hidden tablet:inline-flex"
+        >
           Einplanen
         </Link>
         <Link href={href} prefetch transitionTypes={[FORWARD]} className="btn">

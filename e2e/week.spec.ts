@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { meal, onePane, plan } from "./helpers";
+import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { meal, onePane, plan, weekMore } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -36,6 +36,7 @@ function today(): { date: string; weekday: string; monday: string } {
 test("a saved plan is read, with what there is today on top and a pen for a change", async ({
   page,
 }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   const now = today();
   const lunch = `${now.weekday} Mittag`;
   await page.goto(`/woche?w=${now.monday}`);
@@ -80,11 +81,13 @@ function weeksOn(monday: string, weeks: number): string {
 test("today's dishes on a small phone break between words, not into a letter or two", async ({
   page,
 }) => {
+  // Today's dishes stand on a phone's week; the meals are planned on the iPad.
+  test.skip(!onPhone(page), "a phone's screen");
   await page.setViewportSize({ width: 375, height: 667 });
   const now = today();
+  await planMeal("Kartoffelsuppe", now.date, "lunch");
+  await planMeal("Schweinemedaillons", now.date, "dinner");
   await page.goto(`/woche?w=${now.monday}`);
-  await plan(page, `${now.weekday} Mittag`, "Kartoffelsuppe");
-  await plan(page, `${now.weekday} Abend`, "Schweinemedaillons");
   const card = page.getByRole("region", { name: "Heute" });
   await expect(card).toContainText("Schweinemedaillons");
 
@@ -118,22 +121,22 @@ test("today's dishes stand on the week the plan opens on, not on the week after"
   page,
 }) => {
   const now = today();
+  await planMeal("Pilzrisotto", now.date, "lunch");
   await page.goto(`/woche?w=${now.monday}`);
-  await plan(page, `${now.weekday} Mittag`, "Pilzrisotto");
   await expect(page.getByRole("region", { name: "Heute" })).toContainText("Pilzrisotto");
 
   // From Saturday on the plan opens on the week ahead, which says what there is today too.
   const weekend = ["Samstag", "Sonntag"].includes(now.weekday);
   const opening = weekend ? weeksOn(now.monday, 1) : now.monday;
   await page.goto(`/woche?w=${weeksOn(opening, 1)}`);
-  await expect(page.getByRole("link", { name: "Montag Mittag planen" })).toBeVisible();
+  await expect(page.locator(`#tag-${weeksOn(opening, 1)}`)).toBeVisible();
   await expect(page.getByRole("region", { name: "Heute" })).toHaveCount(0);
 });
 
 test("a recipe opened from the plan leads back to the plan", async ({ page }) => {
+  await planMeal("Pilzrisotto", "2027-03-01", "lunch");
   await page.goto("/woche?w=2027-03-01");
-  await plan(page, "Montag Mittag", "Pilzrisotto");
-  await meal(page, "Montag Mittag").getByRole("link", { name: "Pilzrisotto" }).click();
+  await page.locator("#tag-2027-03-01").getByRole("link", { name: "Pilzrisotto" }).click();
   await expect(page.getByRole("heading", { name: "Pilzrisotto" })).toBeVisible();
   // Not the library: the week it was opened from.
   await page.getByRole("link", { name: "← Wochenplan" }).click();
@@ -141,6 +144,7 @@ test("a recipe opened from the plan leads back to the plan", async ({ page }) =>
 });
 
 test("a week is rubbed out as a whole, after asking", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await page.goto("/woche?w=2027-03-01");
   await plan(page, "Montag Mittag", "Pilzrisotto");
   await plan(page, "Mittwoch Abend", "Tomatensalat");
@@ -164,6 +168,7 @@ test("a week is rubbed out as a whole, after asking", async ({ page }) => {
 });
 
 test("a meal at grandma's or one that is ordered asks for no recipe", async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await page.goto("/woche?w=2027-03-01");
   // One tap away, like eating out.
   await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
@@ -232,10 +237,9 @@ test("the meat of several meals is one visit to the butcher, on the household's 
   // The butcher's note is read as its tile shows it, with its first lines.
   await onePane(page);
   // Without a butcher day of its own, the household goes there when it shops anyway.
-  await page.goto("/woche?w=2027-03-01");
   // Dinners: a lunch on a working day is bought on the errand before its day.
-  await plan(page, "Montag Abend", "Pfeffersteak");
-  await plan(page, "Dienstag Abend", "Pfeffersteak");
+  await planMeal("Pfeffersteak", "2027-03-01", "dinner");
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto("/einkauf?w=2027-03-01");
   const notes = page.getByRole("list", { name: "Zettel" });
   const butcher = notes.getByRole("link", { name: /^Metzger, / });
@@ -381,9 +385,10 @@ test("a member invites someone, who joins the household with an account of their
 test("the week is a small note to print for the pinboard", async ({ page }) => {
   await page.goto("/woche?w=2027-03-01");
   // Nothing planned: nothing to print.
-  await expect(page.getByRole("link", { name: "Drucken" })).toHaveCount(0);
-  await plan(page, "Montag Mittag", "Pfeffersteak");
-  const link = page.getByRole("link", { name: "Drucken" });
+  await expect((await weekMore(page)).getByRole("link", { name: "Drucken" })).toHaveCount(0);
+  await planMeal("Pfeffersteak", "2027-03-01", "lunch");
+  await page.goto("/woche?w=2027-03-01");
+  const link = (await weekMore(page)).getByRole("link", { name: "Drucken" });
   await expect(link).toHaveAttribute("href", "/woche/pdf?w=2027-03-01");
   const pdf = await page.request.get("/woche/pdf?w=2027-03-01");
   expect(pdf.status()).toBe(200);

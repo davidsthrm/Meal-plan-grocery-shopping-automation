@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resetLibrary, signIn } from "./fixtures";
+import { onPhone, resetLibrary, signIn } from "./fixtures";
 import { closePen, meal, openPen, persons, plan } from "./helpers";
 
 // While planning, a meal is one line with one pen, and the pen holds what the row of signs
@@ -10,6 +10,8 @@ import { closePen, meal, openPen, persons, plan } from "./helpers";
 const WEEK = "2027-05-17";
 
 test.beforeEach(async ({ page }) => {
+  // The week is planned on the iPad and the laptop (decided on 25 November 2026).
+  test.skip(onPhone(page), "an iPad or a laptop");
   await resetLibrary();
   await signIn(page);
 });
@@ -19,44 +21,6 @@ function wide(page: Page): boolean {
   const size = page.viewportSize();
   return !!size && size.width >= 736 && size.height >= 480;
 }
-
-test("on a phone a planned meal is one line, and its pen's sheet holds the rest @webkit", async ({
-  page,
-}) => {
-  test.skip(wide(page), "a phone's screen");
-  await page.goto(`/woche?w=${WEEK}`);
-  await plan(page, "Montag Mittag", "Pilzrisotto");
-  const lunch = meal(page, "Montag Mittag");
-
-  // The dish, how many it is for in a word, and the pen: no stepper, no row of signs.
-  await expect(lunch.getByText("4 Pers.")).toBeVisible();
-  await expect(lunch.getByRole("button", { name: "Mehr von Pilzrisotto" })).toHaveCount(0);
-  const box = await lunch.boundingBox();
-  expect(box!.height).toBeLessThan(64);
-
-  const pen = await openPen(page, "Montag Mittag");
-  // A sheet from the foot of the screen, as wide as it.
-  const sheet = await pen.boundingBox();
-  const screen = page.viewportSize()!;
-  expect(Math.round(sheet!.y + sheet!.height)).toBeGreaterThanOrEqual(screen.height - 2);
-  expect(sheet!.width).toBeGreaterThan(screen.width - 2);
-  await expect(pen.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
-  for (const row of ["Anderes Gericht", "Etwas dazu"]) {
-    await expect(pen.getByRole("link", { name: row })).toBeVisible();
-  }
-  for (const row of ["Mehr kochen für Reste", "Auf einen anderen Tag", "Entfernen"]) {
-    await expect(pen.getByRole("button", { name: row })).toBeVisible();
-  }
-
-  // A step of the persons leaves it open; "Fertig" closes it.
-  await pen.getByRole("button", { name: "Mehr von Pilzrisotto" }).click();
-  await expect(lunch.getByText("5 Pers.")).toBeAttached();
-  await expect(pen.locator('[aria-busy="true"]')).toHaveCount(0);
-  await expect(pen).toBeVisible();
-  await pen.getByRole("button", { name: "Fertig" }).click();
-  await expect(pen).toHaveCount(0);
-  await expect(lunch.getByText("5 Pers.")).toBeVisible();
-});
 
 test("on an iPad or a laptop the pen's panel hangs at the pen, and the persons stay on the line @webkit", async ({
   page,

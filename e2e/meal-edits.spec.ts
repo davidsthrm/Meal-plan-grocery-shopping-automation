@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { plannedItems, resetLibrary, signIn } from "./fixtures";
+import { onPhone, plannedItems, resetLibrary, signIn } from "./fixtures";
 import { meal, openPen, persons, plan } from "./helpers";
 
 // Changes to one meal of the week: its persons, its extra portions, emptying it and taking
@@ -8,8 +8,9 @@ import { meal, openPen, persons, plan } from "./helpers";
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-05-10";
 
-test.beforeEach(async ({ page, isMobile }) => {
-  test.skip(!isMobile, "a phone's screen");
+// The week is planned on the iPad and the laptop (decided on 25 November 2026).
+test.beforeEach(async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   await resetLibrary();
   await signIn(page);
 });
@@ -20,13 +21,15 @@ test("an emptied meal comes back with Widerrufen, with its persons and its lefto
   await page.goto(`/woche?w=${WEEK}`);
   await plan(page, "Dienstag Mittag", "Kartoffelsuppe");
   const lunch = meal(page, "Dienstag Mittag");
-  // On a phone the meal is one line: its persons are stepped in the pen's sheet, which stays
-  // open while they are.
+  // On the iPad and the laptop the persons are stepped on the meal's line.
+  const cookedFor = async () => (await plannedItems()).map((item) => item.servings);
+  await (
+    await persons(page, "Dienstag Mittag")
+  )
+    .getByRole("button", { name: "Mehr von Kartoffelsuppe" })
+    .click();
+  await expect.poll(cookedFor).toEqual([5]);
   const pen = await openPen(page, "Dienstag Mittag");
-  await pen.getByRole("button", { name: "Mehr von Kartoffelsuppe" }).click();
-  await expect(pen).toContainText("5 Personen");
-  await expect(pen.locator('[aria-busy="true"]')).toHaveCount(0);
-  await expect(lunch).toContainText("5 Personen");
   await pen.getByRole("button", { name: "Mehr kochen für Reste" }).click();
   await pen.getByRole("button", { name: "Übernehmen" }).click();
   const evening = meal(page, "Dienstag Abend");
@@ -55,7 +58,7 @@ test("an emptied meal comes back with Widerrufen, with its persons and its lefto
 
   await bar.getByRole("button", { name: "Widerrufen" }).click();
   await expect(lunch).toContainText("Kartoffelsuppe");
-  await expect(lunch).toContainText("5 Personen");
+  await expect.poll(cookedFor).toEqual([5]);
   await expect(lunch).toContainText("4 Extra-Portionen");
   // Both meals of leftovers know again which meal they are from.
   await expect(evening).toContainText("Reste von Di Mittag");
@@ -68,7 +71,7 @@ test("the last recipe stepped to nothing empties the meal with the same way back
   await page.goto(`/woche?w=${WEEK}`);
   await plan(page, "Mittwoch Mittag", "Pilzrisotto");
   const lunch = meal(page, "Mittwoch Mittag");
-  const fewer = (await openPen(page, "Mittwoch Mittag")).getByRole("button", {
+  const fewer = (await persons(page, "Mittwoch Mittag")).getByRole("button", {
     name: "Weniger von Pilzrisotto",
   });
   for (let tap = 0; tap < 4; tap++) await fewer.click();

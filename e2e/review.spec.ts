@@ -4,12 +4,11 @@ import { onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
 
 let waiting: { jobId: string; batchId: string };
 
-// The review, the new ingredients and the batches are the iPad's and the laptop's; a phone
-// photographs.
-const ON_A_PHONE_TOO = /is photographed from its meal/;
+// The review, the new ingredients and the batches are the iPad's and the laptop's, and so is
+// a recipe photographed from its meal on the week: the week is planned there.
 
-test.beforeEach(async ({ page }, testInfo) => {
-  test.skip(onPhone(page) && !ON_A_PHONE_TOO.test(testInfo.title), "an iPad or a laptop");
+test.beforeEach(async ({ page }) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
   waiting = await resetImportData();
   await signIn(page);
 });

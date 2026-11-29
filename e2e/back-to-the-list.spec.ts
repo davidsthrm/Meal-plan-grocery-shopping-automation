@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { resetLibrary, signIn } from "./fixtures";
+import { onPhone, resetLibrary, signIn } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await resetLibrary();
@@ -28,6 +28,8 @@ test("the way back from a recipe leads to the list as it was left", async ({ pag
 });
 
 test("back from a recipe, the week plan stands at the meal it was left at", async ({ page }) => {
+  // The week is completed on the iPad or the laptop.
+  test.skip(onPhone(page), "an iPad or a laptop");
   // A week far enough ahead that every meal of it is still to come.
   const week = "2027-03-08";
   await page.goto(`/woche?w=${week}`);

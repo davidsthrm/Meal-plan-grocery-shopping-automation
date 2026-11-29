@@ -235,8 +235,9 @@ export interface StripMeal {
 }
 
 /**
- * The week beside the recipe chooser on an iPad, day by day: lunch and dinner always, coffee
- * on Sunday only when something is planned for it or it is the meal being chosen for.
+ * The week beside the recipe chooser on an iPad, and the week on a phone, day by day: lunch
+ * and dinner always, coffee on Sunday only when something is planned for it or it is the
+ * meal being chosen for.
  */
 export function weekStrip(
   week: IsoDate,

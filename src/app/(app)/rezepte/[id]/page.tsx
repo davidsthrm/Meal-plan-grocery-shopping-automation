@@ -296,7 +296,12 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
                 Eingeplant
               </Link>
             ) : (
-              <Link href={`/woche?rezept=${recipe.id}`} className="btn btn-primary">
+              // Planning is the iPad's and the laptop's: a phone notes the recipe for later
+              // ("Vormerken", beside it).
+              <Link
+                href={`/woche?rezept=${recipe.id}`}
+                className="btn btn-primary hidden tablet:inline-flex"
+              >
                 Einplanen
               </Link>
             )}

@@ -72,7 +72,7 @@ export function MealPen({
  * The rows of the sheet. A step of the persons or of the extra portions leaves it open; any
  * other form is done with it, and a link leads away from it.
  */
-function PenRows({ children }: { children: ReactNode }) {
+export function PenRows({ children }: { children: ReactNode }) {
   const close = useCloseSheet();
   return (
     <div

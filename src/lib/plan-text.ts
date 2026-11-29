@@ -19,6 +19,12 @@ export const MEAL_NAME: Record<Meal, string> = {
   coffee: "Kaffee & Kuchen",
   dinner: "Abend",
 };
+/** A meal in one word, where a line is short: the phone's week. */
+export const MEAL_WORD: Record<Meal, string> = {
+  lunch: "Mittag",
+  coffee: "Kaffee",
+  dinner: "Abend",
+};
 /** The heading over choosing what a meal is. */
 export const MEAL_PLAN: Record<Meal, string> = {
   lunch: "Mittagessen planen",

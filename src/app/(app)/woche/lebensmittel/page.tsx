@@ -11,6 +11,8 @@ import { requireHousehold } from "@/server/auth";
 import { loadIngredientNames, must } from "@/server/catalog";
 import { loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
+import { onTablet } from "@/server/tablet";
+import { TabletOnly } from "@/components/tablet-only";
 import { addSlotFood, removeSlotFood } from "../actions";
 
 export const metadata: Metadata = { title: "Lebensmittel" };
@@ -24,6 +26,11 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 export default async function FoodsPage(props: PageProps<"/woche/lebensmittel">) {
   const params = await props.searchParams;
   const week = one(params.w) ?? "";
+  // Planning is the iPad's and the laptop's (decided on 25 November 2026).
+  if (!(await onTablet())) {
+    const href = isIsoDate(week) && mondayOf(week) === week ? `/woche?w=${week}` : "/woche";
+    return <TabletOnly title="Lebensmittel" back={{ href, label: "Wochenplan" }} />;
+  }
   const date = one(params.d) ?? "";
   const meal = one(params.m);
   if (!isIsoDate(week) || !isIsoDate(date) || mondayOf(date) !== week) notFound();
