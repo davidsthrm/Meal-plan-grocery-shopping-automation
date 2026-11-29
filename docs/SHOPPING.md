@@ -9,8 +9,12 @@ specification of the receipt upload (not built yet).
 - Lines are built per canonical ingredient: scale, convert to the ingredient's default unit,
   sum, then round for purchase.
 - Every line shows the amount needed in the ingredient's own unit, whatever its buying mode
-  (`purchaseFor`): "200 g Crème fraîche", "400 g Champignons", "1 Bund Petersilie", pieces as
-  "1x Schalotte", as on the dm note. Every line rounds to the catalog's step where it has
+  (`purchaseFor`): "200 g Crème fraîche", "400 g Champignons", "1x Bund Petersilie", pieces as
+  "1x Schalotte", as on the dm note. What is counted reads as a multiplier, its unit in the
+  plural for more than one: "2x Bund Frühlingszwiebeln", "6x Scheiben Gouda", "2x Dosen
+  gehackte Tomaten"; a weight or a volume keeps its unit (`formatPurchase`). The note read
+  "2 Bund Frühlingszwiebeln", "6 Scheiben Gouda" and "2x Dose gehackte Tomaten" beside "2x
+  Avocados" (29 November 2026). Every line rounds to the catalog's step where it has
   one; without one, `count` rounds to whole pieces and everything else just enough to read
   well (`naturalStep`: 137,5 g is 140 g). The steps of 5, 10 and 50 are for g and ml; kg
   and l are stepped as their g and ml, spoons and every other unit to whole ones. Until
@@ -24,8 +28,8 @@ specification of the receipt upload (not built yet).
   not "0,15 l" (`formatAmount`). Only the text: the line keeps the ingredient's unit, in
   which the shop's stepper and "Menge ändern" work.
 - A tin is "1x Dose Mais": a name that says its unit does not say it again, "Mais (Dose)" is
-  "1x Dose Mais", "Lorbeerblätter" in leaves "1 Lorbeerblatt" or "2 Lorbeerblätter", and
-  "1 Fenchelknolle" was "1 Knolle Fenchelknolle". One of such a unit takes the singular
+  "1x Dose Mais", "Lorbeerblätter" in leaves "1x Lorbeerblatt" or "2x Lorbeerblätter", and
+  "1x Fenchelknolle" was "1 Knolle Fenchelknolle". One of such a unit takes the singular
   where the catalog has one, otherwise the name stays as it is.
 - Nobody buys a part of something. A line kept in spoons (EL, TL, Prise, Msp, Handvoll), and
   one asked for by the spoonful only of what is bought as it is (`none`) or at home anyway,
@@ -41,12 +45,12 @@ specification of the receipt upload (not built yet).
   it, and the line buys the whole, added up with what other meals need of it (David, 22
   November 2026). The catalog says what one whole gives (`Ingredient.whole`, columns
   `whole_unit`, `whole_ingredient_id`, `per_whole`): garlic 10 Zehen a Knolle ("8 Zehen
-  Knoblauch" is "1 Knolle Knoblauch"), fresh herbs 10 Zweige or Stängel a Bund ("12 Zweige
-  Thymian" are "2 Bund Thymian"), Frühlingszwiebeln 7 and Radieschen 12 a Bund. Counted
+  Knoblauch" is "1x Knolle Knoblauch"), fresh herbs 10 Zweige or Stängel a Bund ("12 Zweige
+  Thymian" are "2x Bund Thymian"), Frühlingszwiebeln 7 and Radieschen 12 a Bund. Counted
   pieces add up with the bunches: "1 Bund Frühlingszwiebeln" and "4x Frühlingszwiebeln" were
-  two lines and are "2 Bund". Leaves, pieces or grams a recipe asks of what is kept by the
+  two lines and are "2x Bund". Leaves, pieces or grams a recipe asks of what is kept by the
   bunch, which no bunch can add up, count as "some" where the same note has its bunches:
-  "10 Basilikumblätter" and "1 Bund Basilikum" are "1 Bund Basilikum", 50 g of spring onions
+  "10 Basilikumblätter" and "1 Bund Basilikum" are "1x Bund Basilikum", 50 g of spring onions
   stand on their bunch (David, 24 November 2026; "10x Basilikum" stood beside the bunch).
   This holds for everything the catalog keeps by the bunch, also Schnittlauch, which has no
   count of sprigs (David kept it so, 24 November 2026). Without a bunch to stand on they keep their amount, "200 g Frühlingszwiebeln". A number
@@ -86,7 +90,7 @@ specification of the receipt upload (not built yet).
   their own beside any grams other recipes need, not four packs of 225 g. A prawn's weight
   varies too much to guess one from a count.
 - For an ingredient bought by the bunch, a bare number counts pieces, also where it was typed
-  onto a note or given to a food of a meal: "2 Radieschen" are "1 Bund Radieschen", and the
+  onto a note or given to a food of a meal: "2 Radieschen" are "1x Bund Radieschen", and the
   line says "Genau: 2 Stück". A bunch holds 12 radishes (the catalog's count, which David
   kept on 24 November 2026), so two of them are not two bunches (David, 23 November 2026). "2 Bund Radieschen" buys two.
 - When the plan changes, lines are recomputed and matched by a stable line key

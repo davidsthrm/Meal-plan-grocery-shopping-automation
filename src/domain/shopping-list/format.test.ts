@@ -54,12 +54,19 @@ describe("formatBeside", () => {
 });
 
 describe("formatPurchase", () => {
-  it("writes pieces and packs as a multiplier, everything else with its unit", () => {
+  it("writes what is counted as a multiplier, a weight or volume with its unit", () => {
     expect(formatPurchase({ quantity: 12, unit: "Stück" })).toBe("12x");
     expect(formatPurchase({ quantity: 200, unit: "ml" })).toBe("200 ml");
     expect(formatPurchase({ quantity: 2, unit: "Packung" })).toBe("2x");
     expect(formatPurchase({ quantity: 600, unit: "g" })).toBe("600 g");
-    expect(formatPurchase({ quantity: 1, unit: "Bund" })).toBe("1 Bund");
+    // It read "1 Bund", "2 Bund" and "6 Scheiben" beside "2x Avocados" (29 November 2026).
+    expect(formatPurchase({ quantity: 1, unit: "Bund" })).toBe("1x Bund");
+    expect(formatPurchase({ quantity: 2, unit: "Bund" })).toBe("2x Bund");
+    expect(formatPurchase({ quantity: 6, unit: "Scheibe" })).toBe("6x Scheiben");
+    expect(formatPurchase({ quantity: 2, unit: "Glas" })).toBe("2x Gläser");
+    expect(formatPurchase({ quantity: 1, unit: "Becher" })).toBe("1x Becher");
+    // A pinch is not bought.
+    expect(formatPurchase({ quantity: 2, unit: "Prise" })).toBe("2 Prisen");
   });
 });
 
@@ -77,10 +84,11 @@ describe("formatLine", () => {
   });
 
   it("writes a tin as so many tins, and a name that says its unit without it", () => {
-    expect(formatPurchase({ quantity: 2, unit: "Dose" })).toBe("2x Dose");
+    // It read "2x Dose gehackte Tomaten" (29 November 2026).
+    expect(formatPurchase({ quantity: 2, unit: "Dose" })).toBe("2x Dosen");
     expect(formatLine("Mais (Dose)", { quantity: 1, unit: "Dose" }, null)).toBe("1x Dose Mais");
     expect(formatLine("Kichererbsen", { quantity: 2, unit: "Dose" }, null)).toBe(
-      "2x Dose Kichererbsen",
+      "2x Dosen Kichererbsen",
     );
     // Bought by weight, the name keeps what it says.
     expect(formatLine("Mais (Dose)", { quantity: 140, unit: "g" }, null)).toBe("140 g Mais (Dose)");
@@ -89,15 +97,24 @@ describe("formatLine", () => {
 
   it("does not say a unit word the name already says", () => {
     // It read "1 Blatt Lorbeerblätter" and "1 Knolle Fenchelknolle".
-    expect(formatLine("Lorbeerblatt", { quantity: 1, unit: "Blatt" }, null)).toBe("1 Lorbeerblatt");
+    expect(formatLine("Lorbeerblatt", { quantity: 1, unit: "Blatt" }, null)).toBe(
+      "1x Lorbeerblatt",
+    );
     expect(formatLine("Lorbeerblätter", { quantity: 2, unit: "Blatt" }, null)).toBe(
-      "2 Lorbeerblätter",
+      "2x Lorbeerblätter",
     );
     expect(formatLine("Fenchelknolle", { quantity: 2, unit: "Knolle" }, null)).toBe(
-      "2 Fenchelknolle",
+      "2x Fenchelknolle",
     );
-    expect(formatLine("Kopfsalat", { quantity: 1, unit: "Kopf" }, "groß")).toBe("1 Kopfsalat groß");
-    expect(formatLine("Petersilie", { quantity: 1, unit: "Bund" }, null)).toBe("1 Bund Petersilie");
+    expect(formatLine("Kopfsalat", { quantity: 1, unit: "Kopf" }, "groß")).toBe(
+      "1x Kopfsalat groß",
+    );
+    expect(formatLine("Petersilie", { quantity: 1, unit: "Bund" }, null)).toBe(
+      "1x Bund Petersilie",
+    );
+    expect(formatLine("Frühlingszwiebeln", { quantity: 2, unit: "Bund" }, null)).toBe(
+      "2x Bund Frühlingszwiebeln",
+    );
   });
 });
 

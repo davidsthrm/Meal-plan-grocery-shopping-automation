@@ -761,7 +761,7 @@ describe("parts become the whole", () => {
 
   it("buys a bulb of garlic for its cloves, and says how many cloves", () => {
     const garlic = lines(recipe("a", [line("knoblauch", 8, "Zehe")])).get("knoblauch@main");
-    expect(text(garlic)).toBe("1 Knolle Knoblauch");
+    expect(text(garlic)).toBe("1x Knolle Knoblauch");
     expect(garlic).toMatchObject({
       purchase: { quantity: 1, unit: "Knolle" },
       amounts: [{ quantity: 8, unit: "Zehe" }],
@@ -780,7 +780,7 @@ describe("parts become the whole", () => {
   it("buys herbs by the bunch for their sprigs, with what is asked by the bunch", () => {
     const thyme = lines(recipe("a", [line("thymian", 12, "Zweig")]));
     expect([...thyme.keys()]).toEqual(["thymian@main"]);
-    expect(text(thyme.get("thymian@main"))).toBe("2 Bund Thymian");
+    expect(text(thyme.get("thymian@main"))).toBe("2x Bund Thymian");
     expect(thyme.get("thymian@main")!.amounts).toEqual([{ quantity: 12, unit: "Zweig" }]);
     const both = lines(
       recipe("a", [line("thymian", 1, "Bund")]),
@@ -797,7 +797,7 @@ describe("parts become the whole", () => {
       recipe("b", [line("fruehlingszwiebeln", 4, "Stück")]),
     );
     expect([...onions.keys()]).toEqual(["fruehlingszwiebeln@main"]);
-    expect(text(onions.get("fruehlingszwiebeln@main"))).toBe("2 Bund Frühlingszwiebeln");
+    expect(text(onions.get("fruehlingszwiebeln@main"))).toBe("2x Bund Frühlingszwiebeln");
     expect(onions.get("fruehlingszwiebeln@main")!.amounts).toEqual([
       { quantity: 1, unit: "Bund" },
       { quantity: 4, unit: "Stück" },
@@ -814,7 +814,7 @@ describe("parts become the whole", () => {
       recipe("c", [line("basilikum", 6, "Stück")]),
     );
     expect([...leaves.keys()]).toEqual(["basilikum@main"]);
-    expect(text(leaves.get("basilikum@main"))).toBe("1 Bund Basilikum");
+    expect(text(leaves.get("basilikum@main"))).toBe("1x Bund Basilikum");
     expect(leaves.get("basilikum@main")).toMatchObject({
       amounts: [{ quantity: 1, unit: "Bund" }],
       hasUnquantified: true,
@@ -825,12 +825,12 @@ describe("parts become the whole", () => {
       recipe("b", [line("fruehlingszwiebeln", 50, "g")]),
     );
     expect([...onions.keys()]).toEqual(["fruehlingszwiebeln@main"]);
-    expect(text(onions.get("fruehlingszwiebeln@main"))).toBe("1 Bund Frühlingszwiebeln");
+    expect(text(onions.get("fruehlingszwiebeln@main"))).toBe("1x Bund Frühlingszwiebeln");
     // Without a bunch's line they keep their amount.
     const alone = lines(recipe("a", [line("fruehlingszwiebeln", 200, "g")]));
     expect([...alone.values()].map(text)).toEqual(["200 g Frühlingszwiebeln"]);
     const leavesAlone = lines(recipe("a", [line("basilikum", 10, "Blatt")]));
-    expect([...leavesAlone.values()].map(text)).toEqual(["10 Blätter Basilikum"]);
+    expect([...leavesAlone.values()].map(text)).toEqual(["10x Blätter Basilikum"]);
     // A number typed onto a note keeps its line.
     const typed = buildShoppingList({
       index: wholes,
@@ -854,7 +854,7 @@ describe("parts become the whole", () => {
         manualEntries,
       });
     const typed = week([], [{ id: "m1", text: "2 Radieschen" }]);
-    expect(typed.map((each) => resolveLine(each).text)).toEqual(["1 Bund Radieschen"]);
+    expect(typed.map((each) => resolveLine(each).text)).toEqual(["1x Bund Radieschen"]);
     expect(typed[0].amounts).toEqual([{ quantity: 2, unit: "Stück" }]);
     const vesper: PlanSlot = {
       id: "vesper",
@@ -864,10 +864,10 @@ describe("parts become the whole", () => {
       label: "Vesper",
       foods: [{ label: "Radieschen", quantity: 2, ingredientId: "radieschen", shopId: null }],
     };
-    expect(week([vesper]).map((each) => resolveLine(each).text)).toEqual(["1 Bund Radieschen"]);
+    expect(week([vesper]).map((each) => resolveLine(each).text)).toEqual(["1x Bund Radieschen"]);
     // Asked for by the bunch, it buys bunches.
     const bunches = week([], [{ id: "m1", text: "2 Bund Radieschen" }]);
-    expect(bunches.map((each) => resolveLine(each).text)).toEqual(["2 Bund Radieschen"]);
+    expect(bunches.map((each) => resolveLine(each).text)).toEqual(["2x Bund Radieschen"]);
   });
 
   it("buys the fruit for its zest, organic, together with the other lemons", () => {

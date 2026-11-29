@@ -124,10 +124,10 @@ describe("parts on the seed catalog", () => {
     }).map((each) => ({ text: resolveLine(each).text, atHome: each.defaultAtHome }));
 
   it("buys the whole", () => {
-    expect(week(["knoblauch", 8, "Zehe"])).toEqual([{ text: "1 Knolle Knoblauch", atHome: true }]);
-    expect(week(["thymian", 12, "Zweig"])).toEqual([{ text: "2 Bund Thymian", atHome: false }]);
+    expect(week(["knoblauch", 8, "Zehe"])).toEqual([{ text: "1x Knolle Knoblauch", atHome: true }]);
+    expect(week(["thymian", 12, "Zweig"])).toEqual([{ text: "2x Bund Thymian", atHome: false }]);
     expect(week(["fruehlingszwiebeln", 1, "Bund"], ["fruehlingszwiebeln", 4, "Stück"])).toEqual([
-      { text: "2 Bund Frühlingszwiebeln", atHome: false },
+      { text: "2x Bund Frühlingszwiebeln", atHome: false },
     ]);
     expect(week(["zitronenschale", 2, "TL"])).toEqual([{ text: "1x Zitrone Bio", atHome: false }]);
   });

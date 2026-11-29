@@ -157,7 +157,7 @@ describe("an amount written by hand", () => {
       "1x Karotte",
     );
     expect(resolveLine(carrots, { amount: { quantity: 1, unit: "Bund" } }).text).toBe(
-      "1 Bund Karotten",
+      "1x Bund Karotten",
     );
   });
 

@@ -52,28 +52,32 @@ export function formatBeside(quantity: number, between: string, amount: Amount):
 }
 
 /**
- * The quantity as it stands in front of the name on the list: pieces and packs as a
- * multiplier ("1x Schalotte", "2x Garnelen"), as on the drugstore's note, a tin as so many
- * tins ("1x Dose Mais"), everything else with its unit ("200 g Crème fraîche", "1 Bund
- * Petersilie").
+ * The quantity as it stands in front of the name on the list. What is counted reads as a
+ * multiplier, as on the drugstore's note: pieces and packs alone ("1x Schalotte", "2x
+ * Garnelen"), any other counted thing with its unit, in the plural for more than one ("2x
+ * Dosen gehackte Tomaten", "2x Bund Frühlingszwiebeln", "6x Scheiben Gouda"). A weight or a
+ * volume keeps its unit ("200 g Crème fraîche"). The list read "2 Bund" and "2x Dose" beside
+ * "2x Avocados" until 29 November 2026.
  */
 export function formatPurchase(amount: Amount): string {
-  if (amount.unit === "Stück") return `${formatNumber(amount.quantity)}x`;
-  if (amount.unit === "Packung") return `${formatNumber(amount.quantity)}x`;
-  if (amount.unit === "Dose") return `${formatNumber(amount.quantity)}x Dose`;
+  const count = `${formatNumber(amount.quantity)}x`;
+  if (amount.unit === "Stück" || amount.unit === "Packung") return count;
+  if (COUNTED.has(amount.unit)) return `${count} ${unitWord(amount.unit, amount.quantity)}`;
   return formatAmount(amount);
 }
 
 /**
  * One list line: quantity where needed, name, then the note. A name that says its unit does
- * not say it twice: "1x Dose Mais", not "1 Dose Mais (Dose)", and "1 Lorbeerblatt", not
+ * not say it twice: "1x Dose Mais", not "1 Dose Mais (Dose)", and "1x Lorbeerblatt", not
  * "1 Blatt Lorbeerblätter" (November 2026).
  */
 export function formatLine(label: string, purchase: Amount | null, note: string | null): string {
   const name = purchase ? withoutUnit(label, purchase.unit) : label;
   const amount =
     purchase &&
-    (saysUnit(name, purchase.unit) ? formatNumber(purchase.quantity) : formatPurchase(purchase));
+    (saysUnit(name, purchase.unit)
+      ? `${formatNumber(purchase.quantity)}x`
+      : formatPurchase(purchase));
   return [amount, name, note].filter(Boolean).join(" ");
 }
 
@@ -99,6 +103,9 @@ const UNIT_WORDS: ReadonlySet<Unit> = new Set([
   "Knolle",
   "Stange",
 ]);
+
+/** The counted units that read as a multiplier with their word: the tin and the unit words. */
+const COUNTED: ReadonlySet<Unit> = new Set([...UNIT_WORDS, "Dose"]);
 
 /** Whether a name says the unit it is counted in: "Lorbeerblätter", "Kopfsalat". */
 function saysUnit(name: string, unit: Unit): boolean {
