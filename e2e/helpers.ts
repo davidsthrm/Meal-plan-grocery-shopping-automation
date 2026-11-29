@@ -46,9 +46,12 @@ export async function closePen(page: Page) {
  * pen's sheet on a phone.
  */
 export async function persons(page: Page, name: string): Promise<Locator> {
-  const line = meal(page, name);
-  const onLine = line.getByRole("button", { name: /^Mehr von / }).first();
-  return (await onLine.isVisible()) ? line : openPen(page, name);
+  // The app's own rule for the stepper on the line (the `tablet` variant in globals.css),
+  // not whether it shows yet: right after a page change the line may not be drawn.
+  const wide = await page.evaluate(
+    () => matchMedia("(width >= 46rem) and (height >= 30rem)").matches,
+  );
+  return wide ? meal(page, name) : openPen(page, name);
 }
 
 /** A shopping note among the others: the notes still to do, or those done at the foot. */
@@ -69,4 +72,35 @@ export async function keptWith(page: Page, text: string): Promise<boolean> {
     },
     { key: url.origin + url.pathname + url.search, text },
   );
+}
+
+/**
+ * On Entdecken: "+ Rezept" is the last thing in the search row, a finger tall, and the field
+ * beside it still has room for its words ("Titel oder Zutat").
+ */
+export async function expectSearchRowWithAdd(page: Page) {
+  const field = page.getByPlaceholder("Titel oder Zutat");
+  const add = page.getByRole("link", { name: "Rezept hinzufügen", exact: true });
+  // While the page streams in, the row stands in a hidden part of it and has no box yet.
+  await expect(field).toBeVisible();
+  await expect(add).toBeVisible();
+  const fieldBox = (await field.boundingBox())!;
+  const addBox = (await add.boundingBox())!;
+  const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+  expect(Math.abs(middle(addBox) - middle(fieldBox))).toBeLessThan(2);
+  expect(addBox.x).toBeGreaterThan(fieldBox.x + fieldBox.width);
+  const filter = page.getByRole("button", { name: "Filter", exact: true });
+  if (await filter.isVisible()) expect(addBox.x).toBeGreaterThan((await filter.boundingBox())!.x);
+  expect(addBox.height).toBeGreaterThanOrEqual(44);
+  // The words measured as drawn. WebKit's clear button would take about 15px more, which the
+  // canvas does not see: the field keeps it out while it is empty (globals.css).
+  const room = await field.evaluate((input: HTMLInputElement) => {
+    const style = getComputedStyle(input);
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const inner =
+      input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return inner - context.measureText(input.placeholder).width;
+  });
+  expect(room).toBeGreaterThanOrEqual(0);
 }

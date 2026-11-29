@@ -60,6 +60,7 @@ test("on a phone a planned meal is one line, and its pen's sheet holds the rest 
 
 test("on an iPad or a laptop the pen's panel hangs at the pen, and the persons stay on the line @webkit", async ({
   page,
+  browserName,
 }) => {
   test.skip(!wide(page), "a wide screen");
   await page.goto(`/woche?w=${WEEK}`);
@@ -83,7 +84,8 @@ test("on an iPad or a laptop the pen's panel hangs at the pen, and the persons s
   expect(Math.abs(hangs.x + hangs.width - (at.x + at.width))).toBeLessThan(16);
   // The persons are not in it twice.
   await expect(panel.getByRole("button", { name: "Mehr von Pilzrisotto" })).toHaveCount(0);
-  await page.keyboard.press("Tab");
+  // Safari's Tab visits form fields only; Option+Tab visits every button and link.
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(panel.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
