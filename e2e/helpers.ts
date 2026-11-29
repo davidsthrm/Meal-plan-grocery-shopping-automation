@@ -47,10 +47,11 @@ export async function closePen(page: Page) {
  * pen's sheet on a phone.
  */
 export async function persons(page: Page, name: string): Promise<Locator> {
-  // The app's own rule for the stepper on the line (the `tablet` variant in globals.css),
-  // not whether it shows yet: right after a page change the line may not be drawn.
+  // The app's own rule for the stepper on the line (the `tablet` variant in globals.css, up
+  // to `lg`: from 64rem on the week is a board, whose persons are in the pen's panel), not
+  // whether it shows yet: right after a page change the line may not be drawn.
   const wide = await page.evaluate(
-    () => matchMedia("(width >= 46rem) and (height >= 30rem)").matches,
+    () => matchMedia("(width >= 46rem) and (height >= 30rem) and (width < 64rem)").matches,
   );
   return wide ? meal(page, name) : openPen(page, name);
 }

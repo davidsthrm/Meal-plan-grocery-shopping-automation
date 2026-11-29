@@ -171,6 +171,8 @@ test("Escape during a drag puts the meal back", async ({ page }) => {
 test("at an iPad's 810px the week is the list it was", async ({ page }) => {
   await page.setViewportSize({ width: 810, height: 1080 });
   await page.goto(`/woche?w=${WEEK}`);
+  // Once the week has streamed in: while it loads there is no sheet to measure.
+  await expect(page.locator("#tag-2027-05-17")).toBeVisible();
   await expect(page.locator("#wochenblatt")).not.toHaveCSS("display", "grid");
   // Monday above Tuesday, as the days of a list.
   const monday = (await page.locator("#tag-2027-05-17").boundingBox())!;

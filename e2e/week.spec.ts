@@ -45,7 +45,12 @@ test("a saved plan is read, with what there is today on top and a pen for a chan
   // What there is to eat today stands on top of the running week. The test user has a name,
   // so the greeting above says the day and the card does not repeat it.
   await expect(page.getByRole("region", { name: "Heute" })).toContainText("Pilzrisotto");
-  await expect(page.getByText(new RegExp(`^${now.weekday}, \\d`)).first()).toBeVisible();
+  // On the board (from 64rem) today's column says the day instead, so the week fits.
+  if (page.viewportSize()!.width >= 1024) {
+    await expect(page.getByRole("heading", { name: `${now.weekday} Heute` })).toBeVisible();
+  } else {
+    await expect(page.getByText(new RegExp(`^${now.weekday}, \\d`)).first()).toBeVisible();
+  }
 
   // Done planning. The controls go, the meals stay.
   await page.getByRole("button", { name: "Plan speichern" }).click();
