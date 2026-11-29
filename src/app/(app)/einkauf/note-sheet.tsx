@@ -14,7 +14,13 @@ import { StoreView, type StoreNote } from "@/components/store-view";
 import { SubmitButton } from "@/components/submit-button";
 import { SuggestingField } from "@/components/suggesting-field";
 import { TickedLast, TickedPart, type TickedSection } from "@/components/ticked-last";
-import { SyncStatus, TickCount, TickRefresh, type NotePage } from "@/components/ticks";
+import {
+  SyncStatus,
+  TickCount,
+  TickRefresh,
+  type NotePage,
+  type PageLine,
+} from "@/components/ticks";
 import type { AisleGroup, CatalogIndex, Shop } from "@/domain/catalog";
 import { addDays, type IsoDate } from "@/domain/dates";
 import { blocks, dayProblems, lineWindow, noteDays } from "@/domain/shopping-list/change-day";
@@ -150,6 +156,13 @@ export function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
   };
 }
 
+/** The lines of a note as its ticks know them: to count and to tick, also beside the note. */
+export function pageLinesOf(view: NoteList["view"]): PageLine[] {
+  return view.groups
+    .flatMap((group) => group.lines)
+    .map((entry) => ({ key: entry.line.key, checked: entry.checked, decision: decisionOf(entry) }));
+}
+
 /** A note picked up: every line, to tick, to annotate, and to move to another note. */
 export function NoteSheet({
   note,
@@ -161,6 +174,7 @@ export function NoteSheet({
   renderedAt,
   choices,
   history,
+  heading = "h1",
 }: {
   note: NoteList;
   week: IsoDate;
@@ -175,12 +189,16 @@ export function NoteSheet({
   supermarkets: Shop[];
   /** When the server drew the page, by its clock: ticks of this device after it count more. */
   renderedAt: number;
+  /**
+   * The note's title: the page's heading where it lies alone, a heading under the week's
+   * where it lies beside the notes on a wide screen.
+   */
+  heading?: "h1" | "h2";
 }) {
   const { trip, view } = note;
+  const Heading = heading;
   const page: NotePage = { week, note: note.id, renderedAt };
-  const pageLines = view.groups
-    .flatMap((group) => group.lines)
-    .map((entry) => ({ key: entry.line.key, checked: entry.checked, decision: decisionOf(entry) }));
+  const pageLines = pageLinesOf(view);
   const drugstore = trip.place === "drugstore";
   const covers = coversText(view);
   // The kinds of grocery a typed line the catalog does not know can be put under.
@@ -291,9 +309,9 @@ export function NoteSheet({
       <LineActions page={page} note={trip} today={now} choices={choices}>
         <div className="px-4 pt-4 pb-5 sm:px-6 print:p-0">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h1>
+            <Heading>
               <NoteHead note={note} markets={markets} />
-            </h1>
+            </Heading>
             {pageLines.length > 0 && (
               <p className="text-sm text-muted tabular-nums print:hidden">
                 <TickCount page={page} lines={pageLines} />

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { sheet, tile } from "./helpers";
+import { onePane, sheet, tile } from "./helpers";
 
 // A week far enough ahead that every errand of it is still to come.
 const WEEK = "2027-03-01";
@@ -11,6 +11,7 @@ test.beforeEach(async ({ page }) => {
   await resetHousehold();
   await resetLibrary();
   await signIn(page);
+  await onePane(page);
 });
 
 /** Writes lines onto Monday's note, as the household does before it goes. */

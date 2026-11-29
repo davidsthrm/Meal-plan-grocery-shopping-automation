@@ -116,6 +116,26 @@ export function nextErrand<
 }
 
 /**
+ * The note that lies open on the shopping page. The one in the address (`asked`, among all
+ * `notes` of the week) on any screen. Without one, only where the device has said its screen
+ * is wide enough for the notes to lie beside it (`wide`): the next errand, in its own week,
+ * else the first note in the page's order (`shown`). Anywhere else nothing: a phone gets the
+ * notes as tiles and carries no note it does not show.
+ */
+export function noteOpen<T extends { id: string }>(
+  week: IsoDate,
+  notes: readonly T[],
+  shown: readonly T[],
+  { asked, wide, next }: { asked?: string; wide: boolean; next?: { week: IsoDate; note: T } },
+): { week: IsoDate; note: T; asked: boolean } | undefined {
+  const picked = notes.find((note) => note.id === asked);
+  if (picked) return { week, note: picked, asked: true };
+  if (!wide) return undefined;
+  const open = next ?? (shown.length > 0 ? { week, note: shown[0] } : undefined);
+  return open && { ...open, asked: false };
+}
+
+/**
  * Whether the shopping page says that nothing is on the notes yet, with the empty cart: no
  * line on a note of the week shown (`lines`, open and done), nothing at home for it, and no
  * errand to open with (`next`). From Saturday on that errand can be today's market or dm of

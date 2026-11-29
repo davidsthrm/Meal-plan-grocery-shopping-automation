@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { openPen, plan, sheet, tile } from "./helpers";
+import { onePane, openPen, plan, sheet, tile } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
   await resetHousehold();
   await resetLibrary();
   await signIn(page);
+  await onePane(page);
 });
 
 /** One kind of grocery on a note picked up. */
@@ -39,7 +40,8 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
   await page.getByRole("button", { name: "Brot hinzufügen" }).click();
   await page.getByRole("button", { name: "Gurke hinzufügen" }).click();
-  await expect(page.getByRole("region", { name: "Ausgewählt" })).toContainText("Gurke");
+  // A chosen food stays in its place, ready to be taken off again.
+  await expect(page.getByRole("button", { name: "Gurke entfernen" })).toBeVisible();
   // Two cakes for an invitation, outside the meals.
   await page.goto(`/woche/auswahl?w=${WEEK}&ziel=extra&q=mohn`);
   await page.getByRole("button", { name: "Zitronen-Mohn-Kuchen einplanen" }).click();
@@ -111,7 +113,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await expect(group(page, MONDAY, "Gewürze, Öl & Essig")).toContainText("Salz");
   // Two cakes need 8 eggs, bought as a box of ten, on the week's first supermarket day.
   // Where a line comes from is one tap away.
-  await page.getByText("10x Eier").click();
+  await sheet(page, MONDAY).getByText("10x Eier").click();
   await expect(page.getByText("Genau: 8 Stück")).toBeVisible();
   await expect(
     page.locator("li:visible", { hasText: /^Außerdem: Zitronen-Mohn-Kuchen$/ }),
@@ -419,6 +421,8 @@ test("what one device changes shows on another without reloading @webkit", async
   // A second device of the same household, signed in by itself.
   const context = await browser.newContext({ baseURL });
   const other = await context.newPage();
+  // One pane, as on this page: beside a note the Merkzettel's row says "1 Eintrag" only.
+  await onePane(other);
   await signIn(other);
   await other.goto("/einkauf");
   await expect(other.getByRole("link", { name: "Merkzettel, 0 Einträge" })).toBeVisible();

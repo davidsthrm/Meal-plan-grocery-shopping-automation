@@ -1157,6 +1157,38 @@ summary,
   }
 
   /*
+   * On a wide screen the notes are rows beside the open one (`NoteRow`): quiet on the paper,
+   * without an edge, as a list of a native app. The open one lies on the tint of a button;
+   * under a mouse a row is tinted lighter, and a press deepens it. A row is a link, ringed in
+   * the green when the keyboard is on it.
+   */
+  .note-row {
+    display: flex;
+    min-height: 3.25rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 0.6rem;
+    transition: background-color 120ms ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .note-row:hover {
+      background: rgb(35 33 29 / 0.04);
+    }
+  }
+  .note-row[aria-current] {
+    background: rgb(35 33 29 / 0.065);
+  }
+  .note-row:active {
+    background: rgb(35 33 29 / 0.1);
+    transition-duration: 60ms;
+  }
+  .note-row:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  /*
    * A rubber goes over the plan before a week is emptied: the meals fade from the top, and
    * the rubber crosses the sheet from side to side on its way down.
    */
@@ -4350,6 +4382,66 @@ main > *,
 }
 main > .page {
   animation: none;
+}
+
+/*
+ * Einkauf on a wide screen, an iPad held across or a laptop: the notes of the week at the
+ * left and the open note beside them (`.panes`), as Notes and Reminders show a list and its
+ * item. Each pane scrolls on its own under the header; the page itself stands still, from
+ * the header down to the screen's foot. Unlayered, over the frame's own sizes: the frame is
+ * every page's, and only this one is held to the screen. Below 64rem, a phone and an iPad
+ * upright, the page is one column as before.
+ */
+@media (width >= 64rem) {
+  .app-shell:has(.panes) {
+    display: flex;
+    height: calc(100dvh - env(safe-area-inset-top));
+    min-height: 0;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+  .app-shell:has(.panes) > :is(.app-header, .install-hint, main) {
+    width: 100%;
+  }
+  .app-shell:has(.panes) :is(main, .page, .page > *) {
+    display: flex;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+  }
+  .panes {
+    display: grid;
+    min-height: 0;
+    flex: 1;
+    grid-template-columns: 21rem minmax(0, 1fr);
+    gap: 2.5rem;
+    margin-top: 1rem;
+  }
+  /* Its end clears the iPad's home bar, as a page's foot does. */
+  .panes > * {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  }
+  /* Room for the sheet's edge and the pad's shadow, which the pane would cut off. */
+  .panes > .pane-note {
+    margin-inline: -0.75rem;
+    padding-inline: 0.75rem;
+  }
+  /*
+   * Another note chosen is there at once, with a short fade instead of the picked-up note's
+   * zoom from 95%: scaling in on every tap read as a web page's effect (25 November 2026).
+   */
+  .panes .zoom-in {
+    animation: fade-in 100ms ease backwards;
+  }
+}
+@media (width >= 64rem) and (prefers-reduced-motion: reduce) {
+  .panes .zoom-in {
+    animation: none;
+  }
 }
 /*
  * The animation itself is never switched, only where it starts: a change of its name starts

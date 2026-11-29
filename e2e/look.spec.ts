@@ -78,7 +78,8 @@ test("screens @look @webkit", async ({ page }, info) => {
   await page.waitForTimeout(600);
   await page.screenshot({ path: `test-results/look/${info.project.name}-2-merkzettel.png` });
   await note.getByRole("button", { name: "Zurückstecken" }).click();
-  // The notes of the week next to each other, and one picked up.
+  // The notes of the week next to each other, and one picked up: on a wide screen beside
+  // them.
   await page.goto("/einkauf?w=2027-03-01");
   await page.waitForLoadState("networkidle");
   await shot("2-einkauf");
@@ -87,7 +88,7 @@ test("screens @look @webkit", async ({ page }, info) => {
     .getByRole("link", { name: /^Supermarkt, Montag/ });
   if (await first.count()) {
     await first.click();
-    await page.getByRole("link", { name: "← Alle Zettel" }).waitFor();
+    await page.waitForURL(/zettel=/);
     // A few lines written by hand, so that the note and the view for the shop show some.
     const write = page.getByLabel("Auf den Zettel schreiben");
     for (const text of ["Milch", "Brot", "Tomaten"]) {

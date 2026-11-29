@@ -58,6 +58,17 @@ export async function persons(page: Page, name: string): Promise<Locator> {
 export const tile = (page: Page, note: string) =>
   page.getByRole("list", { name: /Zettel$/ }).getByRole("link", { name: new RegExp(`^${note}`) });
 
+/**
+ * Einkauf in one column on the desktop project too. From 64rem (1024px) on it lies in two
+ * panes, the notes as rows beside the open one; the tests that walk the notes as tiles, read
+ * their first lines and go back to them ("← Alle Zettel") see it as a phone and an iPad
+ * upright do. The panes have their own tests (`einkauf-panes.spec.ts`).
+ */
+export async function onePane(page: Page) {
+  const size = page.viewportSize();
+  if (size && size.width >= 1024) await page.setViewportSize({ width: 1000, height: size.height });
+}
+
 /** The shopping note picked up. */
 export const sheet = (page: Page, note: string) =>
   page.getByRole("region", { name: note, exact: true });

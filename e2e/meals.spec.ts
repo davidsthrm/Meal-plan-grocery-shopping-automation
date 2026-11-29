@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { resetLibrary, signIn } from "./fixtures";
-import { closePen, meal, persons } from "./helpers";
+import { closePen, meal, onePane, persons } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -155,6 +155,8 @@ test("a meal with a recipe takes bread to go with it, which the bakery's note bu
   page,
 }) => {
   await signIn(page);
+  // The bakery's note is read as its tile shows it, with its first lines.
+  await onePane(page);
   await page.goto(`/woche?w=${WEEK}`);
   // Sunday's lunch: a recipe from the library, then a spelt baguette with it.
   await page.getByRole("link", { name: "Sonntag Mittag planen" }).click();
