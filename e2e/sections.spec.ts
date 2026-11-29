@@ -14,6 +14,11 @@ test("every section is one tap away far down a long page on a phone @webkit", as
   await resetLibrary();
   await signIn(page);
   await page.goto("/rezepte");
+  // Entdecken streams in: before its recipes are there, there is nowhere to scroll to (in
+  // WebKit the page was scrolled too early, 29 November 2026).
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollHeight / innerHeight))
+    .toBeGreaterThan(3);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const { y, height } = await page.evaluate(() => ({ y: scrollY, height: innerHeight }));
   expect(y).toBeGreaterThan(height * 2);
