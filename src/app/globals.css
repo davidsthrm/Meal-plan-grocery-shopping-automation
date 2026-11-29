@@ -803,7 +803,10 @@ summary,
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
-    padding-inline: 0.85rem;
+    /* Room beside a word, but no more than the screen has: on an iPad upright set to the
+       largest text size the header was 27px wider than the screen (29 November 2026). The
+       header does not wrap instead: it then breaks a size earlier, where it still fits. */
+    padding-inline: min(0.85rem, 1.8vw);
     color: var(--color-muted);
     transition: transform 120ms var(--ease-out);
   }

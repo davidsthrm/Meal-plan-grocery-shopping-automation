@@ -46,5 +46,7 @@ wieder mit Netz.
 - Was zu Hause ausgeht, kommt auf den **Merkzettel** (oben, der gelbe Zettel).
 - Ein neues Rezept aus dem Kochbuch fotografierst du unter **Rezepte** mit **„+ Rezept“**.
 - Die Einstellungen findest du hinter deinem Buchstaben oben rechts.
+- Die Schrift ist so groß, wie du sie am iPhone oder iPad eingestellt hast: Einstellungen,
+  „Anzeige & Helligkeit“, „Textgröße“.
 - Passwort vergessen? Auf der Anmeldeseite „Passwort vergessen?“ antippen, oder David
   fragen.

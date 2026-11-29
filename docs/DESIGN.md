@@ -31,6 +31,19 @@ them, and how to work on the look. UI text is German; this document is English.
   it went from 15 to 16px and the week's range below it from 16 to 19px), what is drawn
   inside a chart (the donut's figure, in the units of its SVG) and the root of 17px that the
   spacing is measured in.
+- On an iPhone and an iPad the writing is as large as the device's text size says (Settings,
+  "Anzeige & Helligkeit", "Textgröße"). The root takes the system's size for text
+  (`font: -apple-system-body` on `html`), 17px as shipped, and the sizes above and every
+  distance are shares of the root (`--text-lg` is `calc(1rem * 19 / 17)`), so a page grows
+  or shrinks as a whole and the px named in this doc are the ones at 17px. Decided on 25
+  November 2026: the app does not zoom, so the device's setting is the one way to larger
+  writing. The rule asks for one of Apple's touch devices (`-webkit-touch-callout`), because
+  a Mac's size for text is 13px; a laptop and an Android phone keep 17px. A size is
+  therefore never written in px, the greeting's 30 neither. Paper does not follow: print
+  sets its own root and the server draws the PDFs. In the header's line on an iPad the room
+  beside each word is capped by the screen's width (`min(0.85rem, 1.8vw)`): at the largest
+  size the line was 27px wider than an iPad upright. What does not hold yet at the largest
+  sizes stands in [STATUS.md](STATUS.md#known-bugs-and-risks).
 - No headings in capitals with wide letter spacing: the household reads them as machine-made.
   A small label (`.eyebrow`) is written as it is spelled.
 - Words on the screen say something concrete or are left out. No filler such as "for
@@ -203,7 +216,10 @@ The paper metaphors in motion:
   17px; `min-h-10` is 42.5px). A small pill such as a tag keeps its size inside a link that
   is 44px tall. The seven weekdays of the shopping days share a row and reach into the card's
   edge on a phone, so that each is still 44px wide.
-- Text in a field is never under 16px, or Safari zooms into it.
+- Text in a field is never under 16px, or Safari zooms into it: `input`, `textarea` and
+  `select` take the larger of 16px and the writing around them, also where that writing is
+  smaller and on a device set to a smaller text size. The rule stands outside the layers, so
+  a size class on a field does nothing.
 - A tap shows no grey flash, waits for no second tap (`touch-action: manipulation`), and
   holding a control does not select its words.
 - A card that explains itself does so behind a round "?" beside its heading (`HelpHeading`):
