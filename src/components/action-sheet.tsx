@@ -89,7 +89,20 @@ export function ActionSheet({
       const { innerWidth, innerHeight } = window;
       const width = element.offsetWidth;
       const height = element.offsetHeight;
-      const below = at.bottom + 4 + height <= innerHeight - 8 || innerHeight - at.bottom >= at.top;
+      const fitsBelow = at.bottom + 4 + height <= innerHeight - 8;
+      // Where it fits neither below nor above, it stands beside the anchor: a meal on the
+      // week's board is tall, and the panel pushed up to the screen's top lay over the meal's
+      // name and the header (29 November 2026).
+      if (!fitsBelow && at.top - 4 - height < 8) {
+        const right = at.right + 4 + width <= innerWidth - 12;
+        if (right || at.left - 4 - width >= 12) {
+          element.style.top = `${Math.max(8, Math.min(at.top, innerHeight - 8 - height))}px`;
+          element.style.left = `${right ? at.right + 4 : at.left - 4 - width}px`;
+          element.style.transformOrigin = right ? "top left" : "top right";
+          return;
+        }
+      }
+      const below = fitsBelow || innerHeight - at.bottom >= at.top;
       const top = below ? at.bottom + 4 : at.top - 4 - height;
       element.style.top = `${Math.max(8, Math.min(top, innerHeight - 8 - height))}px`;
       element.style.left = `${Math.max(12, Math.min(at.right - width, innerWidth - 12 - width))}px`;

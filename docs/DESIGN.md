@@ -197,7 +197,8 @@ The paper metaphors in motion:
 - A meal's pen on the week opens a sheet of rows (`ActionSheet` in
   `src/components/action-sheet.tsx`, the same as a note's pen): on a phone from the foot of
   the screen, from the `tablet` variant on a panel 21rem wide that hangs at the pen, below
-  it where it fits and else above, its right edge at the pen's, never past the screen's
+  it where it fits, else above, and where neither fits beside it (a meal on the board),
+  its right edge at the pen's, never past the screen's
   edges, placed again when a row unfolds, the page scrolls or the screen turns, as the Merkzettel
   places itself. The panel dims nothing; a tap beside it or
   Escape closes it, and the tap lands on nothing under it. Tab stays inside it, Enter on the

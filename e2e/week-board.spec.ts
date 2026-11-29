@@ -84,10 +84,17 @@ test("a click on a meal opens its pen's panel at the meal, and so does a right-c
   const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
   await expect(panel).toBeVisible();
   const hangs = (await panel.boundingBox())!;
-  // At the meal: across its column, and not across the screen.
+  // At the meal, not across the screen, and not over it: where it fits neither below nor
+  // above, it stands beside it. Pushed up, it lay over the meal's name (29 November 2026).
   expect(hangs.width).toBeLessThan(400);
-  expect(hangs.x).toBeLessThan(cell.x + cell.width);
-  expect(hangs.x + hangs.width).toBeGreaterThan(cell.x);
+  const apart = Math.max(
+    hangs.x - (cell.x + cell.width),
+    cell.x - (hangs.x + hangs.width),
+    hangs.y - (cell.y + cell.height),
+    cell.y - (hangs.y + hangs.height),
+  );
+  expect(apart).toBeGreaterThanOrEqual(0);
+  expect(apart).toBeLessThan(12);
   // On the board the persons are stepped in the panel.
   await expect(panel.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Auf einen anderen Tag" })).toBeVisible();
