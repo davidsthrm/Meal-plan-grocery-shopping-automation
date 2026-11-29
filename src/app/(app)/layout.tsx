@@ -8,6 +8,7 @@ import { InstallHintCard } from "@/components/install-hint";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Logo } from "@/components/logo";
 import { NoteDrawer } from "@/components/note-drawer";
+import { TabletWatch } from "@/components/tablet-watch";
 import { initialOf } from "@/domain/family";
 import { today } from "@/lib/today";
 import { PAGE_MOTION } from "@/lib/transitions";
@@ -57,6 +58,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           </ViewTransition>
         </main>
         <LiveRefresh />
+        <TabletWatch />
         <ConnectionGuard />
       </div>
     </ViewTransition>

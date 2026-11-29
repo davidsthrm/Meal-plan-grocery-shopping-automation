@@ -7,10 +7,13 @@ import { loadIngredientNames, must } from "@/server/catalog";
 import { loadReview } from "@/server/import/review";
 import { createSessionClient } from "@/server/supabase/server";
 import { ReviewForm } from "./review-form";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Rezept prüfen" };
 
 export default async function ReviewPage(props: PageProps<"/import/pruefen/[jobId]">) {
+  if (!(await onTablet())) return <TabletOnly title="Rezept prüfen" />;
   const { jobId } = await props.params;
   const household = await requireHousehold();
   const db = await createSessionClient();

@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addBatches, openFilters, planAsExtra, resetLibrary, signIn } from "./fixtures";
+import { addBatches, onPhone, openFilters, planAsExtra, resetLibrary, signIn } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
+  // "Alle Rezepte", Stichworte and the batches are the iPad's and the laptop's.
+  test.skip(onPhone(page), "an iPad or a laptop");
   await resetLibrary();
   await signIn(page);
 });

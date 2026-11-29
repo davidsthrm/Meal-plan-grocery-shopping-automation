@@ -121,7 +121,13 @@ export function AddRecipe({
             : many
               ? "Was sicher gelesen ist, steht nach und nach bei den Rezepten. Du kannst das Handy weglegen. "
               : "Sobald es gelesen ist, steht es bei den Rezepten. "}
-          Ist etwas unklar, wartet es unter Rezepte auf deine Prüfung.
+          {/* Checking is the iPad's and the laptop's (`tablet`, the line of `src/lib/tablet.ts`). */}
+          <span className="hidden tablet:inline">
+            Ist etwas unklar, wartet es unter Rezepte auf deine Prüfung.
+          </span>
+          <span className="tablet:hidden">
+            Ist etwas unklar, wartet es auf die Prüfung am iPad oder Laptop.
+          </span>
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           {forMeal ? (

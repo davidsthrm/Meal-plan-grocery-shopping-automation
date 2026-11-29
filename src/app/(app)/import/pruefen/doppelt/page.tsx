@@ -18,6 +18,8 @@ import {
 } from "@/server/quality";
 import { createSessionClient } from "@/server/supabase/server";
 import { keepBothRecipes, mergeDuplicate } from "../actions";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Doppelte Rezepte" };
 
@@ -34,6 +36,7 @@ const percent = (share: number) => `${Math.round(share * 100)} %`;
  * merged into it, or both are kept. Merging deletes a recipe, so it is asked once more.
  */
 export default async function DuplicatesPage(props: PageProps<"/import/pruefen/doppelt">) {
+  if (!(await onTablet())) return <TabletOnly title="Doppelte Rezepte" />;
   const params = await props.searchParams;
   const household = await requireHousehold();
   const db = await createSessionClient();

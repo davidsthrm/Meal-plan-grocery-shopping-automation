@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import type { Database } from "../src/server/supabase/database.types";
+import { TABLET_COOKIE } from "../src/lib/tablet";
 import { seedCatalog } from "../supabase/seed/catalog";
 
 /**
@@ -844,6 +845,16 @@ export async function uploadIsFor(
 }
 
 /**
+ * Whether the test runs on a phone's screen, by the line of `src/lib/tablet.ts`. What is
+ * planned and looked after on the iPad and the laptop answers a phone with one line
+ * (`e2e/device-split.spec.ts`).
+ */
+export const onPhone = (page: Page): boolean => {
+  const size = page.viewportSize();
+  return !size || size.width < 736 || size.height < 480;
+};
+
+/**
  * Signs the test user in. A device that opens the plan for the first time is asked about the
  * goals of a week; the tests are no first visit unless they say so.
  */
@@ -861,15 +872,13 @@ export async function signIn(
       document.head.append(style);
     });
   });
+  const url = process.env.E2E_BASE_URL ?? `http://localhost:${process.env.E2E_PORT ?? 3100}`;
   if (visit === "returning") {
-    await page.context().addCookies([
-      {
-        name: "ziele-gesehen",
-        value: "1",
-        url: process.env.E2E_BASE_URL ?? `http://localhost:${process.env.E2E_PORT ?? 3100}`,
-      },
-    ]);
+    await page.context().addCookies([{ name: "ziele-gesehen", value: "1", url }]);
   }
+  // A screen to plan on has said so in its cookie (`TabletWatch`): a test starts as a device
+  // does that has opened the app before, without the one hop of its first visit.
+  if (!onPhone(page)) await page.context().addCookies([{ name: TABLET_COOKIE, value: "1", url }]);
   await page.goto("/login");
   await page.getByLabel("E-Mail").fill(process.env.E2E_EMAIL!);
   await page.getByLabel("Passwort").fill(process.env.E2E_PASSWORD!);

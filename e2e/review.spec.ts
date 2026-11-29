@@ -1,10 +1,15 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { resetImportData, signIn, uploadIsFor } from "./fixtures";
+import { onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
 
 let waiting: { jobId: string; batchId: string };
 
-test.beforeEach(async ({ page }) => {
+// The review, the new ingredients and the batches are the iPad's and the laptop's; a phone
+// photographs.
+const ON_A_PHONE_TOO = /is photographed from its meal/;
+
+test.beforeEach(async ({ page }, testInfo) => {
+  test.skip(onPhone(page) && !ON_A_PHONE_TOO.test(testInfo.title), "an iPad or a laptop");
   waiting = await resetImportData();
   await signIn(page);
 });

@@ -22,6 +22,8 @@ import { requireHousehold } from "@/server/auth";
 import { categoryNamer, loadLibraryChecks, recipeChecks } from "@/server/quality";
 import { createSessionClient } from "@/server/supabase/server";
 import { confirmField, correctField, correctSeveral } from "../actions";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Angaben prüfen" };
 
@@ -48,6 +50,7 @@ const PROTEIN_CHOICES = (Object.keys(PROTEIN_NAME) as ProteinType[]).filter(
  * suggested, set by hand or confirmed; several recipes can be changed at once.
  */
 export default async function FieldChecksPage(props: PageProps<"/import/pruefen/angaben">) {
+  if (!(await onTablet())) return <TabletOnly title="Angaben prüfen" />;
   const params = await props.searchParams;
   const filter = CHECKED_FIELDS.find((field) => field === one(params.feld)) ?? null;
   const limit = Math.max(PAGE, Math.min(1000, Number(one(params.anzahl)) || PAGE));

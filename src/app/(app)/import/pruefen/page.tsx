@@ -3,11 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { must } from "@/server/catalog";
 import { createSessionClient } from "@/server/supabase/server";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Prüfen" };
 
 /** The review queue: goes straight to the first recipe that waits, if there is one. */
 export default async function ReviewQueuePage() {
+  if (!(await onTablet())) return <TabletOnly title="Prüfen" />;
   const db = await createSessionClient();
   const waiting = must(
     await db

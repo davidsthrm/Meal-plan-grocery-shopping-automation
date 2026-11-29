@@ -56,6 +56,8 @@ import { createSessionClient } from "@/server/supabase/server";
 import { setFavorite, setWanted } from "@/app/(app)/rezepte/actions";
 import { changeSeveral, deleteFromShelf } from "./actions";
 import { SelectionBar } from "./selection-bar";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Alle Rezepte" };
 
@@ -71,6 +73,7 @@ const SELECTION = "auswahl";
  * it and a way to delete it. On a phone a row shows title and effort and opens for the rest.
  */
 export default async function ShelfPage(props: PageProps<"/import/rezepte">) {
+  if (!(await onTablet())) return <TabletOnly title="Alle Rezepte" />;
   const params = await props.searchParams;
   const filter = readFilter(params);
   const view = readTableView(params);

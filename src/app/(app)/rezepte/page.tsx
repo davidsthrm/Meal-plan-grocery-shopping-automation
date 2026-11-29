@@ -49,6 +49,7 @@ import { requireHousehold } from "@/server/auth";
 import { listRecipes, loadLibraryForLists } from "@/server/recipe-list";
 import { CALENDAR } from "@/server/season";
 import { createSessionClient } from "@/server/supabase/server";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Entdecken" };
 
@@ -66,10 +67,11 @@ const FEATURED_GROUPS = new Set(["Hauptzutat", "Gericht", "Küche", "Anlass", "E
  * Where a shelf's "Alle anzeigen" leads: its filter, inside the category of the tab it stands
  * on, or "Alle Rezepte" by what is new.
  */
-function shelfHref(shelf: Shelf, category: string | null): string | null {
+function shelfHref(shelf: Shelf, category: string | null, tablet: boolean): string | null {
   if (shelf.filter)
     return filterHref(PATH, { ...shelf.filter, category: shelf.filter.category ?? category });
-  return shelf.key === "neu" ? "/import/rezepte?sortierung=neu&richtung=ab" : null;
+  // "Alle Rezepte" is the iPad's and the laptop's: on a phone the shelf leads nowhere further.
+  return shelf.key === "neu" && tablet ? "/import/rezepte?sortierung=neu&richtung=ab" : null;
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
@@ -86,9 +88,10 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
   const month = monthOf(now);
   const household = await requireHousehold();
   const db = await createSessionClient();
-  const [library, waitingRows] = await Promise.all([
+  const [library, waitingRows, tablet] = await Promise.all([
     loadLibraryForLists(db, household, now),
     db.from("recipe").select("id", { count: "exact", head: true }).eq("status", "needs_review"),
+    onTablet(),
   ]);
   const { recipes, categories, tagGroups } = library;
   const waiting = waitingRows.count ?? 0;
@@ -143,13 +146,20 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
         <RecipeViews current="entdecken" />
       </div>
 
-      {waiting > 0 && (
+      {waiting > 0 && tablet && (
         <Link
           href="/import/pruefen"
           className="mt-4 block rounded-lg bg-warn-soft px-4 py-3 font-semibold text-warn"
         >
           {waiting === 1 ? "1 Rezept wartet" : `${waiting} Rezepte warten`} auf deine Prüfung
         </Link>
+      )}
+      {/* Checking is the iPad's and the laptop's: a phone learns that something waits there. */}
+      {waiting > 0 && !tablet && (
+        <p className="mt-4 rounded-lg bg-warn-soft px-4 py-3 font-semibold text-warn">
+          {waiting === 1 ? "1 Rezept wartet" : `${waiting} Rezepte warten`} auf die Prüfung am iPad
+          oder Laptop
+        </p>
       )}
 
       {recipes.length === 0 ? (
@@ -265,7 +275,7 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
               <ShelfRow
                 key={shelf.key}
                 shelf={shelf}
-                all={shelfHref(shelf, tab?.key ?? null)}
+                all={shelfHref(shelf, tab?.key ?? null, tablet)}
                 nameOf={nameOf}
                 from={from}
               />
