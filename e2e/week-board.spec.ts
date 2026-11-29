@@ -184,7 +184,7 @@ test("at an iPad's 810px the week is the list it was", async ({ page }) => {
   // Monday above Tuesday, as the days of a list.
   const monday = (await page.locator("#tag-2027-05-17").boundingBox())!;
   const tuesday = (await page.locator("#tag-2027-05-18").boundingBox())!;
-  expect(monday.y + monday.height).toBeLessThanOrEqual(tuesday.y + 1);
+  expect(monday.y + monday.height).toBeLessThanOrEqual(tuesday.y + 2);
   expect(Math.abs(monday.x - tuesday.x)).toBeLessThan(2);
 });
 

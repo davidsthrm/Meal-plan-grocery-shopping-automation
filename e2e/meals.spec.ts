@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { closePen, meal, onePane, persons, weekMore } from "./helpers";
+import { choose, closePen, meal, onePane, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -117,7 +117,13 @@ test("a week can need recipes that belong to none of its meals", async ({ page }
 
   // The meals of the week are untouched by it.
   await page.getByRole("link", { name: "Mahlzeiten" }).click();
-  await expect(page.getByRole("link", { name: / planen$/ })).toHaveCount(15);
+  // Fifteen open places; on the board one with a suggestion has its pen in place of "planen".
+  const board = page.viewportSize()!.width >= 1024;
+  const places = page.getByRole("link", { name: / planen$/ });
+  const offered = page.getByRole("group", { name: "Vorschlag" });
+  await expect
+    .poll(async () => (await places.count()) + (board ? await offered.count() : 0))
+    .toBe(15);
 });
 
 test("a cold supper gets the things to buy for it", async ({ page }) => {
@@ -215,7 +221,7 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
   await expect(meal(page, "Dienstag Abend")).toContainText("4 Personen");
 
   // This one it does not have: it stays as typed, and can be made a recipe from there.
-  await page.getByRole("link", { name: "Mittwoch Abend planen" }).click();
+  await choose(page, "Mittwoch Abend");
   await page.getByLabel("Eigener Eintrag").fill("Pestonudeln");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();

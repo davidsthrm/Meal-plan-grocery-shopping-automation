@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { closePen, meal, openPen, persons, plan } from "./helpers";
+import { closePen, meal, open, openPen, persons, plan } from "./helpers";
 
 // While planning, a meal is one line with one pen, and the pen holds what the row of signs
 // held; a meal moves to another place of its week or swaps with the meal there (decided on
@@ -87,9 +87,7 @@ test("a meal moves to a free place of its week with its persons", async ({ page 
   const wednesday = meal(page, "Mittwoch Abend");
   await expect(wednesday).toContainText("Pilzrisotto");
   await expect(wednesday).toContainText("5 Personen");
-  await expect(
-    meal(page, "Montag Mittag").getByRole("link", { name: "Montag Mittag planen" }),
-  ).toBeVisible();
+  await expect(open(page, "Montag Mittag")).toBeVisible();
 });
 
 test("two meals swap, each with its persons and its side", async ({ page }) => {

@@ -3534,11 +3534,16 @@ summary,
     background: var(--color-accent-soft);
     color: var(--color-accent);
   }
-  /* The pen in the corner of its meal, taking nothing of the dish's width. */
+  /*
+   * The pen in the corner of its meal, taking nothing of the dish's width, and in the line
+   * of the meal's name, above the dish: at 1024px it stood over "Kartoffel-suppe". A click
+   * anywhere on the meal opens it on the board, so it need not be a finger's height.
+   */
   .week-board .meal-cell .pen-button {
     position: absolute;
-    top: 0;
+    top: 0.1rem;
     right: 0;
+    height: 1.6rem;
     margin: 0;
   }
 

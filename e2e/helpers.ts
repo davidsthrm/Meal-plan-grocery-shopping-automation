@@ -9,7 +9,7 @@ export const meal = (page: Page, name: string) => page.getByRole("region", { nam
 
 /** Plans a recipe for a meal by searching for it, and goes back to the week plan. */
 export async function plan(page: Page, name: string, recipe: string) {
-  await page.getByRole("link", { name: `${name} planen` }).click();
+  await choose(page, name);
   await page.getByPlaceholder("Titel oder Zutat").fill(recipe);
   await page
     .getByRole("region", { name: "Treffer beim Tippen" })
@@ -24,6 +24,30 @@ export async function plan(page: Page, name: string, recipe: string) {
  * it opens, a sheet on a phone and a panel at the pen on a wider screen. Opened already, it
  * is that one.
  */
+/**
+ * Opens the recipe chooser for an open meal: its "planen" link, or on the board (from 64rem)
+ * where a suggestion stands in it, "Selbst wählen" in the suggestion's pen. The board's cells
+ * show a suggestion as its name alone (29 November 2026).
+ */
+export async function choose(page: Page, name: string) {
+  const cell = meal(page, name);
+  await expect(cell).toBeVisible();
+  const board = page.viewportSize()!.width >= 1024;
+  if (board && (await cell.getByRole("group", { name: "Vorschlag" }).count()) > 0) {
+    const pen = await openPen(page, name);
+    await pen.getByRole("link", { name: "Selbst wählen" }).click();
+  } else {
+    await cell.getByRole("link", { name: `${name} planen` }).click();
+  }
+}
+
+/** An open meal: its "planen" link, or a suggestion standing in it. */
+export const open = (page: Page, name: string) =>
+  meal(page, name)
+    .getByRole("link", { name: `${name} planen` })
+    .or(meal(page, name).getByRole("group", { name: "Vorschlag" }))
+    .first();
+
 export async function openPen(page: Page, name: string): Promise<Locator> {
   const pen = page.getByRole("dialog", { name, exact: true });
   if (!(await pen.isVisible())) {

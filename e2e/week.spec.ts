@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { meal, onePane, plan, weekMore } from "./helpers";
+import { choose, meal, onePane, plan, weekMore } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -176,7 +176,7 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   test.skip(onPhone(page), "an iPad or a laptop");
   await page.goto("/woche?w=2027-03-01");
   // One tap away, like eating out.
-  await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
+  await choose(page, "Dienstag Mittag");
   await page.getByRole("button", { name: "Oma Heidrun" }).click();
   // The page for one meal stays and says what was planned; only then back to the week.
   await expect(page.getByText("Geplant: Oma Heidrun")).toBeVisible();

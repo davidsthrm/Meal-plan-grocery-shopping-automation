@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
-import { meal, openPen, persons } from "./helpers";
+import { choose, meal, openPen, persons } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -46,9 +46,10 @@ test("an empty week waits to be asked: a suggestion comes on request", async ({ 
   await expect(monday.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Plan vervollständigen" }).click();
+  await expect(page.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Was könnten wir kochen/ })).toHaveCount(0);
   // Completed, the week meets what the household aims for.
-  expect(await count(page, "Vegetarisch")).toBeGreaterThanOrEqual(3);
+  await expect.poll(() => count(page, "Vegetarisch")).toBeGreaterThanOrEqual(3);
   expect(await count(page, "Fisch")).toBeGreaterThanOrEqual(1);
   expect(await count(page, "Fleisch")).toBeLessThanOrEqual(2);
   expect(await count(page, "Geflügel")).toBeLessThanOrEqual(2);
@@ -84,7 +85,9 @@ test("what someone wants to cook is suggested first, until it is planned", async
   await expect(monday).toContainText("Forelle Müllerin");
   await expect(monday).toContainText("Auf der Wunschliste");
 
-  await monday.getByRole("button", { name: /einplanen/ }).click();
+  // On the board the suggestion's pen holds "Gute Idee!".
+  const take = page.viewportSize()!.width >= 1024 ? await openPen(page, "Montag Mittag") : monday;
+  await take.getByRole("button", { name: /einplanen/ }).click();
   await expect(monday).toContainText("4 Personen");
   // Planned, the wish is fulfilled.
   await expect(page.getByRole("region", { name: "Möchte ich kochen" })).toHaveCount(0);
@@ -134,7 +137,7 @@ test("one meal after the other is planned without going back to the week", async
 
   // Tuesday's lunch is planned already: the next open meal is its dinner.
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
+  await choose(page, "Dienstag Mittag");
   await page.getByRole("button", { name: "Reste" }).click();
   // Left before it is stored, the meal would still be open.
   await expect(page.getByText("Geplant: Reste")).toBeVisible();
@@ -149,7 +152,7 @@ test("one meal after the other is planned without going back to the week", async
 
 test("a cake is planned as written, and a side dish can join a meal", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
+  await choose(page, "Dienstag Mittag");
   // The list under the search field answers while typing; a recipe is planned from it.
   await page.getByPlaceholder("Titel oder Zutat").fill("kuch");
   await page
