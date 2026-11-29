@@ -125,15 +125,11 @@ html {
   /* No grey flash over what is tapped: every control answers the press itself (`:active`). */
   -webkit-tap-highlight-color: transparent;
   /*
-   * The header stays at the top (`.app-header`): an anchor scrolled to lands below it, on a
-   * phone below its row of the sections too (109px at 390px).
+   * The header stays at the top (`.app-header`): an anchor scrolled to lands below it. On a
+   * phone a field or an anchor near the foot stays clear of the sections' strip there.
    */
-  scroll-padding-top: 7rem;
-}
-@media (width >= 40rem) {
-  html {
-    scroll-padding-top: 4.5rem;
-  }
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: var(--screen-foot);
 }
 /*
  * On an iPhone or an iPad the writing is as large as the device's own text size says
@@ -840,19 +836,41 @@ summary,
     outline-offset: -2px;
   }
   /*
-   * On a phone a row of their own under the logo, the Merkzettel and the account, as wide as
-   * the screen: one sticky block at the top, 109px at 390px. Not a block that slides away
-   * while the page scrolls down (24 November 2026): the sections stay one tap away at any
-   * scroll position. Each of the four words has a quarter of the row, its word in the middle:
-   * a tap anywhere in it counts, 80px wide even at 320px. Five words shared out the room
-   * left over between them: a fifth of a 375px row would not have held "Favoriten" in bold
-   * (25 November 2026).
+   * What a bar at the foot of the screen stands on (`--screen-foot`): the iPhone's home bar,
+   * and on a phone the strip of the sections, as tall as `--tabbar-height` with the part of
+   * the home bar it reaches into.
+   */
+  :root {
+    --tabbar-height: 0px;
+    --screen-foot: env(safe-area-inset-bottom);
+  }
+  /*
+   * On a phone the four words are a strip of paper across the foot of the screen, where the
+   * thumb is: at the top, under the logo, they were a reach for a phone held in one hand (29
+   * November 2026, tried on the phone; from 24 November they had stood there). The header is
+   * one line again, the logo, the Merkzettel and the account. The strip fades in at its top
+   * as the header fades out at its foot, without a line. Its words reach half a rem into the
+   * home bar's inset: right at the edge, a tap brought up the phone's gestures; above the
+   * whole inset, the strip stood too high (October 2026). Each word has a quarter of the
+   * strip, its word in the middle: a tap anywhere in it counts, 80px wide even at 320px.
+   * A layer of its own: on the iPhone a card that lifts under the finger was drawn over the
+   * bar at the foot, which then lay under the page (October 2026).
    */
   @media (width < 40rem) {
+    :root {
+      --tabbar-height: calc(3rem + max(0px, env(safe-area-inset-bottom) - 0.5rem));
+      --screen-foot: var(--tabbar-height);
+    }
     .app-header > .sections {
-      order: 3;
-      flex: 0 0 calc(100% + 2rem);
-      margin-inline: -1rem;
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 10;
+      padding: 0.6rem env(safe-area-inset-right)
+        max(0px, calc(env(safe-area-inset-bottom) - 0.5rem)) env(safe-area-inset-left);
+      background: linear-gradient(transparent, var(--color-paper) 0.6rem);
+      transform: translateZ(0);
     }
     .sections ul {
       max-width: 30rem;
@@ -864,6 +882,7 @@ summary,
       flex: 1 1 0;
     }
     .section-link {
+      min-height: 3rem;
       padding-inline: 0.2rem;
     }
   }
@@ -914,11 +933,11 @@ summary,
     outline-offset: 2px;
   }
 
-  /* Offline, on every page: at the foot of the screen, clear of the iPhone's home bar. */
+  /* Offline, on every page: at the foot of the screen, above the sections on a phone. */
   .offline-bar {
     position: fixed;
     left: 50%;
-    bottom: calc(env(safe-area-inset-bottom) + 0.75rem);
+    bottom: calc(var(--screen-foot) + 0.75rem);
     z-index: 20;
     width: max-content;
     max-width: calc(100vw - 2rem);
@@ -953,18 +972,18 @@ summary,
   }
 
   /*
-   * What is done with the recipes ticked in the Regal: a bar at the foot of the screen that
-   * opens upwards, at most to a little below the header. It stays out of sight while nothing
+   * What is done with the recipes ticked in the Regal: a bar at the foot of the screen, above
+   * the sections on a phone, that opens upwards, at most to a little below the header. It stays out of sight while nothing
    * is ticked; without a script it is always there.
    */
   .selection-bar {
     position: fixed;
     right: max(0.75rem, env(safe-area-inset-right));
-    bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+    bottom: calc(var(--screen-foot) + 0.5rem);
     left: max(0.75rem, env(safe-area-inset-left));
     z-index: 11;
     max-width: 40rem;
-    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 8rem);
+    max-height: calc(100dvh - env(safe-area-inset-top) - var(--screen-foot) - 8rem);
     margin: 0 auto;
     overflow-y: auto;
     border: 1px solid var(--color-accent);
@@ -987,10 +1006,16 @@ summary,
       transform: translateY(100%);
     }
   }
+  /*
+   * Going, it takes no tap: drawn by the server before the page knows that nothing is
+   * ticked, it slid away over the sections' strip on a phone, unseen, and a tap on a section
+   * right after the page opened landed on it (29 November 2026).
+   */
   .selection-bar[data-empty="true"] {
     opacity: 0;
     transform: translateY(100%);
     display: none;
+    pointer-events: none;
   }
   @media (width >= 40rem) {
     .selection-bar {
@@ -2544,13 +2569,13 @@ summary,
 
   /*
    * "Fertig" of a recipe photographed: at the foot of the screen while the photos and the
-   * field are above it, where a thumb finds it, on a phone on paper clear of the home bar.
+   * field are above it, on a phone above the sections, where a thumb finds it.
    */
   .add-recipe-done {
     position: sticky;
-    bottom: 0;
+    bottom: var(--tabbar-height);
     z-index: 5;
-    padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+    padding-top: 0.75rem;
     background: linear-gradient(transparent, var(--color-paper) 0.75rem);
   }
   @media (width >= 40rem) {
@@ -2561,9 +2586,10 @@ summary,
   }
   /*
    * "Speichern" of the recipe form: a solid bar across the foot of the screen, its button
-   * clear of the home bar. As a pill floating over the form it lay on a field at 10 of 13
-   * places of a long recipe on a phone, and a tap meant for the field saved and left the
-   * form (November 2026). The form ends its height above it.
+   * clear of the home bar, on a phone standing on the strip of the sections. As a pill
+   * floating over the form it lay on a field at 10 of 13 places of a long recipe on a phone,
+   * and a tap meant for the field saved and left the form (November 2026). The form ends its
+   * height above it.
    */
   .save-bar {
     position: fixed;
@@ -2575,6 +2601,12 @@ summary,
       max(1rem, env(safe-area-inset-left));
     border-top: 1px solid var(--color-line);
     background: var(--color-surface);
+  }
+  @media (width < 40rem) {
+    .save-bar {
+      bottom: var(--tabbar-height);
+      padding-bottom: 0.6rem;
+    }
   }
 
   /*
@@ -2849,16 +2881,15 @@ summary,
   }
   /*
    * On a phone the deck takes what the screen has left between the line above it and its
-   * three buttons, which end 2.5rem above the screen's foot, the iPhone's insets taken off:
-   * taller, the buttons lay under the strip of the sections then at the foot (November
-   * 2026). The header with the sections is 6.4rem of the 26.2rem.
+   * three buttons above the strip of the sections: taller, the buttons lay under the strip
+   * as the page opened (November 2026).
    */
   .stack-deck {
     position: relative;
     width: min(100%, 26rem);
     height: clamp(
       14rem,
-      calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 26.2rem),
+      calc(100dvh - var(--tabbar-height) - env(safe-area-inset-top) - 24rem),
       24rem
     );
   }
@@ -3028,7 +3059,7 @@ summary,
   /*
    * How many cards are left and kept, and "Zurück", as tall as the words and close to the
    * card: its button reaches above and below them, so that the three buttons under the deck
-   * stay clear of the screen's foot on a 375px phone. Below, it reaches 0.75rem, and no further than the
+   * stay above the strip on a 375px phone. Below, it reaches 0.75rem, and no further than the
    * card's top: its foot lay over the card, and a tap there opened the recipe (November 2026).
    */
   .stack-status {
@@ -3904,7 +3935,7 @@ summary,
    */
   .undo-bar {
     position: fixed;
-    inset: auto max(0.75rem, env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom))
+    inset: auto max(0.75rem, env(safe-area-inset-right)) calc(0.75rem + var(--screen-foot))
       max(0.75rem, env(safe-area-inset-left));
     width: auto;
     max-width: 30rem;
@@ -4395,9 +4426,10 @@ html[data-going="back"] .page > * {
   z-index: 2;
 }
 /*
- * The header, with the sections, stays where it is, above the page on its way: left in the
- * picture of the whole screen, it lay under the page while it moved. Its new state shows at
- * once, the tapped section already marked.
+ * The header and, on a phone, the strip of the sections stay where they are, above the page
+ * on its way: left in the picture of the whole screen, they lay under the page while it
+ * moved. Their new state shows at once, the tapped section already marked. The strip has a
+ * name of its own: in the header's picture it would be stretched with the header's box.
  */
 /*
  * Named only while a page moves: a named element is a backdrop root, and the glass bar of
@@ -4407,14 +4439,22 @@ html[data-going="back"] .page > * {
 :root:active-view-transition .app-header {
   view-transition-name: app-header;
 }
-::view-transition-group(app-header) {
+@media (width < 40rem) {
+  :root:active-view-transition .app-header > .sections {
+    view-transition-name: app-tabbar;
+  }
+}
+::view-transition-group(app-header),
+::view-transition-group(app-tabbar) {
   z-index: 3;
   animation: none;
 }
-::view-transition-old(app-header) {
+::view-transition-old(app-header),
+::view-transition-old(app-tabbar) {
   display: none;
 }
-::view-transition-new(app-header) {
+::view-transition-new(app-header),
+::view-transition-new(app-tabbar) {
   animation: none;
 }
 /* Another section: dozens of times a day, so nearer and quicker, barely there. */
@@ -4507,6 +4547,9 @@ html[data-going="back"] .page > * {
 :root:active-view-transition-type(willkommen)::view-transition-new(app-header) {
   animation: app-header-in 380ms var(--ease-out) both;
 }
+:root:active-view-transition-type(willkommen)::view-transition-new(app-tabbar) {
+  animation: app-tabbar-in 380ms var(--ease-out) 120ms both;
+}
 ::view-transition-new(.app-in) {
   animation: app-in 420ms var(--ease-out) 60ms both;
 }
@@ -4520,6 +4563,12 @@ html[data-going="back"] .page > * {
   from {
     opacity: 0;
     transform: translateY(1.5rem) scale(0.98);
+  }
+}
+@keyframes app-tabbar-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
   }
 }
 @keyframes note-on {

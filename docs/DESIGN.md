@@ -292,18 +292,21 @@ The paper metaphors in motion:
 
 ## Sections and header
 
-- The four sections are words in the header, no signs, no box, no pill (`AppNav`,
-  `.sections`): the open one in ink at 700 with a drawn stroke of the green highlighter
-  under it, the others in the muted ink. On a phone they are a row of their own under the
-  logo, the Merkzettel and the account, as wide as the screen, each word in the middle of a
-  quarter of it, all of which takes the tap (80px wide even at 320px); from `sm` on they
-  stand in the header's line. Every word is at least 44px tall. Chosen
-  on 24 November 2026 from drafts injected into the real app: the words over
-  register tabs and three sections, and on a phone at the top, fixed with the header, over
-  a block that slides away while the page scrolls down (which would break the header's rule
-  below). The header with its row is one block of 109px at 390px: header and strip took
-  126px, and on an installed iPhone, where the strip took the home bar's inset too, about
-  152px.
+- The four sections are words, no signs, no box, no pill (`AppNav`, `.sections`): the open
+  one in ink at 700 with a drawn stroke of the green highlighter under it, the others in the
+  muted ink. Every word is at least 44px tall. Chosen on 24 November 2026 from drafts
+  injected into the real app, over register tabs and three sections.
+- On a phone (below `sm`, 40rem) they are a strip of paper across the foot of the screen,
+  where the thumb is: each word in the middle of a quarter of it, all of which takes the tap
+  (80px wide even at 320px), 48px tall. The strip fades in at its top as the header fades out
+  at its foot, without a line, and its words reach half a rem into the home bar's inset. The
+  header above is one line: the logo, the Merkzettel and the account. From `sm` on, an iPad
+  and a laptop, the words stand in the header's line. On 24 November 2026 the phone's words
+  were put at the top, a row under the logo; tried on the phone on 29 November 2026, they
+  were a reach for the thumb there, and went back to the foot. What stands at the foot of a
+  phone's screen (the Regal's selection bar, "Speichern", "Fertig" of a photo, "Widerrufen",
+  the offline notice) stands on the strip (`--screen-foot`, `--tabbar-height`); a sheet and
+  "Jetzt einkaufen" lie over it.
 - Four sections since 25 November 2026: Woche, Einkauf, Rezepte and Favoriten are places
   gone to every week; Import, bringing recipes in, is a task done now and then. It is a
   button on Rezepte, "+ Rezept" ([RECIPES.md](RECIPES.md#entdecken)), and every page under
@@ -312,11 +315,12 @@ The paper metaphors in motion:
   words the phone's row shared out what was left between them, as a fifth of it would not
   have held "Favoriten"; four have a quarter each.
 - History: from 22 November 2026 the sections were a strip of paper across the foot of a
-  phone's screen (`.tabbar`), a sign above each name; before that, from October 2026, a
-  round bar of liquid glass floating above the screen's foot (`GlassSurface`), which the
-  household found made the app "look like any other app". The strip's signs reached half a
-  rem into the home bar's inset: right at the edge, a tap on a section brought up the
-  phone's gestures; above the whole of it, the strip stood too high (October 2026).
+  phone's screen (`.tabbar`), a sign above each name, then from 24 to 29 November words at
+  the top; before that, from October 2026, a round bar of liquid glass floating above the
+  screen's foot (`GlassSurface`), which the household found made the app "look like any
+  other app". The strip's signs reached half a rem into the home bar's inset: right at the
+  edge, a tap on a section brought up the phone's gestures; above the whole of it, the strip
+  stood too high (October 2026).
 - Every entrance of a page lets go of its transform when it ends (`backwards`, not `both`):
   on the iPhone, content left on a layer by its animation was drawn over the bar of the
   sections, then at the foot (October 2026).
