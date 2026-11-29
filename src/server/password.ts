@@ -1,4 +1,5 @@
 import "server-only";
+import { isRecoverySession } from "@/lib/recovery";
 import { requestOrigin } from "./request-origin";
 import { createSessionClient } from "./supabase/server";
 
@@ -10,6 +11,16 @@ import { createSessionClient } from "./supabase/server";
 /** Where the link of a reset e-mail leads: it signs in and asks for the new password. */
 export const RESET_LANDING = "/auth/bestaetigen";
 export const NEW_PASSWORD_PAGE = "/passwort-neu";
+
+/**
+ * Whether the signed-in session came from the link of a reset e-mail, within the hour: only
+ * then is a new password set without the current one (`lib/recovery.ts`).
+ */
+export async function cameByResetLink(): Promise<boolean> {
+  const db = await createSessionClient();
+  const { data } = await db.auth.getClaims();
+  return isRecoverySession(data?.claims, Date.now() / 1000);
+}
 
 /**
  * Changes the signed-in member's password after checking the one they have now, so that a
