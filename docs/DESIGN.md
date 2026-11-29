@@ -271,8 +271,8 @@ The paper metaphors in motion:
   own sizes); a pane's end clears the iPad's home bar as a page's foot does. With a mouse and
   a keyboard it works as a native list: a row is a link, tinted lighter under the pointer and
   ringed in the green under the keyboard, and with a row in focus arrow up and down open the
-  note above or below (`NoteRows`). A right click on a line of the note opens the menu a
-  finger held still opens, and Escape closes it and a sheet, as on every screen.
+  note above or below (`NoteRows`). Escape closes a sheet, as on every screen; a line has no
+  menu, its three signs do what it did (29 November 2026).
 - The `tablet` variant (`@custom-variant` in `globals.css`) is at least 46rem wide and 30rem
   tall: an iPad either way and an iPad mini upright, not a phone held across. On it the
   recipe chooser has the week beside it, a recipe's ingredients and steps stand side by side,
