@@ -22,10 +22,13 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
     "/import",
   );
 
-  // A recipe of the day to plan at once, and a theme says what is behind it and how many.
-  await expect(
-    page.getByRole("region", { name: "Heute entdecken" }).getByRole("link", { name: "Einplanen" }),
-  ).toBeVisible();
+  // A recipe of the day to plan at once, on the iPad and the laptop, where the week is planned;
+  // and a theme says what is behind it and how many.
+  const planIt = page
+    .getByRole("region", { name: "Heute entdecken" })
+    .getByRole("link", { name: "Einplanen" });
+  if (onPhone(page)) await expect(planIt).toBeHidden();
+  else await expect(planIt).toBeVisible();
   const evening = page
     .getByRole("region", { name: "Worauf habt ihr Lust?" })
     .getByRole("link", { name: /Feierabendküche/ });
