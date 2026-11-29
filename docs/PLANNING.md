@@ -207,6 +207,12 @@ are in [SHOPPING.md](SHOPPING.md).
   below it. A line under the dish went unseen (23 November 2026). The pens and "Plan
   bearbeiten" say that the plan is saved: the line "Gespeichert. Der Stift …" stood between
   the buttons and broke their row.
+- The stepper counts persons up to 99 and a recipe's own unit up to 9999 (`MOST_PERSONS`,
+  `MOST_SERVINGS` in `src/domain/servings-step.ts`), one at a time, and never cuts an amount
+  down: with one cap of 99 for both, a single tap turned 120 Plätzchen or 2250 ml of syrup
+  into 99, the shopping notes then bought a twentieth, and "Widerrufen" on such a meal
+  failed (found by the review of 29 November 2026). The review of a recipe allows the same
+  9999 for what it yields.
 - "Woche leeren" empties a week after asking: every meal and the extras (`resetWeek`).
   The rubber makes the sheet invisible with a class that `ResetWeek` takes off again as
   soon as the empty week is drawn; left on, the page stayed blank. Playwright calls an

@@ -9,6 +9,7 @@ import { readFamilySize } from "@/domain/family";
 import type { Meal, NewSlot, SlotContent } from "@/domain/plan";
 import { byDayAndMeal, namedMeal, slotKey } from "@/domain/plan";
 import { plannedServings } from "@/domain/recipe";
+import { MOST_SERVINGS } from "@/domain/servings-step";
 import { BALANCE_GROUPS, readTargets } from "@/domain/recommend/balance";
 import { readDaysForm, readWeekday } from "@/domain/shopping-list/trips";
 import { readFood } from "@/domain/vesper";
@@ -326,7 +327,7 @@ const slotContent = z.discriminatedUnion("kind", [
       .array(
         z.object({
           recipeId,
-          servings: z.number().int().min(1).max(99),
+          servings: z.number().int().min(1).max(MOST_SERVINGS),
           plannedOn: date.nullish(),
           plannedAt: z.number().nullish(),
         }),
@@ -401,7 +402,10 @@ export async function changeServings(form: FormData): Promise<void> {
   const input = read(
     z.intersection(
       place,
-      z.object({ recipe: recipeId, servings: z.coerce.number().int().min(0).max(99) }),
+      z.object({
+        recipe: recipeId,
+        servings: z.coerce.number().int().min(0).max(MOST_SERVINGS),
+      }),
     ),
     form,
   );
@@ -491,7 +495,7 @@ export async function changeExtraServings(form: FormData): Promise<void> {
     z.object({
       week: weekStart,
       recipe: recipeId,
-      servings: z.coerce.number().int().min(0).max(99),
+      servings: z.coerce.number().int().min(0).max(MOST_SERVINGS),
     }),
     form,
   );

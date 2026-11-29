@@ -56,7 +56,7 @@ function Steps({
   const step = (by: 1 | -1, sign: string, label: string) => (
     <button
       name="servings"
-      value={servingsAfterStep(shown, by)}
+      value={servingsAfterStep(shown, by, unit)}
       aria-label={label}
       disabled={shown === 0}
     >

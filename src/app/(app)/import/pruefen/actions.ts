@@ -20,6 +20,7 @@ import {
 } from "@/server/quality";
 import { saveCheckedSteps } from "@/server/step-checks";
 import { createSessionClient } from "@/server/supabase/server";
+import { MOST_SERVINGS } from "@/domain/servings-step";
 
 /**
  * What the household decides on the checks of the library. Each action is the target of a
@@ -77,8 +78,9 @@ function readValue(form: FormData, field: CheckedField): FieldValue | null {
     if (form.has("minuten") && minutes === undefined) return null;
     return { field, minutes, effort: effort === "" ? null : effort };
   }
-  const min = count(text(form, "von"), 1, 500);
-  const max = count(text(form, "bis") || text(form, "von"), 1, 500);
+  // As much as the plan can hold: a syrup of 2250 ml could not be corrected at 500.
+  const min = count(text(form, "von"), 1, MOST_SERVINGS);
+  const max = count(text(form, "bis") || text(form, "von"), 1, MOST_SERVINGS);
   const unit = text(form, "einheit").slice(0, 60);
   if (typeof min !== "number" || typeof max !== "number" || max < min) return null;
   return { field, servings: { min, max, unit: unit === "" ? null : unit } };

@@ -12,9 +12,23 @@ describe("servingsAfterStep", () => {
     expect(servingsAfterStep(0, -1)).toBe(0);
   });
 
-  it("stops at 99", () => {
+  it("stops at 99 persons", () => {
     expect(servingsAfterStep(99, 1)).toBe(99);
     expect(servingsAfterStep(98, 1)).toBe(99);
+  });
+
+  it("steps a recipe made in its own unit above 99", () => {
+    // 120 Plätzchen and 2250 ml of syrup became 99 with one tap.
+    expect(servingsAfterStep(120, 1, "Stück")).toBe(121);
+    expect(servingsAfterStep(120, -1, "Stück")).toBe(119);
+    expect(servingsAfterStep(2250, -1, "ml")).toBe(2249);
+    expect(servingsAfterStep(9999, 1, "ml")).toBe(9999);
+  });
+
+  it("never cuts down what is planned above the most", () => {
+    expect(servingsAfterStep(120, 1)).toBe(120);
+    expect(servingsAfterStep(120, -1)).toBe(119);
+    expect(servingsAfterStep(12000, 1, "ml")).toBe(12000);
   });
 });
 
