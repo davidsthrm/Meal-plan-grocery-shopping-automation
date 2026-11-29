@@ -190,7 +190,7 @@ export function IngredientRows({
                 <input
                   aria-label="Notiz"
                   placeholder="Notiz, z. B. gehackt"
-                  className="field min-w-40 flex-1 text-base"
+                  className="field min-w-40 flex-1"
                   value={row.note}
                   onChange={(event) => change(row.key, { note: event.target.value })}
                 />
