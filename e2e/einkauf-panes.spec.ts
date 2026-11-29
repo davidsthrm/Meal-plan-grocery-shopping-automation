@@ -93,10 +93,13 @@ test("the notes lie beside the next errand, open without a note in the address @
   expect(note.x).toBeGreaterThan(list.x + list.width);
   await expect(page.locator(".tiles:visible")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "← Alle Zettel" })).toHaveCount(0);
-  // The page itself stands still: each pane scrolls on its own.
-  expect(
-    await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1),
-  ).toBe(true);
+  // The page itself stands still: each pane scrolls on its own. Measured once the page has
+  // come in: on its way it is moved down a little, and taller for that moment.
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1),
+    )
+    .toBe(true);
 
   // Printed, it is the note alone.
   await page.emulateMedia({ media: "print" });

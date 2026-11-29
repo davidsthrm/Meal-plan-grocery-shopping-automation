@@ -113,7 +113,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await expect(group(page, MONDAY, "Gewürze, Öl & Essig")).toContainText("Salz");
   // Two cakes need 8 eggs, bought as a box of ten, on the week's first supermarket day.
   // Where a line comes from is one tap away.
-  await page.getByText("10x Eier").click();
+  await sheet(page, MONDAY).getByText("10x Eier").click();
   await expect(page.getByText("Genau: 8 Stück")).toBeVisible();
   await expect(
     page.locator("li:visible", { hasText: /^Außerdem: Zitronen-Mohn-Kuchen$/ }),
