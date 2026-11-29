@@ -243,6 +243,41 @@ decisions, code layout, routes, data access and tests of Essensplan.
   `searchRecipes` the server uses, so a list unfolds with the first letter and changes with
   every further one. Sending the search still goes to the server and works without scripts.
 
+## Phone, iPad and laptop
+
+- The functions are split by device (decided on 25 November 2026): a phone shows the week at
+  a glance and today's meals, shops, browses a little and photographs a recipe; the week is
+  planned and the recipes are looked after on the iPad and the laptop; the view for the shop
+  ("Jetzt einkaufen") is the phone's. It is the screen that decides, never a setting per
+  person: the family found planning on a phone cramped, and the pages for it made the
+  phone's screens long. What is built of the split so far is listed below; the rest is in
+  [STATUS.md](STATUS.md#next-steps).
+- One line divides the two, the stylesheet's `tablet`: 46rem wide and 30rem high at least,
+  an iPad upright or across and a laptop, not a phone held across. `src/lib/tablet.ts` has
+  the same line for scripts (`TABLET_MEDIA`), and `tests/tablet.test.ts` fails when the two
+  differ.
+- Where only the arrangement differs, the stylesheet decides (`tablet:`). Where a phone must
+  not load something at all, the server decides, and it cannot see the screen: the device
+  says what it is in a cookie (`tablet=1`, written by `TabletWatch` in the app's frame, taken
+  away when the screen stops being one, such as an iPad's window made narrow beside another
+  app), and a page asks `onTablet()` (`src/server/tablet.ts`) before it reads anything. No
+  cookie means a phone: the lean page is the one that is never wrong to send. A large screen
+  that opens the app for the first time therefore gets the phone's page once; `TabletWatch`
+  writes the cookie and has the page read again, one hop. A page hidden with the stylesheet
+  alone would still be read from the database and sent to the phone.
+- The iPad's and the laptop's alone so far, the pages for looking after the recipes:
+  checking what was read with doubts (`/import/pruefen` and the pages under it), the new
+  ingredients (`/import/vorschlaege`), "Alle Rezepte" (`/import/rezepte`), the Stichworte
+  (`/rezepte/stichworte`), and on the import's page (`/import`) the batches of many pages,
+  the checks and the earlier batches. A phone gets the page's name and "Das geht am iPad
+  oder Laptop." in their place (`TabletOnly`), and on `/import` the ways to add one recipe
+  with one line naming the rest. Where a phone showed a link to the review (Entdecken, a
+  batch's page, the note after a photo), it says how many recipes wait for it on the iPad or
+  laptop.
+- In the browser tests `signIn` gives a screen of that size the cookie, as a device has it
+  that opened the app before; `onPhone(page)` skips what is not a phone's.
+  `e2e/device-split.spec.ts` checks both sides and the one hop.
+
 ## Code layout
 
 - `src/domain/`: pure TypeScript. No imports from Next.js, React, Supabase, the Anthropic SDK
