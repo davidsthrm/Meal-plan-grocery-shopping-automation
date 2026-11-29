@@ -12,6 +12,15 @@ const base = {
   "aria-hidden": true,
 } as const;
 
+/** An open book: another dish, chosen from the recipes (the pen's "Anderes Gericht"). */
+export function BookIcon() {
+  return (
+    <svg {...base} width={22} height={22}>
+      <path d="M12 6.500c-2-1.400-4.500-2-7.500-2v13.500c3 0 5.500.6 7.500 2 2-1.400 4.500-2 7.500-2V4.500c-3 0-5.500.6-7.500 2ZM12 6.500V20" />
+    </svg>
+  );
+}
+
 export function HeartIcon({ filled = false }: { filled?: boolean }) {
   return (
     <svg {...base} fill={filled ? "currentColor" : "none"}>
