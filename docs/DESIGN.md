@@ -186,8 +186,8 @@ The paper metaphors in motion:
   room for it and is its sign alone on a phone only beside "Vervollständigen": with the word
   that row was 400px wide, at 375px a phone has 343 (24 November 2026). The signs are round
   and 2.6rem wide, the words hug theirs closer on a phone, and no line stands between them:
-  the household saw them stacked on 23 November 2026. `e2e/week-saved.spec.ts` checks it at
-  375px. While "Woche leeren?" is asked, the question and its two answers stand in place of
+  the household saw them stacked on 23 November 2026. Since 29 November 2026 a phone does
+  not plan, and these rows stand on the iPad and the laptop only. While "Woche leeren?" is asked, the question and its two answers stand in place of
   the other actions: beside them they broke the row onto four (audit, 24 November 2026). A
   suggestion's two buttons share a row the same way: "Gute Idee!" and "Was anderes", which
   as "Lieber was anderes" took a second row. "Gute Idee!" is green words on the green's
@@ -207,6 +207,13 @@ The paper metaphors in motion:
   across the whole width stood far from the pen it came from. Asked for less motion, it
   fades. Where planning happens and there is room, the persons' stepper stays on the meal's
   line from the tablet width on, and the sheet leaves it out.
+- A phone's screen has one "Mehr" for what it does not show, at the right end of its head
+  beside the heading (`SheetButton`, `btn btn-small`). It opens the pen's sheet
+  (`ActionSheet`, its rows `.pen-row`, each a sign and its words) and ends with one muted
+  line under a hairline that says where the rest is: "Geplant wird am iPad oder Laptop." on
+  the week. Picked from drafts on 29 November 2026: the phone's pages were long with what
+  only the iPad and the laptop need, and a row of signs without words said little on a
+  phone.
 - Every control gives a little the moment a finger lands on it (`:active`, a scale of 0.96),
   not only when it lifts, also for whoever asked for less motion: nothing travels. Hover is
   for a mouse or trackpad only, and a press answers on every screen (`:active`).

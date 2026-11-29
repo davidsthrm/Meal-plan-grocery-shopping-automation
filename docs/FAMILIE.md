@@ -47,6 +47,10 @@ wieder mit Netz.
 - Ein neues Rezept aus dem Kochbuch fotografierst du unter **Rezepte** mit **„+ Rezept“**.
 - Am Handy fotografierst du ein Rezept. Geprüft, in ganzen Stapeln eingelesen und sortiert
   werden die Rezepte am iPad oder Laptop: unter **Rezepte**, **„+ Rezept“**.
+- Am Handy zeigt **Woche** das Essen von heute und die ganze Woche. Was heute ansteht,
+  änderst du dort mit **„Ändern“**: Reste, Vesper, auswärts, auf einen anderen Tag oder
+  weg. Geplant wird die Woche am iPad oder Laptop; unter **„Mehr“** findest du Ziele,
+  Statistik, alle Wochen und das Drucken.
 - Die Einstellungen findest du hinter deinem Buchstaben oben rechts.
 - Die Schrift ist so groß, wie du sie am iPhone oder iPad eingestellt hast: Einstellungen,
   „Anzeige & Helligkeit“, „Textgröße“.
