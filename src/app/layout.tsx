@@ -34,8 +34,9 @@ export const viewport: Viewport = {
   // bars (`env(safe-area-inset-*)`): the header's paper reaches under the status bar, and
   // what stands at the foot keeps clear of the iPhone's home bar.
   viewportFit: "cover",
-  // An app does not zoom: the writing is large enough, and a field never zooms in by itself
-  // (its text is 16px at least). Safari also needs `AppFeel` for pinching.
+  // An app does not zoom: the writing is as large as the device's text size says (`html` in
+  // `globals.css`), and a field never zooms in by itself (its text is 16px at least). Safari
+  // also needs `AppFeel` for pinching.
   maximumScale: 1,
   userScalable: false,
   themeColor: "#f7f4ee",
