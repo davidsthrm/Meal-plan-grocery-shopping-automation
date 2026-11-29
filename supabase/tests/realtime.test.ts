@@ -11,4 +11,6 @@ it("tells an open page about exactly the tables it listens to", async () => {
     [...DAILY_TABLES, ...LIBRARY_TABLES].sort(),
   );
   await db.close();
-});
+  // As long as the other tests that start a database: on a busy machine five seconds were
+  // not enough now and then (November 2026).
+}, 60_000);
