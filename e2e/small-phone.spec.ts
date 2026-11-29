@@ -209,30 +209,6 @@ test("a long word on a note keeps the line's signs in their column @webkit", asy
   expect(ends[0]).toBeLessThanOrEqual(375);
 });
 
-test("a row's menu stays on the screen wherever the row is held @webkit", async ({ page }) => {
-  await writeOnNote(page, "2x Bio-Heumilch 3,8% laktosefrei Berchtesgadener Land");
-  const row = page.locator("li.swipe-row").filter({ hasText: "Bio-Heumilch" });
-  const menu = page.getByRole("menu");
-  // Held at several heights of the screen: the menu opened above a row near the middle ran
-  // off the top, and the long name made it wider than the screen.
-  for (const top of [90, 250, 290, 330, 420, 560]) {
-    await row.evaluate((element, y) => {
-      window.scrollBy(0, element.getBoundingClientRect().top - y);
-    }, top);
-    await row.click({ button: "right", position: { x: 60, y: 20 } });
-    await expect(menu).toBeVisible();
-    // It grows out of the row: measured once it has.
-    await page.waitForTimeout(250);
-    const box = (await menu.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(667);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(375);
-    await page.keyboard.press("Escape");
-    await expect(menu).toBeHidden();
-  }
-});
-
 // Audit, 24 November 2026: the statistics' arrows had a row of their own, the third row of
 // controls before any figure.
 test("the statistics' arrows stand beside the period's name @webkit", async ({ page }) => {

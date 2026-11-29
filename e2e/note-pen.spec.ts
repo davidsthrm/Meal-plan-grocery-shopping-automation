@@ -75,16 +75,6 @@ test("on a note the pen changes how many and the note, and buys nothing @webkit"
   await expect(eggs(page)).not.toContainText("Plan:");
 });
 
-test("held, a line on a note offers the same as its pen @webkit", async ({ page }) => {
-  await eggs(page).click({ button: "right" });
-  const menu = page.getByRole("menu", { name: "Eier" });
-  await expect(menu.getByRole("menuitem", { name: "Menge oder Notiz ändern …" })).toBeVisible();
-  await expect(menu.getByRole("menuitem", { name: "Nicht alles bekommen …" })).toHaveCount(0);
-  await menu.getByRole("menuitem", { name: "Menge oder Notiz ändern …" }).click();
-  await expect(pen(page).getByRole("group", { name: "Menge" })).toBeVisible();
-  await expect(pen(page)).not.toContainText("Gekauft");
-});
-
 test("Return in the pen's sheet saves, and keeps an amount changed before @webkit", async ({
   page,
 }) => {

@@ -5,7 +5,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -56,8 +55,8 @@ import { UndoBar, type Toast } from "./undo-bar";
  * What can happen to a line in the shop besides a tick, with one hand on the trolley: the
  * bin removes it ("nicht kaufen"), the pen says what was bought instead (three of six, or
  * Geramont for Bavaria Blu), the arrow buys it on another day or in another shop. A swipe
- * to the right buys it, one to the left removes it, and holding a row opens the same as a
- * menu. Every one of them is decided on the device first, like a tick, so it works without
+ * to the right buys it, one to the left removes it. Holding a row opened the same as a menu
+ * until 29 November 2026: the three buttons beside it do that job. Every one of them is decided on the device first, like a tick, so it works without
  * a connection and two people shopping at once never undo each other (`decide`); each can
  * be taken back for a few seconds from the bar at the foot. On a note that is planned and
  * looked over at home, the shelf takes the bin's place: what is at home is not bought
@@ -106,7 +105,13 @@ export interface LineEdit {
 
 type Sheet =
   | { kind: "edit"; line: ActionLine }
-  | { kind: "note"; line: ActionLine; edit: LineEdit }
+  | {
+      kind: "note";
+      line: ActionLine;
+      edit: LineEdit;
+      /** A line written by hand on a food note, whose bin the shelf replaces: "Entfernen". */
+      removable: boolean;
+    }
   | {
       kind: "move";
       line: ActionLine;
@@ -119,7 +124,6 @@ interface Host {
   today: IsoDate;
   choices: ShopChoice[];
   open(sheet: Sheet): void;
-  menu(line: ActionLine, anchor: DOMRect, choices: MenuChoices): void;
   /** Decides, and offers to take it back: to `before`, what the line showed until now. */
   act(
     line: Pick<ActionLine, "key" | "about">,
@@ -131,16 +135,6 @@ interface Host {
   say(text: string, undo: () => void): void;
 }
 
-/** What a row's menu offers besides buying, moving and changing it. */
-interface MenuChoices {
-  /** "Haben wir schon", on a food note. */
-  atHome: (() => void) | null;
-  /** "Entfernen": in the shop, and on a note for a line written by hand. */
-  remove: boolean;
-  /** On a note the pen's sheet: amount and note. In the shop the pen says what was bought. */
-  change: (() => void) | null;
-}
-
 const HostContext = createContext<Host | null>(null);
 
 function useHost(): Host {
@@ -148,9 +142,6 @@ function useHost(): Host {
   if (!host) throw new Error("A line's actions need LineActions around them.");
   return host;
 }
-
-/** How long a finger rests on a row before its menu opens. */
-const PRESS_MS = 450;
 
 /** How far a finger moves before it is a swipe or a scroll, not a tap. */
 const SLOP = 10;
@@ -201,7 +192,7 @@ function restAfter(planned: Amount | null, bought: Amount): Amount | null {
 }
 
 /**
- * The actions of the lines of one note: their menu, their two sheets and the bar to take
+ * The actions of the lines of one note: their two sheets and the bar to take
  * a decision back. One of each for the whole note, opened for the line they are about.
  */
 export function LineActions({
@@ -218,11 +209,6 @@ export function LineActions({
   children: ReactNode;
 }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [menu, setMenu] = useState<{
-    line: ActionLine;
-    anchor: DOMRect;
-    choices: MenuChoices;
-  } | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
 
   const act = useCallback<Host["act"]>(
@@ -245,7 +231,6 @@ export function LineActions({
     [page],
   );
 
-  const closeMenu = useCallback(() => setMenu(null), []);
   const closeSheet = useCallback(() => setSheet(null), []);
   const doneToast = useCallback(() => setToast(null), []);
 
@@ -256,7 +241,6 @@ export function LineActions({
       today,
       choices,
       open: setSheet,
-      menu: (line, anchor, choices) => setMenu({ line, anchor, choices }),
       act,
       say: (text, undo) => setToast({ id: Date.now(), text, undo }),
     }),
@@ -266,7 +250,6 @@ export function LineActions({
   return (
     <HostContext.Provider value={host}>
       {children}
-      {menu && <RowMenu key={menu.line.key} {...menu} onClose={closeMenu} />}
       {sheet && (
         <LineSheet
           key={`${sheet.kind}-${sheet.line.key}-${sheet.kind === "move" && sheet.rest ? "rest" : ""}`}
@@ -281,7 +264,7 @@ export function LineActions({
 
 /**
  * The same actions once more, inside a view over the whole screen: a modal dialog makes
- * everything outside it inert, so the menu and the bar of the note would not answer there.
+ * everything outside it inert, so the sheets and the bar of the note would not answer there.
  */
 export function LineActionsHere({ children }: { children: ReactNode }) {
   const { page, note, today, choices } = useHost();
@@ -328,7 +311,7 @@ function useLine(line: ActionLine) {
   const bought = isBought(decision);
   const toggle = () =>
     host.act(line, bought ? { kind: "open" } : { kind: "bought" }, decision, null);
-  // A swipe and the menu say so, to take it back; the box is a tick, quiet (audit, 24
+  // A swipe says so, to take it back; the box is a tick, quiet (audit, 24
   // November 2026).
   const buy = () => host.act(line, { kind: "bought" }, decision, `${line.label} gekauft`);
   const remove = () => host.act(line, { kind: "removed" }, decision, `${line.label} entfernt`);
@@ -337,7 +320,7 @@ function useLine(line: ActionLine) {
 
 /**
  * Follows a finger on a row: a swipe to the right buys, one to the left removes (on a note:
- * says it is at home), a finger held still opens the menu. The row moves with the finger the
+ * says it is at home). The row moves with the finger the
  * whole way; let go, it goes where the finger was heading, judged by how fast it was moving,
  * not only where it is.
  */
@@ -345,7 +328,7 @@ function useRowGesture(
   row: React.RefObject<HTMLElement | null>,
   face: React.RefObject<HTMLElement | null>,
   /** `left` returns false when nothing happened: the row then comes back. */
-  handlers: { right: () => void; left: () => boolean | void; press: () => void },
+  handlers: { right: () => void; left: () => boolean | void },
 ) {
   const latest = useRef(handlers);
   useEffect(() => {
@@ -357,10 +340,9 @@ function useRowGesture(
     const moving = face.current;
     if (!element || !moving) return;
     let start: { x: number; y: number; id: number } | null = null;
-    let mode: "idle" | "pending" | "swipe" | "pressed" = "idle";
+    let mode: "idle" | "pending" | "swipe" = "idle";
     let offset = 0;
     let history: { x: number; t: number }[] = [];
-    let timer: ReturnType<typeof setTimeout> | undefined;
     let swallowClick = false;
 
     const place = (x: number, animate: boolean) => {
@@ -386,13 +368,6 @@ function useRowGesture(
       start = { x: event.clientX, y: event.clientY, id: event.pointerId };
       mode = "pending";
       history = [{ x: event.clientX, t: event.timeStamp }];
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        if (mode !== "pending") return;
-        mode = "pressed";
-        swallowClick = true;
-        latest.current.press();
-      }, PRESS_MS);
     };
     const move = (event: PointerEvent) => {
       if (!start || event.pointerId !== start.id) return;
@@ -401,11 +376,9 @@ function useRowGesture(
       if (mode === "pending") {
         if (Math.abs(dx) > SLOP && Math.abs(dx) > Math.abs(dy) * 1.2) {
           mode = "swipe";
-          clearTimeout(timer);
           element.setPointerCapture(event.pointerId);
         } else if (Math.abs(dy) > SLOP) {
           mode = "idle";
-          clearTimeout(timer);
           start = null;
           return;
         }
@@ -418,7 +391,6 @@ function useRowGesture(
     };
     const up = (event: PointerEvent) => {
       if (!start || event.pointerId !== start.id) return;
-      clearTimeout(timer);
       const wasSwipe = mode === "swipe";
       mode = "idle";
       start = null;
@@ -448,7 +420,6 @@ function useRowGesture(
       }
     };
     const cancel = () => {
-      clearTimeout(timer);
       if (mode === "swipe") place(0, true);
       mode = "idle";
       start = null;
@@ -459,29 +430,17 @@ function useRowGesture(
       event.preventDefault();
       event.stopPropagation();
     };
-    // A long press on Android and a right click say the same.
-    const context = (event: MouseEvent) => {
-      if (ignored(event.target)) return;
-      event.preventDefault();
-      clearTimeout(timer);
-      if (mode !== "pressed") latest.current.press();
-      mode = "idle";
-      start = null;
-    };
     element.addEventListener("pointerdown", down);
     element.addEventListener("pointermove", move);
     element.addEventListener("pointerup", up);
     element.addEventListener("pointercancel", cancel);
     element.addEventListener("click", click, true);
-    element.addEventListener("contextmenu", context);
     return () => {
-      clearTimeout(timer);
       element.removeEventListener("pointerdown", down);
       element.removeEventListener("pointermove", move);
       element.removeEventListener("pointerup", up);
       element.removeEventListener("pointercancel", cancel);
       element.removeEventListener("click", click, true);
-      element.removeEventListener("contextmenu", context);
     };
   }, [row, face]);
 }
@@ -521,7 +480,9 @@ export function ActionRow({
   const face = useRef<HTMLDivElement>(null);
   const homeForm = useRef<HTMLFormElement>(null);
   const home = variant === "note" && atHome !== undefined;
-  const change = edit ? () => host.open({ kind: "note", line, edit }) : null;
+  const change = edit
+    ? () => host.open({ kind: "note", line, edit, removable: home && removable })
+    : null;
   // Sent like a tap on the shelf. Without a connection the form is stopped before it goes
   // (the bar at the foot says so), and the row comes back.
   const toHome = () => {
@@ -533,14 +494,6 @@ export function ActionRow({
       if (!bought) buy();
     },
     left: home ? toHome : remove,
-    press: () => {
-      if (!row.current) return;
-      host.menu(line, row.current.getBoundingClientRect(), {
-        atHome: home ? toHome : null,
-        remove: !home || removable,
-        change,
-      });
-    },
   });
 
   // Under "Gekauft" a line goes a moment after it was ticked; opened, it stays until closed.
@@ -786,171 +739,6 @@ export function NotBoughtRow({
   );
 }
 
-/**
- * Swallows the click that a tap which closed something ends in: until the next touch, or
- * half a second at most.
- */
-function swallowClick() {
-  const swallow = (event: MouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
-    stop();
-  };
-  const stop = () => {
-    window.clearTimeout(timer);
-    document.removeEventListener("click", swallow, true);
-    document.removeEventListener("pointerdown", stop, true);
-  };
-  const timer = window.setTimeout(stop, 500);
-  document.addEventListener("click", swallow, true);
-  document.addEventListener("pointerdown", stop, true);
-}
-
-/** The menu a row opens when a finger rests on it: the same actions, named. */
-function RowMenu({
-  line,
-  anchor,
-  choices,
-  onClose,
-}: {
-  line: ActionLine;
-  anchor: DOMRect;
-  choices: MenuChoices;
-  onClose: () => void;
-}) {
-  const { host, decision, bought, toggle, buy, remove } = useLine(line);
-  const menu = useRef<HTMLDivElement>(null);
-  // The day after the note, or tomorrow where its day is over.
-  const next = nextMoveDay(host.note.date, host.today);
-  const nextWord = dayWord(next, host.today);
-
-  // Placed by its own size where it fits: below the row, else above it, else over it, and
-  // never past the screen's edges. Guessed at 320 by 290 pixels, it ran off the top above a
-  // row in the middle of a phone, and a long name made it wider than the screen (audit, 24
-  // November 2026).
-  useLayoutEffect(() => {
-    const element = menu.current;
-    if (!element) return;
-    if (!element.matches(":popover-open")) element.showPopover();
-    const { innerWidth, innerHeight } = window;
-    const width = element.offsetWidth;
-    const height = element.offsetHeight;
-    const fitsBelow = anchor.bottom - 4 + height <= innerHeight - 8;
-    const fitsAbove = anchor.top + 4 - height >= 8;
-    const below = fitsBelow || (!fitsAbove && innerHeight - anchor.bottom >= anchor.top);
-    const top = below ? anchor.bottom - 4 : anchor.top + 4 - height;
-    element.style.top = `${Math.max(8, Math.min(top, innerHeight - 8 - height))}px`;
-    element.style.left = `${Math.max(12, Math.min(anchor.left + 12, innerWidth - 12 - width))}px`;
-    // It grows out of the row's side.
-    element.style.transformOrigin = below ? "top left" : "bottom left";
-  }, [anchor]);
-
-  useEffect(() => {
-    const element = menu.current;
-    if (!element) return;
-    // Closed by a tap beside it or by Escape. Not by the browser's own light dismiss: the
-    // finger that held the row still lifts after the menu opened, and that closed it again.
-    // The tap only closes it: its click reached the row under it, and in the shop that
-    // bought the row, unseen and with nothing to take it back (audit, 24 November 2026).
-    const outside = (event: PointerEvent) => {
-      if (element.contains(event.target as Node)) return;
-      event.preventDefault();
-      event.stopPropagation();
-      swallowClick();
-      onClose();
-    };
-    // Escape closes the menu only, not the view for the shop it lies over.
-    const key = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.preventDefault();
-      event.stopPropagation();
-      onClose();
-    };
-    const listen = window.setTimeout(() => {
-      document.addEventListener("pointerdown", outside, true);
-    }, 0);
-    document.addEventListener("keydown", key, true);
-    return () => {
-      window.clearTimeout(listen);
-      document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("keydown", key, true);
-    };
-  }, [onClose]);
-
-  const run = (action: () => void) => () => {
-    onClose();
-    action();
-  };
-  const here = host.choices.find((choice) => choice.id === line.about.shop);
-
-  return (
-    <div ref={menu} popover="manual" role="menu" className="row-menu" aria-label={line.label}>
-      <p className="row-menu-title">{line.text}</p>
-      <button type="button" role="menuitem" onClick={run(bought ? toggle : buy)}>
-        <TickIcon />
-        {bought ? "Wieder offen" : "Gekauft"}
-      </button>
-      {line.movable && (
-        <button
-          type="button"
-          role="menuitem"
-          onClick={run(() =>
-            host.act(
-              line,
-              {
-                kind: "moved",
-                to: noteId({ date: next, place: host.note.place }),
-                shopId: here?.shopId ?? null,
-              },
-              decision,
-              `${line.label} auf ${dayName(next)} verschoben`,
-            ),
-          )}
-        >
-          <MoveIcon />
-          {nextWord === "Morgen" || nextWord === "Übermorgen"
-            ? `${nextWord} kaufen`
-            : `Am ${nextWord} kaufen`}
-        </button>
-      )}
-      {line.movable && (
-        <button
-          type="button"
-          role="menuitem"
-          onClick={run(() => host.open({ kind: "move", line }))}
-        >
-          <MoveIcon />
-          Verschieben …
-        </button>
-      )}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={run(choices.change ?? (() => host.open({ kind: "edit", line })))}
-      >
-        <PenIcon />
-        {choices.change
-          ? "Menge oder Notiz ändern …"
-          : line.purchase
-            ? "Nicht alles bekommen …"
-            : "Anderes Produkt …"}
-      </button>
-      {choices.atHome && (
-        <button type="button" role="menuitem" onClick={run(choices.atHome)}>
-          <ShelfIcon />
-          Haben wir schon
-        </button>
-      )}
-      {choices.remove && (
-        <button type="button" role="menuitem" className="text-danger" onClick={run(remove)}>
-          <TrashIcon />
-          Entfernen
-        </button>
-      )}
-    </div>
-  );
-}
-
 /** The step a stepper takes for an amount: one piece, 50 g, half a litre. */
 function stepOf(unit: Unit, quantity: number): number {
   if (unit === "g" || unit === "ml") return quantity >= 200 ? 50 : 10;
@@ -979,7 +767,7 @@ function SheetForm({ sheet }: { sheet: Sheet }) {
   return sheet.kind === "edit" ? (
     <EditForm line={sheet.line} onDone={close} />
   ) : sheet.kind === "note" ? (
-    <NoteForm line={sheet.line} edit={sheet.edit} onDone={close} />
+    <NoteForm line={sheet.line} edit={sheet.edit} removable={sheet.removable} onDone={close} />
   ) : (
     <MoveForm line={sheet.line} rest={sheet.rest} onDone={close} />
   );
@@ -1131,19 +919,23 @@ function EditForm({ line, onDone }: { line: ActionLine; onDone: () => void }) {
 /**
  * On a note, planned and looked over at home: how much of a line to buy and the note beside
  * it ("Angebot 1,29"), saved in one go, and for a typed line the catalog does not know, its
- * kind of grocery. What was bought is said in the shop. Like every form but a tick, it needs
+ * kind of grocery; a line written by hand can be removed there. What was bought is said in
+ * the shop. Like every form but a tick, it needs
  * a connection.
  */
 function NoteForm({
   line,
   edit,
+  removable,
   onDone,
 }: {
   line: ActionLine;
   edit: LineEdit;
+  removable: boolean;
   onDone: () => void;
 }) {
   const { page } = useHost();
+  const { remove } = useLine(line);
   const online = useOnline();
   // The amount the line shows now, changed or planned.
   const shown = {
@@ -1296,6 +1088,20 @@ function NoteForm({
       <SubmitButton ref={save} className="btn btn-primary w-full">
         Speichern
       </SubmitButton>
+      {/* For a slip of the pen. It was in the menu a held row opened, which is gone since
+          29 November 2026: the three signs beside a row do the rest. */}
+      {removable && (
+        <button
+          type="button"
+          className="btn btn-danger w-full"
+          onClick={() => {
+            remove();
+            onDone();
+          }}
+        >
+          Entfernen
+        </button>
+      )}
       {/* The bar that says so lies under the sheet. */}
       {!online && (
         <p className="text-sm text-warn">Offline: Das geht erst wieder mit Verbindung.</p>

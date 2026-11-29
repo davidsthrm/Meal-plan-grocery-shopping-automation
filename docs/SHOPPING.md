@@ -9,8 +9,12 @@ specification of the receipt upload (not built yet).
 - Lines are built per canonical ingredient: scale, convert to the ingredient's default unit,
   sum, then round for purchase.
 - Every line shows the amount needed in the ingredient's own unit, whatever its buying mode
-  (`purchaseFor`): "200 g Crème fraîche", "400 g Champignons", "1 Bund Petersilie", pieces as
-  "1x Schalotte", as on the dm note. Every line rounds to the catalog's step where it has
+  (`purchaseFor`): "200 g Crème fraîche", "400 g Champignons", "1x Bund Petersilie", pieces as
+  "1x Schalotte", as on the dm note. What is counted reads as a multiplier, its unit in the
+  plural for more than one: "2x Bund Frühlingszwiebeln", "6x Scheiben Gouda", "2x Dosen
+  gehackte Tomaten"; a weight or a volume keeps its unit (`formatPurchase`). The note read
+  "2 Bund Frühlingszwiebeln", "6 Scheiben Gouda" and "2x Dose gehackte Tomaten" beside "2x
+  Avocados" (29 November 2026). Every line rounds to the catalog's step where it has
   one; without one, `count` rounds to whole pieces and everything else just enough to read
   well (`naturalStep`: 137,5 g is 140 g). The steps of 5, 10 and 50 are for g and ml; kg
   and l are stepped as their g and ml, spoons and every other unit to whole ones. Until
@@ -24,8 +28,8 @@ specification of the receipt upload (not built yet).
   not "0,15 l" (`formatAmount`). Only the text: the line keeps the ingredient's unit, in
   which the shop's stepper and "Menge ändern" work.
 - A tin is "1x Dose Mais": a name that says its unit does not say it again, "Mais (Dose)" is
-  "1x Dose Mais", "Lorbeerblätter" in leaves "1 Lorbeerblatt" or "2 Lorbeerblätter", and
-  "1 Fenchelknolle" was "1 Knolle Fenchelknolle". One of such a unit takes the singular
+  "1x Dose Mais", "Lorbeerblätter" in leaves "1x Lorbeerblatt" or "2x Lorbeerblätter", and
+  "1x Fenchelknolle" was "1 Knolle Fenchelknolle". One of such a unit takes the singular
   where the catalog has one, otherwise the name stays as it is.
 - Nobody buys a part of something. A line kept in spoons (EL, TL, Prise, Msp, Handvoll), and
   one asked for by the spoonful only of what is bought as it is (`none`) or at home anyway,
@@ -41,12 +45,12 @@ specification of the receipt upload (not built yet).
   it, and the line buys the whole, added up with what other meals need of it (David, 22
   November 2026). The catalog says what one whole gives (`Ingredient.whole`, columns
   `whole_unit`, `whole_ingredient_id`, `per_whole`): garlic 10 Zehen a Knolle ("8 Zehen
-  Knoblauch" is "1 Knolle Knoblauch"), fresh herbs 10 Zweige or Stängel a Bund ("12 Zweige
-  Thymian" are "2 Bund Thymian"), Frühlingszwiebeln 7 and Radieschen 12 a Bund. Counted
+  Knoblauch" is "1x Knolle Knoblauch"), fresh herbs 10 Zweige or Stängel a Bund ("12 Zweige
+  Thymian" are "2x Bund Thymian"), Frühlingszwiebeln 7 and Radieschen 12 a Bund. Counted
   pieces add up with the bunches: "1 Bund Frühlingszwiebeln" and "4x Frühlingszwiebeln" were
-  two lines and are "2 Bund". Leaves, pieces or grams a recipe asks of what is kept by the
+  two lines and are "2x Bund". Leaves, pieces or grams a recipe asks of what is kept by the
   bunch, which no bunch can add up, count as "some" where the same note has its bunches:
-  "10 Basilikumblätter" and "1 Bund Basilikum" are "1 Bund Basilikum", 50 g of spring onions
+  "10 Basilikumblätter" and "1 Bund Basilikum" are "1x Bund Basilikum", 50 g of spring onions
   stand on their bunch (David, 24 November 2026; "10x Basilikum" stood beside the bunch).
   This holds for everything the catalog keeps by the bunch, also Schnittlauch, which has no
   count of sprigs (David kept it so, 24 November 2026). Without a bunch to stand on they keep their amount, "200 g Frühlingszwiebeln". A number
@@ -86,7 +90,7 @@ specification of the receipt upload (not built yet).
   their own beside any grams other recipes need, not four packs of 225 g. A prawn's weight
   varies too much to guess one from a count.
 - For an ingredient bought by the bunch, a bare number counts pieces, also where it was typed
-  onto a note or given to a food of a meal: "2 Radieschen" are "1 Bund Radieschen", and the
+  onto a note or given to a food of a meal: "2 Radieschen" are "1x Bund Radieschen", and the
   line says "Genau: 2 Stück". A bunch holds 12 radishes (the catalog's count, which David
   kept on 24 November 2026), so two of them are not two bunches (David, 23 November 2026). "2 Bund Radieschen" buys two.
 - When the plan changes, lines are recomputed and matched by a stable line key
@@ -544,28 +548,25 @@ The service worker, kept pages and forms without a connection: see [ARCHITECTURE
   whose sections come from what was written), and needs a connection like every form but
   a tick. There it opened the shop's sheet and bought the line: what was bought is said in
   "Jetzt einkaufen" only (David, 21 November 2026). A swipe to the right buys, to the left
-  removes; a finger held still opens the same as a menu, on a note with "Menge oder Notiz
-  ändern …". The menu stands where it fits by its own size, below the row, above it or over
-  it, and never past the screen's edges; a tap beside it only closes it. It ran off the top
-  above a row in the middle of a phone, a long name made it wider than the screen, and the
-  click of the tap that closed it bought the row under it in the shop, unseen (audit, 24
-  November 2026). On a note, planned and looked over before the shop, the shelf
+  removes. A finger held still opens nothing, and lifted it is a tap: a held row opened the
+  same actions as a menu until 29 November 2026, and the three signs beside the row do that
+  job. On a note, planned and looked over before the shop, the shelf
   takes the bin's place ("Haben wir schon", `ShelfIcon`, a shelf with a box on each board,
   lighter since the audit of 24 November 2026; the `markAtHome` form, so it works
-  before any script): a swipe to the left and the menu say the same, on a calm grey instead
-  of the warning red. Only a line written by hand can still be removed there, from the
-  menu, for a slip of the pen; the drugstore's note, which has no "Haben wir schon", keeps
+  before any script): a swipe to the left says the same, on a calm grey instead
+  of the warning red. Only a line written by hand can still be removed there, from its pen's
+  sheet ("Entfernen" under "Speichern"), for a slip of the pen; the drugstore's note, which has no "Haben wir schon", keeps
   the bin. The household found the bin there meant "not bought", which is decided in the
   shop (October 2026). Each decision can be taken back for five seconds from the bar
   at the foot ("Widerrufen"): also "Haben wir schon" ("Salz: haben wir schon", put back on
-  the note), a swipe to the right and the menu's "Gekauft" ("Kartoffeln gekauft"), and
+  the note), a swipe to the right ("Kartoffeln gekauft"), and
   "Einkauf erledigt", which opens exactly the lines it ticked ("7 Einträge als gekauft");
   only the box is a quiet tick. A line put on the shelf was gone from the note, and "Einkauf
   erledigt" ticked a whole note for good (audit, 24 November 2026). On the note "Einkauf
   erledigt" is a plain button: "Jetzt einkaufen" is the one green one there. The bar rises when it first appears and then stays, the next
   decision only changing its words (a transition, not keyframes): shown afresh for each, it
   jumped under quick swipes. A line removed folds away (`data-gone`: its height closes and
-  it fades in 160ms) instead of making the lines below it jump. The view for the shop has its own menu, sheets and bar
+  it fades in 160ms) instead of making the lines below it jump. The view for the shop has its own sheets and bar
   (`LineActionsHere`): a modal dialog makes everything outside it inert. On a note the
   actions stand at the end of the line's first row, and an opened line runs the width of
   the note under them; beside them it was a narrow column on a phone. The line's text stops
