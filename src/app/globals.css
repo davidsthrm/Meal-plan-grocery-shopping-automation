@@ -976,10 +976,16 @@ summary,
       transform: translateY(100%);
     }
   }
+  /*
+   * Going, it takes no tap: drawn by the server before the page knows that nothing is
+   * ticked, it slid away over the sections' strip on a phone, unseen, and a tap on a section
+   * right after the page opened landed on it (29 November 2026).
+   */
   .selection-bar[data-empty="true"] {
     opacity: 0;
     transform: translateY(100%);
     display: none;
+    pointer-events: none;
   }
   @media (width >= 40rem) {
     .selection-bar {
