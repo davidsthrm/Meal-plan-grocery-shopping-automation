@@ -434,7 +434,7 @@ week on a phone" below).
   (today's column says it), the week's count under it and "Heute" beside both, without the
   weekend; then one row of the views, the week's capsule with "Alle Wochen" and "Statistik"
   as signs, and the plan's actions in their short words ("Vervollständigen", "Speichern",
-  the printer as its sign beside "Vervollständigen"). A narrow column for "Heute" beside
+  the printer as its sign beside "Vervollständigen", and below 80rem "Woche leeren" as its eraser too: at 1024 px "Speichern" broke onto a row of its own, 29 November 2026). A narrow column for "Heute" beside
   the board from 80rem was weighed and left: inside the page's 64rem it left seven columns
   of about 110 px, and the board needs the width more.
 - The board is where the week is planned: on the iPad held across, or a laptop. A phone

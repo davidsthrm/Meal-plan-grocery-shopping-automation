@@ -94,14 +94,15 @@ export function ResetWeek({
       ) : (
         <button
           type="button"
-          className="btn btn-small max-sm:w-[2.6rem] max-sm:px-0"
+          className="btn btn-small max-sm:w-[2.6rem] max-sm:px-0 lg:max-xl:w-[2.6rem] lg:max-xl:px-0"
           aria-label="Ganze Woche leeren"
           title="Woche leeren"
           onClick={() => setAsking(true)}
         >
           <EraserIcon />
-          {/* On a phone the sign alone: the plan's actions stay in one row. */}
-          <span className="max-sm:hidden">Woche leeren</span>
+          {/* On a phone the sign alone: the plan's actions stay in one row. On the board below
+              80rem too: at 1024px "Speichern" broke onto a row of its own (29 November 2026). */}
+          <span className="max-sm:hidden lg:max-xl:hidden">Woche leeren</span>
         </button>
       )}
     </form>
