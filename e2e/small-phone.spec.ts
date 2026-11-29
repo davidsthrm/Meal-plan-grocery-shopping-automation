@@ -85,7 +85,9 @@ test("the Rezept-Stapel's three buttons stand clear of the sections as the page 
   await page.goto("/rezepte/stapel");
   const buttons = page.getByRole("group", { name: "Entscheiden" }).getByRole("button");
   await expect(buttons).toHaveCount(3);
-  const strip = (await page.getByRole("navigation", { name: "Hauptbereiche" }).boundingBox())!;
+  // Above where the words of the sections begin, at the foot.
+  const word = page.getByRole("navigation", { name: "Hauptbereiche" }).getByRole("link").first();
+  const strip = (await word.boundingBox())!;
   for (const button of await buttons.all()) {
     const box = await button.boundingBox();
     expect(box!.y + box!.height).toBeLessThanOrEqual(strip.y);
