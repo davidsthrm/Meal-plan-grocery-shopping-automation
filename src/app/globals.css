@@ -3505,6 +3505,35 @@ summary,
   .week-board .suggestion {
     padding-bottom: 0.5rem;
   }
+  /*
+   * Quiet cells (29 November 2026): the week on the board read as too full. Lunch and dinner
+   * are named once, in Monday's column at the board's left edge; elsewhere the line keeps its
+   * place, so that the dishes of a row stand level. A suggestion is its name in lighter ink,
+   * its pen holds "Gute Idee!" and "Was anderes"; an open place is a quiet "+"; the persons
+   * are said only where they are not the household's.
+   */
+  .week-board > .week-day:not([data-weekday="1"]) .meal-label {
+    visibility: hidden;
+  }
+  .week-board .suggestion .dish-name {
+    color: var(--color-muted);
+  }
+  .week-board .usual-servings {
+    display: none;
+  }
+  .week-board .board-plan {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+  }
+  .week-board .board-plan:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
   /* The pen in the corner of its meal, taking nothing of the dish's width. */
   .week-board .meal-cell .pen-button {
     position: absolute;

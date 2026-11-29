@@ -352,7 +352,8 @@ export function WeekBoard({
       if (!wide.matches) return;
       const target = event.target as Element;
       if (target.closest("a, button, input, label, select, textarea, form, dialog")) return;
-      target.closest("[data-slot]")?.querySelector<HTMLButtonElement>(".pen-button")?.click();
+      // A planned meal's pen, or a suggestion's.
+      target.closest(".meal-cell")?.querySelector<HTMLButtonElement>(".pen-button")?.click();
     };
     // A right-click on a meal opens its pen; a finger held on it shows no menu.
     const menu = (event: MouseEvent) => {
@@ -360,7 +361,7 @@ export function WeekBoard({
       if (!wide.matches) return;
       const target = event.target as Element;
       if (target.closest("dialog")) return;
-      const pen = target.closest("[data-slot]")?.querySelector<HTMLButtonElement>(".pen-button");
+      const pen = target.closest(".meal-cell")?.querySelector<HTMLButtonElement>(".pen-button");
       if (!pen) return;
       event.preventDefault();
       pen.click();

@@ -437,13 +437,21 @@ week on a phone" below).
   the printer as its sign beside "Vervollständigen"). A narrow column for "Heute" beside
   the board from 80rem was weighed and left: inside the page's 64rem it left seven columns
   of about 110 px, and the board needs the width more.
-- A meal's place shows its dish in three lines at most (`.dish-name`), its kind's dot and
-  edge, the persons as a quiet word ("4 Pers.") and what goes with it ("Dazu: …"), the pen
-  in its corner. A free place offers "Planen" and "Was könnten wir kochen?"; a suggestion
-  keeps its dashed rule, "Gute Idee!" and "Was anderes" are signs (a tick, the dice) with
-  their words as label and title, "Selbst wählen" a book in the corner, and its reasons are
-  said to a screen reader and in its title only: in a column a seventh of the width, with
-  its reasons and its two buttons in words, a suggestion took a third of the screen's height.
+- The board is where the week is planned: on the iPad held across, or a laptop. A phone
+  plans only when nothing else is at hand, and an iPad upright keeps the list (29 November
+  2026).
+- A meal's place is quiet (29 November 2026: the cells were too tight, with too much text).
+  Lunch and dinner are named once, in Monday's column at the board's left edge; elsewhere
+  the line keeps its place, so that a row's dishes stand level. A planned meal shows its
+  dish in three lines at most (`.dish-name`), its kind's dot and edge, what goes with it
+  ("Dazu: …") and the pen in its corner; the persons only where they are not the
+  household's ("5 Pers."; `.usual-servings`). A free place is a quiet "+" that plans it;
+  "Was könnten wir kochen?" is not on the board, where "Vervollständigen" asks for the week.
+  A suggestion is its name in lighter ink above its dashed rule, with a pen in its corner;
+  a click on it opens a panel with "Gute Idee!", "Was anderes" and "Selbst wählen". Its
+  reasons are said to a screen reader and in its title. Before, a free place said "Planen"
+  and "Was könnten wir kochen?", and a suggestion carried a tick and the dice under it and
+  a book in its corner.
 - While planning, a click or a tap anywhere on a planned meal opens its pen's panel at the
   meal, and so does a right-click; its dish's name still leads to the recipe. The persons
   are stepped in the panel there, as on a phone. A saved plan is the same board to read,

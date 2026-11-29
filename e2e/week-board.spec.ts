@@ -187,3 +187,31 @@ test("at an iPad's 810px the week is the list it was", async ({ page }) => {
   expect(monday.y + monday.height).toBeLessThanOrEqual(tuesday.y + 1);
   expect(Math.abs(monday.x - tuesday.x)).toBeLessThan(2);
 });
+
+test("the board's cells are quiet: an open place is a +, a suggestion's pen plans it", async ({
+  page,
+}) => {
+  // Asked about Monday's lunch: its suggestion is a name, nothing more.
+  await page.goto(`/woche?w=${WEEK}&frage=${WEEK}.lunch&v=0`);
+  const lunch = meal(page, "Montag Mittag");
+  await expect(lunch.getByRole("group", { name: "Vorschlag" })).toBeVisible();
+  await expect(lunch).not.toContainText("Gute Idee!", { useInnerText: true });
+  // An open place says nothing but its "+", and the meal's name stands once, on Monday.
+  const open = meal(page, "Mittwoch Mittag");
+  await expect(open.getByRole("link", { name: "Mittwoch Mittag planen" })).toBeVisible();
+  await expect(open).not.toContainText("Planen", { useInnerText: true });
+  await expect(open).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
+  await expect(open).not.toContainText("Mittag", { useInnerText: true });
+
+  // A click beside its name opens its panel, which plans it.
+  const cell = (await lunch.boundingBox())!;
+  await lunch.click({ position: { x: cell.width - 12, y: cell.height - 10 } });
+  const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
+  await expect(panel.getByRole("link", { name: "Was anderes" })).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Selbst wählen" })).toBeVisible();
+  await panel.getByRole("button", { name: /einplanen$/ }).click();
+  await expect(lunch.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
+  // Planned for as many as the household is, the board does not say how many.
+  await expect(lunch.getByRole("button", { name: "Montag Mittag bearbeiten" })).toBeVisible();
+  await expect(lunch).not.toContainText("Pers.", { useInnerText: true });
+});
