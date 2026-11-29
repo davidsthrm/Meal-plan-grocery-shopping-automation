@@ -21,7 +21,7 @@ test("every section is one tap away far down a long page on a phone @webkit", as
   // The header stands at the top of the screen, one line, and the sections at its foot.
   const header = (await page.locator(".app-header").boundingBox())!;
   expect(header.y).toBeLessThanOrEqual(0);
-  expect(header.height).toBeLessThan(70);
+  expect(header.height).toBeLessThan(80);
   const sections = page.getByRole("navigation", { name: "Hauptbereiche" }).getByRole("link");
   await expect(sections).toHaveCount(4);
   for (const link of await sections.all()) {

@@ -166,7 +166,9 @@ test("a title in Alle Rezepte is as tall as a finger @webkit", async ({ page }) 
   expect((await title.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
-test("the recipe form's Speichern is a bar at the foot of the screen @webkit", async ({ page }) => {
+test("the recipe form's Speichern is a bar on the strip of the sections @webkit", async ({
+  page,
+}) => {
   await page.goto("/rezepte?q=kartoffelsuppe");
   await page.getByRole("link", { name: /Kartoffelsuppe/ }).click();
   await page.getByRole("link", { name: "Rezept ändern" }).click();
@@ -174,11 +176,13 @@ test("the recipe form's Speichern is a bar at the foot of the screen @webkit", a
   // A pill floating over the fields: a tap meant for a field saved and left the form.
   const bar = page.locator(".save-bar");
   await expect(bar.getByRole("button", { name: "Speichern" })).toBeVisible();
+  // It stands on the strip at the foot, where the words of the sections begin.
+  const word = page.getByRole("navigation", { name: "Hauptbereiche" }).getByRole("link").first();
   for (const y of [0, 600]) {
     await page.evaluate((to) => window.scrollTo(0, to), y);
     const box = await bar.boundingBox();
     expect(box!.width).toBeGreaterThanOrEqual(374);
-    expect(Math.abs(box!.y + box!.height - 667)).toBeLessThan(1.5);
+    expect(Math.abs(box!.y + box!.height - (await word.boundingBox())!.y)).toBeLessThan(1.5);
   }
   // At the end nothing lies under it.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
