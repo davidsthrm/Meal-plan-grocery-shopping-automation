@@ -780,6 +780,56 @@ export async function planAsExtra(title: string, week: string): Promise<void> {
   if (planned.error) throw new Error(`plan extra: ${planned.error.message}`);
 }
 
+/**
+ * Plans a recipe of the test library for a meal, as "Einplanen" does: for the household's
+ * four persons. The browser tests that run on a phone plan this way, as a phone does not
+ * plan (`e2e/phone-week.spec.ts`).
+ */
+export async function planMeal(
+  title: string,
+  date: string,
+  meal: "lunch" | "dinner" | "coffee",
+): Promise<void> {
+  const household = await testHousehold();
+  const recipe = check(
+    await db.from("recipe").select("id").eq("household_id", household).eq("title", title).single(),
+    "find recipe",
+  );
+  const day = new Date(`${date}T00:00:00Z`);
+  const monday = new Date(day.getTime() - ((day.getUTCDay() || 7) - 1) * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const plan = check(
+    await db
+      .from("week_plan")
+      .upsert(
+        { household_id: household, week_start: monday },
+        { onConflict: "household_id,week_start" },
+      )
+      .select("id")
+      .single(),
+    "create week",
+  );
+  const slot = check(
+    await db
+      .from("plan_slot")
+      .insert({ household_id: household, week_plan_id: plan.id, date, meal, kind: "recipes" })
+      .select("id")
+      .single(),
+    "create meal",
+  );
+  const item = await db.from("plan_slot_item").insert({
+    household_id: household,
+    plan_slot_id: slot.id,
+    recipe_id: recipe.id,
+    servings: 4,
+    position: 0,
+    // The day it was planned, as the app writes it; the moment is the database's own.
+    planned_on: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date()),
+  });
+  if (item.error) throw new Error(`plan recipe: ${item.error.message}`);
+}
+
 /** The recipes on the test household's meals as stored: each row's id and its servings. */
 export async function plannedItems(): Promise<{ id: string; servings: number }[]> {
   return check(

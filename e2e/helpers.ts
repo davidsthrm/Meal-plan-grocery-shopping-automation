@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { onPhone } from "./fixtures";
 
 // Helpers on the page that several spec files share. What puts the database into a known
 // state is in fixtures.ts.
@@ -52,6 +53,18 @@ export async function persons(page: Page, name: string): Promise<Locator> {
     () => matchMedia("(width >= 46rem) and (height >= 30rem)").matches,
   );
   return wide ? meal(page, name) : openPen(page, name);
+}
+
+/**
+ * Where the week's count and "Drucken" are: on the week from the tablet width on, in the
+ * sheet "Mehr zur Woche" on a phone's week, which this opens.
+ */
+export async function weekMore(page: Page): Promise<Locator | Page> {
+  if (!onPhone(page)) return page;
+  await page.getByRole("button", { name: "Mehr", exact: true }).click();
+  const more = page.getByRole("dialog", { name: "Mehr zur Woche" });
+  await expect(more).toBeVisible();
+  return more;
 }
 
 /** A shopping note among the others: the notes still to do, or those done at the foot. */
