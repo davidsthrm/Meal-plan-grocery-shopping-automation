@@ -15,6 +15,7 @@ import { CheckTiles, CheckTilesWithLibrary } from "./library-checks";
 import { NewBatchForm } from "./new-batch-form";
 import { AddRecipe } from "@/components/add-recipe";
 import { BackLink } from "@/components/back-link";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Import" };
 
@@ -37,6 +38,33 @@ export default async function ImportPage(props: PageProps<"/import">) {
       : undefined;
   const forMeal =
     planned?.kind === "free_text" && meal ? { date, meal, label: planned.label } : null;
+  // A phone adds one recipe and reads nothing else: the batches, what waits to be checked
+  // and the library belong to the iPad and the laptop (25 November 2026).
+  if (!forMeal && !(await onTablet())) {
+    const [sources, waitingRows] = await Promise.all([
+      loadSources(db),
+      db.from("recipe").select("id", { count: "exact", head: true }).eq("status", "needs_review"),
+    ]);
+    const waiting = waitingRows.count ?? 0;
+    return (
+      <div className="mx-auto max-w-3xl">
+        <BackLink href="/rezepte">Rezepte</BackLink>
+        <h1 className="title mt-2">Rezept hinzufügen</h1>
+        <p className="mt-1 text-muted">Was sicher gelesen wurde, landet direkt bei den Rezepten.</p>
+        <AddRecipe
+          sources={sources}
+          forMeal={null}
+          textHref="/rezepte/neu?art=text"
+          typeHref="/rezepte/neu"
+        />
+        <p className="mt-6 text-sm text-muted">
+          {waiting > 0 &&
+            `${waiting === 1 ? "1 Rezept wartet" : `${waiting} Rezepte warten`} auf die Prüfung. `}
+          Prüfen, viele Seiten einlesen und Rezepte verwalten: am iPad oder Laptop.
+        </p>
+      </div>
+    );
+  }
   const [batches, jobs, proposals] = await Promise.all([
     db
       .from("import_batch")

@@ -37,8 +37,9 @@ measurements. Checking the whole library is in
 
 - Recipes are added on `/rezepte/hinzufuegen` (`AddRecipe`), from the top of the import's
   page (`/import`, opened by "+ Rezept" on Rezepte and part of that section since 25
-  November 2026, [DESIGN.md](DESIGN.md#sections-and-header)) or from "Rezept hinzufügen"
-  on a meal planned as text: "Foto aufnehmen" is the camera itself
+  November 2026, [DESIGN.md](DESIGN.md#sections-and-header); on a phone that page holds
+  nothing else, see [ARCHITECTURE.md](ARCHITECTURE.md#phone-ipad-and-laptop)) or from
+  "Rezept hinzufügen" on a meal planned as text: "Foto aufnehmen" is the camera itself
   (`capture="environment"`), "Fotos wählen" the gallery, many at once, "Text einfügen" and
   "Eintippen" open `/rezepte/neu`. The photos, more taken or picked, and the
   cookbook or magazine with its edition (one field, required), then "Fertig": the photos go
@@ -115,6 +116,8 @@ measurements. Checking the whole library is in
 - An ingredient the catalog does not know is not a reason for review, and neither is doubt
   about the category. The recipe was read correctly; only the catalog is behind. Measured on
   the first real cookbook: 100 of 118 recipes waited for nothing but unknown ingredients.
+- Review is the iPad's and the laptop's; a phone photographs and is told that a recipe waits
+  ([ARCHITECTURE.md](ARCHITECTURE.md#phone-ipad-and-laptop)).
 - Review (`/import/pruefen`) shows photo and fields side by side. Everything typed is checked
   again on the server by `readReview`. Approving replaces the recipe's lines.
 - Checking the whole library ("Prüfen" on the import page) and duplicates: see

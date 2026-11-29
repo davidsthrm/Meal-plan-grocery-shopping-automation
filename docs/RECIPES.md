@@ -403,6 +403,8 @@ after.
 
 ## Alle Rezepte
 
+- "Alle Rezepte" and the Stichworte are the iPad's and the laptop's; a phone's page says so
+  ([ARCHITECTURE.md](ARCHITECTURE.md#phone-ipad-and-laptop)).
 - "Alle Rezepte" (`/import/rezepte`) is the library as a table, the place to look after
   recipes: title, cookbook, page, category, kind, effort and time, servings, tags, heart,
   wish and when it was last cooked (`loadLastCookedAll`, the whole plan history). Its filter

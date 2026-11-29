@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openFilters, resetLibrary, signIn } from "./fixtures";
+import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await resetLibrary();
@@ -313,6 +313,7 @@ test("the Arbeitsschritte are folded away, and a recipe without any says so", as
 });
 
 test("steps read with a doubt are checked against the photo and taken over", async ({ page }) => {
+  test.skip(onPhone(page), "checking is the iPad's and the laptop's");
   await page.goto("/import");
   await page.getByRole("link", { name: /1 Rezept mit unsicheren Arbeitsschritten/ }).click();
   await expect(page.getByRole("heading", { name: "Arbeitsschritte prüfen" })).toBeVisible();
@@ -360,6 +361,7 @@ test("the Arbeitsschritte are changed on the recipe's page, and emptied mean non
 });
 
 test("steps that are not on the photo are put away with one tap", async ({ page }) => {
+  test.skip(onPhone(page), "checking is the iPad's and the laptop's");
   await page.goto("/import/pruefen/schritte");
   await page.getByRole("button", { name: "Keine Arbeitsschritte" }).click();
   await expect(page.getByText("Alle Arbeitsschritte sind geprüft.")).toBeVisible();

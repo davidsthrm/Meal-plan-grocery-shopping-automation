@@ -10,10 +10,10 @@ test("every section is one tap away far down a long page on a phone @webkit", as
   isMobile,
 }) => {
   test.skip(!isMobile || page.viewportSize()!.width >= 640, "a phone's screen");
-  // A long page: every recipe of the test cookbooks in "Alle Rezepte".
+  // A long page: Entdecken with the test cookbooks' recipes.
   await resetLibrary();
   await signIn(page);
-  await page.goto("/import/rezepte");
+  await page.goto("/rezepte");
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const { y, height } = await page.evaluate(() => ({ y: scrollY, height: innerHeight }));
   expect(y).toBeGreaterThan(height * 2);

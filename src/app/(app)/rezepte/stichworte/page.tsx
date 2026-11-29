@@ -19,6 +19,8 @@ import { loadLibrary } from "@/server/library";
 import { createSessionClient } from "@/server/supabase/server";
 import { loadStoredTags, loadTagLinks } from "@/server/tags";
 import { deleteTagAction, mergeTagAction, moveTagAction, renameTagAction } from "./actions";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Stichworte" };
 
@@ -30,6 +32,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
  * stand last; they are renamed only. One tag at a time is open to be changed.
  */
 export default async function TagsPage(props: PageProps<"/rezepte/stichworte">) {
+  if (!(await onTablet())) return <TabletOnly title="Stichworte" />;
   const params = await props.searchParams;
   const household = await requireHousehold();
   const db = await createSessionClient();

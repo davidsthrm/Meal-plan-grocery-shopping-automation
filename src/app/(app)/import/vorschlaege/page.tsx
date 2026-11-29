@@ -5,10 +5,13 @@ import { loadCatalogIndex, loadIngredientNames, must } from "@/server/catalog";
 import { loadOpenProposals, settleKnownProposals } from "@/server/import/proposals";
 import { createSessionClient } from "@/server/supabase/server";
 import { ProposalList } from "./proposal-list";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Neue Zutaten" };
 
 export default async function ProposalsPage() {
+  if (!(await onTablet())) return <TabletOnly title="Neue Zutaten" />;
   const household = await requireHousehold();
   const db = await createSessionClient();
   // What the catalog can answer by itself by now is closed before anything is shown.

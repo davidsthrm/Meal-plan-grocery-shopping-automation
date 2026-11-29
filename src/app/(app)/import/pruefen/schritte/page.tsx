@@ -9,6 +9,8 @@ import { requireHousehold } from "@/server/auth";
 import { countStepChecks, loadStepChecks, type StepCheck } from "@/server/step-checks";
 import { createSessionClient } from "@/server/supabase/server";
 import { confirmSteps } from "../actions";
+import { TabletOnly } from "@/components/tablet-only";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Arbeitsschritte prüfen" };
 
@@ -23,6 +25,7 @@ const one = (value: string | string[] | undefined) =>
  * steps side by side. The steps are corrected in place, or taken as they are.
  */
 export default async function StepChecksPage(props: PageProps<"/import/pruefen/schritte">) {
+  if (!(await onTablet())) return <TabletOnly title="Arbeitsschritte prüfen" />;
   const params = await props.searchParams;
   await requireHousehold();
   const db = await createSessionClient();

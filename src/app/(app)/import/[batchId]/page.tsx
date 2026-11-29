@@ -17,6 +17,7 @@ import { createSessionClient } from "@/server/supabase/server";
 import { readIgnoredPage } from "../actions";
 import { BatchRunner } from "./batch-runner";
 import { DeleteBatchButton } from "./delete-batch-button";
+import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Stapel" };
 
@@ -83,9 +84,11 @@ export default async function BatchPage(props: PageProps<"/import/[batchId]">) {
     })),
   });
 
+  const tablet = await onTablet();
+
   return (
     <div className="mx-auto max-w-3xl">
-      <BackLink href="/import">Alle Stapel</BackLink>
+      <BackLink href="/import">{tablet ? "Alle Stapel" : "Rezept hinzufügen"}</BackLink>
       <h1 className="mt-2 text-2xl font-semibold">
         {source ? sourceLabel(source.book, source.edition) : "Stapel ohne Kochbuch"}
       </h1>
@@ -110,12 +113,19 @@ export default async function BatchPage(props: PageProps<"/import/[batchId]">) {
 
       <BatchRunner batchId={batchId} initial={progress} />
 
-      {progress.done && count.needsReview > 0 && (
+      {progress.done && count.needsReview > 0 && tablet && (
         <Link href="/import/pruefen" className="btn btn-primary mt-4 w-full">
           {count.needsReview === 1 ? "1 Rezept prüfen" : `${count.needsReview} Rezepte prüfen`}
         </Link>
       )}
-      {progress.done && openProposals > 0 && (
+      {/* Checking is the iPad's and the laptop's: a phone learns that something waits there. */}
+      {progress.done && count.needsReview > 0 && !tablet && (
+        <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 font-semibold text-warn">
+          {count.needsReview === 1 ? "1 Rezept wartet" : `${count.needsReview} Rezepte warten`} auf
+          die Prüfung am iPad oder Laptop.
+        </p>
+      )}
+      {progress.done && openProposals > 0 && tablet && (
         <div className="card mt-4 p-4">
           <Link
             href="/import/vorschlaege"
@@ -142,7 +152,9 @@ export default async function BatchPage(props: PageProps<"/import/[batchId]">) {
               const issues = job.issues as unknown as ImportIssue[];
               const href =
                 job.status === "needs_review" && recipe
-                  ? `/import/pruefen/${job.id}`
+                  ? tablet
+                    ? `/import/pruefen/${job.id}`
+                    : null
                   : job.status === "approved" && recipe
                     ? `/rezepte/${recipe.id}`
                     : null;
