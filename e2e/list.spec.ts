@@ -40,7 +40,8 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
   await page.getByRole("button", { name: "Brot hinzufügen" }).click();
   await page.getByRole("button", { name: "Gurke hinzufügen" }).click();
-  await expect(page.getByRole("region", { name: "Ausgewählt" })).toContainText("Gurke");
+  // A chosen food stays in its place, ready to be taken off again.
+  await expect(page.getByRole("button", { name: "Gurke entfernen" })).toBeVisible();
   // Two cakes for an invitation, outside the meals.
   await page.goto(`/woche/auswahl?w=${WEEK}&ziel=extra&q=mohn`);
   await page.getByRole("button", { name: "Zitronen-Mohn-Kuchen einplanen" }).click();
