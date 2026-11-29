@@ -421,6 +421,8 @@ test("what one device changes shows on another without reloading @webkit", async
   // A second device of the same household, signed in by itself.
   const context = await browser.newContext({ baseURL });
   const other = await context.newPage();
+  // One pane, as on this page: beside a note the Merkzettel's row says "1 Eintrag" only.
+  await onePane(other);
   await signIn(other);
   await other.goto("/einkauf");
   await expect(other.getByRole("link", { name: "Merkzettel, 0 Einträge" })).toBeVisible();
