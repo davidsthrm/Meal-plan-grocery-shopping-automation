@@ -123,7 +123,7 @@ test("the rest of a typed line moved to Tuesday keeps its unit", async ({ page }
   }).toPass();
 });
 
-test("a swipe buys a line or removes it, and holding it opens its menu", async ({ page }) => {
+test("a swipe buys a line or removes it, and holding it is a slow tap", async ({ page }) => {
   await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
   await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
   await write(page, "Geschenkpapier", "Kerzen");
@@ -160,17 +160,18 @@ test("a swipe buys a line or removes it, and holding it opens its menu", async (
     "Kerzen",
   );
 
-  // A finger held still on a row: its actions, named.
+  // A finger held still opens no menu: the three signs beside the row do what it did
+  // (29 November 2026). Lifted, it was a tap, and buys the row.
   const eggs = (await row("Eier").boundingBox())!;
   await page.mouse.move(eggs.x + 40, eggs.y + eggs.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(600);
+  await expect(page.getByRole("menu")).toHaveCount(0);
   await page.mouse.up();
-  const menu = page.getByRole("menu", { name: "Eier" });
-  await expect(menu).toBeVisible();
-  await expect(menu.getByRole("menuitem", { name: "Nicht alles bekommen …" })).toBeVisible();
-  await menu.getByRole("menuitem", { name: "Am Di 2. kaufen" }).click();
-  await expect(row("Eier")).toContainText("→ Di 2.");
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(shop.getByRole("button", { name: "Eier", exact: true, pressed: true })).toHaveCount(
+    1,
+  );
 });
 
 test("the shop's pen takes a part of a kilo as it is typed", async ({ page }) => {
@@ -241,11 +242,6 @@ test("a swipe or the menu that buys a line says so, to take it back", async ({ p
   await expect(
     shop.getByRole("button", { name: "Geschenkpapier", exact: true, pressed: false }),
   ).toBeVisible();
-
-  // Held, the menu's "Gekauft" says it too.
-  await row("Eier").click({ button: "right" });
-  await page.getByRole("menu", { name: "Eier" }).getByRole("menuitem", { name: "Gekauft" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Eier gekauft" })).toBeVisible();
 });
 
 test("Widerrufen stands clear of the shop view's button at its foot @webkit", async ({ page }) => {

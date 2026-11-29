@@ -472,21 +472,24 @@ test("on a note the shelf says what is at home; only a typed line can be removed
   await page.getByLabel("Auf den Zettel schreiben").press("Enter");
   await expect(row("Lakritzschnecken")).toHaveCount(1);
 
-  // No bin on the note: what is not bought there is at home. Held, the row says the same.
+  // No bin on the note: what is not bought there is at home. Its pen removes nothing.
   await expect(row("200 ml Sahne").getByRole("button", { name: "Sahne entfernen" })).toHaveCount(0);
-  await row("200 ml Sahne").click({ button: "right" });
-  const menu = page.getByRole("menu", { name: "Sahne" });
-  await expect(menu.getByRole("menuitem", { name: "Haben wir schon" })).toBeVisible();
-  await expect(menu.getByRole("menuitem", { name: "Entfernen" })).toHaveCount(0);
+  await row("200 ml Sahne").getByRole("button", { name: "Sahne: Menge oder Notiz ändern" }).click();
+  const cream = page.getByRole("dialog", { name: "Sahne" });
+  await expect(cream.getByRole("button", { name: "Speichern" })).toBeVisible();
+  await expect(cream.getByRole("button", { name: "Entfernen" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  // A line written by hand can still go, for a slip of the pen.
-  await row("Lakritzschnecken").click({ button: "right" });
-  await expect(
-    page
-      .getByRole("menu", { name: "Lakritzschnecken" })
-      .getByRole("menuitem", { name: "Entfernen" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(cream).toHaveCount(0);
+  // A line written by hand can still go, from its pen, for a slip of the pen. It was in the
+  // menu of a held row until 29 November 2026.
+  await row("Lakritzschnecken")
+    .getByRole("button", { name: "Lakritzschnecken: Menge oder Notiz ändern" })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Lakritzschnecken" })
+    .getByRole("button", { name: "Entfernen" })
+    .click();
+  await expect(page.getByRole("status")).toContainText("Lakritzschnecken entfernt");
 
   await row("200 ml Sahne").getByRole("button", { name: "Sahne: haben wir schon" }).click();
   await expect(row("200 ml Sahne")).toHaveCount(0);

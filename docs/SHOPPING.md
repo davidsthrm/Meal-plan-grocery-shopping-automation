@@ -516,28 +516,25 @@ The service worker, kept pages and forms without a connection: see [ARCHITECTURE
   whose sections come from what was written), and needs a connection like every form but
   a tick. There it opened the shop's sheet and bought the line: what was bought is said in
   "Jetzt einkaufen" only (David, 21 November 2026). A swipe to the right buys, to the left
-  removes; a finger held still opens the same as a menu, on a note with "Menge oder Notiz
-  ändern …". The menu stands where it fits by its own size, below the row, above it or over
-  it, and never past the screen's edges; a tap beside it only closes it. It ran off the top
-  above a row in the middle of a phone, a long name made it wider than the screen, and the
-  click of the tap that closed it bought the row under it in the shop, unseen (audit, 24
-  November 2026). On a note, planned and looked over before the shop, the shelf
+  removes. A finger held still opens nothing, and lifted it is a tap: a held row opened the
+  same actions as a menu until 29 November 2026, and the three signs beside the row do that
+  job. On a note, planned and looked over before the shop, the shelf
   takes the bin's place ("Haben wir schon", `ShelfIcon`, a shelf with a box on each board,
   lighter since the audit of 24 November 2026; the `markAtHome` form, so it works
-  before any script): a swipe to the left and the menu say the same, on a calm grey instead
-  of the warning red. Only a line written by hand can still be removed there, from the
-  menu, for a slip of the pen; the drugstore's note, which has no "Haben wir schon", keeps
+  before any script): a swipe to the left says the same, on a calm grey instead
+  of the warning red. Only a line written by hand can still be removed there, from its pen's
+  sheet ("Entfernen" under "Speichern"), for a slip of the pen; the drugstore's note, which has no "Haben wir schon", keeps
   the bin. The household found the bin there meant "not bought", which is decided in the
   shop (October 2026). Each decision can be taken back for five seconds from the bar
   at the foot ("Widerrufen"): also "Haben wir schon" ("Salz: haben wir schon", put back on
-  the note), a swipe to the right and the menu's "Gekauft" ("Kartoffeln gekauft"), and
+  the note), a swipe to the right ("Kartoffeln gekauft"), and
   "Einkauf erledigt", which opens exactly the lines it ticked ("7 Einträge als gekauft");
   only the box is a quiet tick. A line put on the shelf was gone from the note, and "Einkauf
   erledigt" ticked a whole note for good (audit, 24 November 2026). On the note "Einkauf
   erledigt" is a plain button: "Jetzt einkaufen" is the one green one there. The bar rises when it first appears and then stays, the next
   decision only changing its words (a transition, not keyframes): shown afresh for each, it
   jumped under quick swipes. A line removed folds away (`data-gone`: its height closes and
-  it fades in 160ms) instead of making the lines below it jump. The view for the shop has its own menu, sheets and bar
+  it fades in 160ms) instead of making the lines below it jump. The view for the shop has its own sheets and bar
   (`LineActionsHere`): a modal dialog makes everything outside it inert. On a note the
   actions stand at the end of the line's first row, and an opened line runs the width of
   the note under them; beside them it was a narrow column on a phone. The line's text stops

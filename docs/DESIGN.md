@@ -190,8 +190,8 @@ The paper metaphors in motion:
   `src/components/action-sheet.tsx`, the same as a note's pen): on a phone from the foot of
   the screen, from the `tablet` variant on a panel 21rem wide that hangs at the pen, below
   it where it fits and else above, its right edge at the pen's, never past the screen's
-  edges, placed again when a row unfolds, the page scrolls or the screen turns, as the menu
-  of a row and the Merkzettel place themselves. The panel dims nothing; a tap beside it or
+  edges, placed again when a row unfolds, the page scrolls or the screen turns, as the Merkzettel
+  places itself. The panel dims nothing; a tap beside it or
   Escape closes it, and the tap lands on nothing under it. Tab stays inside it, Enter on the
   pen opens it, and the focus goes back to the pen. Its rows are 44px, a sign in front of
   the words, with a tint for a mouse (`.pen-row`). Decided on 25 November 2026: the household
@@ -541,7 +541,7 @@ Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECT
     `::view-transition-old(*), ::view-transition-new(*) { animation-duration: 3s !important }`,
     screenshot about 700ms after the tap, compare WebKit and Chromium side by side.
   - Headless browsers do not draw `backdrop-filter`: text crisp behind a frosted surface (the
-    cooking view's foot, a row's menu) is not a layering bug. Check whether its icons are on
+    cooking view's foot) is not a layering bug. Check whether its icons are on
     top instead.
   - Check every new layout trick in WebKit too, not only Chromium: on 2026-10-28 the user
     found the Regal's spine names upside down and overlapping on the iPad, while every
