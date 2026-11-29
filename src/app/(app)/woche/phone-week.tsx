@@ -93,7 +93,7 @@ export async function PhoneWeek({
 
   const moves = gridMeals(runningSlots, recipeOf);
   // Today's meal changed in place: what it is instead, another day, or nothing.
-  const change = (meal: Meal, slot: PlanSlot | undefined, shown: ReactNode) => {
+  const change = (meal: Meal, slot: PlanSlot | undefined, name: ReactNode, held: ReactNode) => {
     const what = `${weekdayLong(now)} ${MEAL_NAME[meal]}`;
     const where = (
       <>
@@ -108,7 +108,7 @@ export async function PhoneWeek({
     return (
       <MealSection
         label={what}
-        className="flex items-start justify-between gap-3"
+        className="min-w-0"
         week={running}
         date={now}
         meal={meal}
@@ -116,39 +116,45 @@ export async function PhoneWeek({
         was={slot ? contentOf(slot) : null}
         leftovers={leftovers}
       >
-        <div className="min-w-0">{shown}</div>
-        <SheetButton label="Ändern" title={what} name={`${what} ändern`}>
-          {/* As on the page that plans a meal: coffee has none of these, and does not move. */}
-          {meal !== "coffee" &&
-            MEALS_WITHOUT_RECIPE.map((option) => (
-              <form key={option.label} action={markSlot}>
+        {/* "Ändern" beside the meal's name, not beside its dish: today's dishes need the
+            whole width of a phone at their size. Drawn into the line, so that it does not
+            push the dish down. */}
+        <div className="-my-2 flex items-center justify-between gap-3">
+          {name}
+          <SheetButton label="Ändern" title={what} name={`${what} ändern`}>
+            {/* As on the page that plans a meal: coffee has none of these, and does not move. */}
+            {meal !== "coffee" &&
+              MEALS_WITHOUT_RECIPE.map((option) => (
+                <form key={option.label} action={markSlot}>
+                  {where}
+                  <input type="hidden" name="kind" value={option.kind} />
+                  <input type="hidden" name="label" value={option.label} />
+                  <SubmitButton className="pen-row">{option.label}</SubmitButton>
+                </form>
+              ))}
+            {slot && meal !== "coffee" && (
+              <PenFold icon={<MoveIcon />} label="Auf einen anderen Tag">
+                <MoveMeal
+                  week={running}
+                  date={now}
+                  meal={meal}
+                  days={weekDates(running)}
+                  meals={moves}
+                />
+              </PenFold>
+            )}
+            {slot && (
+              <form action={clearSlot} data-does="clear">
                 {where}
-                <input type="hidden" name="kind" value={option.kind} />
-                <input type="hidden" name="label" value={option.label} />
-                <SubmitButton className="pen-row">{option.label}</SubmitButton>
+                <SubmitButton className="pen-row text-danger">
+                  <TrashIcon />
+                  Entfernen
+                </SubmitButton>
               </form>
-            ))}
-          {slot && meal !== "coffee" && (
-            <PenFold icon={<MoveIcon />} label="Auf einen anderen Tag">
-              <MoveMeal
-                week={running}
-                date={now}
-                meal={meal}
-                days={weekDates(running)}
-                meals={moves}
-              />
-            </PenFold>
-          )}
-          {slot && (
-            <form action={clearSlot} data-does="clear">
-              {where}
-              <SubmitButton className="pen-row text-danger">
-                <TrashIcon />
-                Entfernen
-              </SubmitButton>
-            </form>
-          )}
-        </SheetButton>
+            )}
+          </SheetButton>
+        </div>
+        {held}
       </MealSection>
     );
   };
@@ -224,13 +230,11 @@ export async function PhoneWeek({
       )}
 
       <div className={`flex items-center justify-between gap-3 ${showToday ? "mt-7" : ""}`}>
-        <div className="min-w-0">
-          <p className="eyebrow">Wochenplan</p>
-          {/* Across two months it breaks at the dash, never inside a day. */}
-          <h1 className="text-lg leading-snug font-bold tracking-tight">
-            {weekRange(week).replace(/\. /g, ".\u00a0")}
-          </h1>
-        </div>
+        {/* Across two months the week breaks at the dash, never inside a day. */}
+        <h1 className="min-w-0 text-lg leading-snug font-bold tracking-tight">
+          <span className="eyebrow block">Wochenplan</span>
+          {weekRange(week).replace(/\. /g, ".\u00a0")}
+        </h1>
         <SheetButton label="Mehr" title="Mehr zur Woche">
           <Balance lines={balance} className="mx-3 mb-3" />
           <Link href="/woche/ziele" className="pen-row">
@@ -291,17 +295,25 @@ export async function PhoneWeek({
             prefetch
             transitionTypes={[BACK]}
             className="link inline-flex min-h-11 items-center"
+            aria-label="Vorige Woche"
           >
             ← Vorige Woche
           </Link>
         ) : (
-          <span />
+          <a
+            aria-disabled="true"
+            aria-label="Vorige Woche"
+            className="link inline-flex min-h-11 items-center opacity-30"
+          >
+            ← Vorige Woche
+          </a>
         )}
         <Link
           href={`/woche?w=${addDays(week, 7)}`}
           prefetch
           transitionTypes={[FORWARD]}
           className="link inline-flex min-h-11 items-center"
+          aria-label="Nächste Woche"
         >
           Nächste Woche →
         </Link>

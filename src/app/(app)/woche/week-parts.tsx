@@ -76,8 +76,11 @@ export function Today({
    * November 2026).
    */
   phone?: boolean;
-  /** Wraps each of today's meals, to change it there: "Ändern" on a phone. */
-  change?: (meal: Meal, slot: PlanSlot | undefined, shown: ReactNode) => ReactNode;
+  /**
+   * Draws each of today's meals from its name and what it holds, to change it there:
+   * "Ändern" on a phone.
+   */
+  change?: (meal: Meal, slot: PlanSlot | undefined, name: ReactNode, held: ReactNode) => ReactNode;
 }) {
   const monday = mondayOf(now);
   const weekend = todayAndWeekend(now).slice(1);
@@ -88,42 +91,46 @@ export function Today({
     mealsOf(date).filter((meal) => meal !== "coffee" || at(date, meal));
   const meal = (date: IsoDate, which: Meal, size: string) => {
     const slot = at(date, which);
-    const shown = (
-      <>
-        <p className="eyebrow">{(phone ? MEAL_WORD : MEAL_NAME)[which]}</p>
-        {slot?.kind === "recipes" ? (
-          <ul className="mt-0.5 space-y-1">
-            {slot.items.map((item) => (
-              <li key={item.recipeId}>
-                <KindTitle
-                  recipe={recipeOf.get(item.recipeId)}
-                  id={item.recipeId}
-                  week={week}
-                  day={date}
-                  size={size}
-                  servings={{ planned: item.servings, extra: slot.extra }}
-                />
-              </li>
-            ))}
-            {(slot.foods?.length ?? 0) > 0 && (
-              <li className="text-sm">
-                <span className="text-muted">Dazu: </span>
-                {slot.foods?.map(foodText).join(", ")}
-              </li>
-            )}
-          </ul>
-        ) : slot ? (
-          <SlotName size={size} className="font-semibold">
-            {slotSaid(slot, recipeOf)}
-          </SlotName>
-        ) : (
-          <p className="text-muted">{slotSaid(slot, recipeOf)}</p>
-        )}
-      </>
-    );
+    const name = <p className="eyebrow">{(phone ? MEAL_WORD : MEAL_NAME)[which]}</p>;
+    const held =
+      slot?.kind === "recipes" ? (
+        <ul className="mt-0.5 space-y-1">
+          {slot.items.map((item) => (
+            <li key={item.recipeId}>
+              <KindTitle
+                recipe={recipeOf.get(item.recipeId)}
+                id={item.recipeId}
+                week={week}
+                day={date}
+                size={size}
+                servings={{ planned: item.servings, extra: slot.extra }}
+              />
+            </li>
+          ))}
+          {(slot.foods?.length ?? 0) > 0 && (
+            <li className="text-sm">
+              <span className="text-muted">Dazu: </span>
+              {slot.foods?.map(foodText).join(", ")}
+            </li>
+          )}
+        </ul>
+      ) : slot ? (
+        <SlotName size={size} className="font-semibold">
+          {slotSaid(slot, recipeOf)}
+        </SlotName>
+      ) : (
+        <p className="text-muted">{slotSaid(slot, recipeOf)}</p>
+      );
     return (
       <li key={which} className="min-w-0">
-        {change && date === now ? change(which, slot, shown) : shown}
+        {change && date === now ? (
+          change(which, slot, name, held)
+        ) : (
+          <>
+            {name}
+            {held}
+          </>
+        )}
       </li>
     );
   };
