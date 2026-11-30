@@ -278,6 +278,8 @@ export const ingredients: Ingredient[] = [
   brot("broetchen", "Brötchen", "Stück", "count", { syn: ["Semmeln", "Wecken"], shelf: 1 }),
   brot("baguette", "Baguette", "Stück", "count", { shelf: 1 }),
   brot("brezeln", "Brezeln", "Stück", "count", { syn: ["Laugenbrezeln", "Brezel"], shelf: 1 }),
+  // The Swabian bread: "3x Seele" stood on a note as a name the catalog did not know (30 November 2026).
+  brot("seelen", "Seelen", "Stück", "count", { syn: ["Seele"], shelf: 1 }),
   brot("wraps", "Tortilla-Wraps", "Packung", "none", { syn: ["Wraps", "Tortillas", "Weizentortillas"], shop: "aldi" }),
 
   // Molkerei & Kühlregal

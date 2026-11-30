@@ -150,6 +150,13 @@ The paper metaphors in motion:
   header, its string from the button's middle (`--note-right`, `--string-x`): from the
   middle of an iPad it hung about 265px from the button, its top over "Favoriten" (audit,
   24 November 2026).
+- The Merkzettel comes down with the focus on itself, not on its field (`autofocus` on the
+  dialog, and focused by hand after `showModal`, as Chromium focused nothing): the focused
+  field raised an iPhone's keyboard over the note before anything was to be written; the
+  keyboard comes when the field is tapped. While it is down the page under it does not
+  scroll (`html:has(.note-drawer[open])`, `overflow: hidden`), and it stays where it was: on
+  an iPhone it scrolled behind the dimming (both 30 November 2026). Escape puts it up and
+  gives the focus back to its button.
 - Emptying a week sends a rubber over the sheet first (`ResetWeek`, `.erasing`).
 - Going on to the next meal tears the meal's page off like a sheet of a pad (a React
   `<ViewTransition>` keyed by the meal, `.note-off` and `.note-on`, started only by that

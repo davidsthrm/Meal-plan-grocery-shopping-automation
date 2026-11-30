@@ -462,6 +462,51 @@ test("what ran out at home is noted on a note pulled down over any page @webkit"
   await expect(note).toBeHidden();
 });
 
+test("the Merkzettel comes down without the keyboard, and the page under it stays", async ({
+  page,
+}) => {
+  await page.goto("/rezepte");
+  const scrolled = () => page.evaluate(() => Math.round(window.scrollY));
+  // A page is often scrolled a little when the note is pulled down.
+  await page.getByRole("heading", { name: "Alle Rezepte" }).scrollIntoViewIfNeeded();
+  // Once the page has settled: what streams in above the heading moves it a while.
+  let at = 0;
+  await expect(async () => {
+    const before = await scrolled();
+    await page.waitForTimeout(500);
+    at = await scrolled();
+    expect(at).toBe(before);
+  }).toPass();
+  expect(at).toBeGreaterThan(0);
+
+  const button = page.getByRole("link", { name: /^Merkzettel/ });
+  // Tapped where it is: Playwright's click scrolls the page to the header's button first.
+  const { x, y, width, height } = (await button.boundingBox())!;
+  await page.mouse.click(x + width / 2, y + height / 2);
+  const note = page.getByRole("dialog", { name: "Merkzettel" });
+  await expect(note).toBeVisible();
+  // A focused field raised an iPhone's keyboard over the note: the note has the focus.
+  await expect(note).toBeFocused();
+  await expect(note.getByLabel("Auf den Merkzettel schreiben")).not.toBeFocused();
+
+  // Scrolled beside the note, the page under it does not move, and it did not jump either.
+  await page.mouse.move(5, page.viewportSize()!.height - 10);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(300);
+  expect(await scrolled()).toBe(at);
+
+  // The escape key puts it back up, where the page still is, and the focus on its button.
+  await page.keyboard.press("Escape");
+  await expect(note).toBeHidden();
+  expect(await scrolled()).toBe(at);
+  await expect(button).toBeFocused();
+  // Without the note the same wheel scrolls the page: the test can tell.
+  await expect(async () => {
+    await page.mouse.wheel(0, -400);
+    expect(await scrolled()).toBeLessThan(at);
+  }).toPass({ timeout: 5_000 });
+});
+
 test("what one device changes shows on another without reloading @webkit", async ({
   page,
   browser,
