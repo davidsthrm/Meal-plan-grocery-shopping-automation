@@ -7,7 +7,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowIcon,
-  BookIcon,
   CalendarIcon,
   ChartIcon,
   DiceIcon,
