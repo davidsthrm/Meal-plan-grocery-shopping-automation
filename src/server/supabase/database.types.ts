@@ -1732,6 +1732,7 @@ export type Database = {
           checked_at: string | null
           checked_by: string | null
           checked_changed_at: string | null
+          covers: Json | null
           decided_by: string | null
           household_id: string
           line_key: string
@@ -1761,6 +1762,7 @@ export type Database = {
           checked_at?: string | null
           checked_by?: string | null
           checked_changed_at?: string | null
+          covers?: Json | null
           decided_by?: string | null
           household_id: string
           line_key: string
@@ -1790,6 +1792,7 @@ export type Database = {
           checked_at?: string | null
           checked_by?: string | null
           checked_changed_at?: string | null
+          covers?: Json | null
           decided_by?: string | null
           household_id?: string
           line_key?: string

@@ -77,12 +77,13 @@ interface Row {
   removed_reason: string | null;
   planned: unknown;
   decided_by: string | null;
+  covers: unknown;
 }
 
 async function row(key: string): Promise<Row> {
   const result = await db.query<Row>(
     `select status, checked_at, bought_name, bought_quantity::text, bought_unit, substituted,
-       remainder, removed_reason, planned, decided_by
+       remainder, removed_reason, planned, decided_by, covers
      from public.shopping_line_state where shopping_list_id = $1 and line_key = $2`,
     [list, key],
   );
@@ -175,6 +176,47 @@ describe("decide_shopping_line", () => {
       db.query("select public.tick_shopping_line($1, 'milch@main', true, $2)", [list, at("10:03")]),
     );
     expect(await row("milch@main")).toMatchObject({ status: "bought", removed_reason: null });
+  });
+
+  it("keeps what each purchase covered, and forgets it when the line is open again", async () => {
+    const covers = { quantity: 250, unit: "g" };
+    await decide(LENA, "champignons@main", { kind: "bought", covers }, "10:01");
+    expect((await row("champignons@main")).covers).toEqual(covers);
+    // Bought again after the plan grew: the last purchase says what is covered.
+    await decide(LENA, "champignons@main", { kind: "open" }, "10:02");
+    expect((await row("champignons@main")).covers).toBeNull();
+    await decide(
+      LENA,
+      "champignons@main",
+      { kind: "bought", covers: { quantity: 500, unit: "g" } },
+      "10:03",
+    );
+    expect((await row("champignons@main")).covers).toEqual({ quantity: 500, unit: "g" });
+    // A line without an amount covers none; a decision that is no purchase covers nothing.
+    await decide(
+      LENA,
+      "salz@main",
+      { kind: "bought", covers: { quantity: null, unit: null } },
+      "10:04",
+    );
+    expect((await row("salz@main")).covers).toEqual({ quantity: null, unit: null });
+    await decide(LENA, "eier@main", { kind: "removed", covers }, "10:05");
+    expect((await row("eier@main")).covers).toBeNull();
+  });
+
+  it("covers nothing it was not told: a purchase of the app before, and a plain tick", async () => {
+    await decide(LENA, "milch@main", { kind: "bought" }, "10:01");
+    expect((await row("milch@main")).covers).toBeNull();
+    await decide(
+      LENA,
+      "sahne@main",
+      { kind: "bought", covers: { quantity: 200, unit: "ml" } },
+      "10:01",
+    );
+    await asUser(db, LENA, () =>
+      db.query("select public.tick_shopping_line($1, 'sahne@main', true, $2)", [list, at("10:02")]),
+    );
+    expect((await row("sahne@main")).covers).toBeNull();
   });
 
   it("refuses a part bought without what became of the rest", async () => {
