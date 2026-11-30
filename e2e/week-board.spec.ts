@@ -86,11 +86,14 @@ test("a click anywhere on a meal opens its pane beside the week, and so do a rig
   const pane = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
   await expect(pane).toBeVisible();
   await expect(page).toHaveURL(/\/woche/);
-  // At the right edge, from the week's top; the week ends where it begins.
+  // At the right edge, from the week's top (higher where its rows need it) to the screen's
+  // foot; the week ends where it begins.
   const side = (await pane.boundingBox())!;
-  expect(side.x + side.width).toBeGreaterThan(page.viewportSize()!.width - 2);
+  const screen = page.viewportSize()!;
+  expect(side.x + side.width).toBeGreaterThan(screen.width - 2);
+  expect(Math.abs(side.y + side.height - screen.height)).toBeLessThan(2);
   const sheet = page.locator(".week-sheet");
-  expect(Math.abs(side.y - (await sheet.boundingBox())!.y)).toBeLessThan(2);
+  expect(side.y).toBeLessThanOrEqual((await sheet.boundingBox())!.y + 2);
   await expect
     .poll(async () => {
       const box = (await sheet.boundingBox())!;
