@@ -471,6 +471,18 @@ The paper metaphors in motion:
   of the app also starts a thin green line at the top (`NavigationProgress`,
   `data-navigating` on `html`), from 60ms on until the address is the link's and the page
   shows something other than its loading shape; ten seconds at most.
+- A step back closes what lies over the page, on every device: the view for the shop, the
+  cooking view, the Merkzettel, a sheet or its panel (`useBackCloses` in
+  `src/components/back-closes.ts`, the rule in `src/lib/back-closes.ts`). The browser's button and the swipe from the screen's edge left
+  the page under them instead, in the shop of all places (review of 29 November 2026). The
+  first of them opened on a page adds one entry to the history; closed by its own button
+  it leaves that entry there, the next one uses it again, and a step back that finds
+  nothing to close goes on to the page before by itself. The entry is not taken away by
+  script: the router answers every step back by dropping the change it is still saving,
+  and a meal's sheet closes while its change is on the way. For this the history's
+  `pushState` and `replaceState` are wrapped, as the router wraps them: an entry the router
+  adds is known, and the entry of a view keeps its mark when the router writes it again
+  after a tick. The filter's panel on Rezepte is not among them.
 
 Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECTURE.md#speed).
 
