@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { closePen, meal, open, openPen, persons, plan } from "./helpers";
+import { choose, closePen, meal, open, openPen, persons, plan } from "./helpers";
 
 // While planning, a meal is one line with one pen, and the pen holds what the row of signs
 // held; a meal moves to another place of its week or swaps with the meal there (decided on
@@ -93,7 +93,7 @@ test("a meal moves to a free place of its week with its persons", async ({ page 
 test("two meals swap, each with its persons and its side", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
   // Monday's lunch with a spelt baguette, cooked for five.
-  await page.getByRole("link", { name: "Montag Mittag planen" }).click();
+  await choose(page, "Montag Mittag");
   await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page

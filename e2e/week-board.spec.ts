@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resetLibrary, signIn } from "./fixtures";
-import { closePen, meal, persons, plan } from "./helpers";
+import { closePen, meal, open, persons, plan } from "./helpers";
 
 // From 64rem on the week is a board: seven days side by side, lunch and dinner in rows, the
 // whole week on the screen, and while planning a meal is dragged to another place of its
@@ -121,9 +121,7 @@ test("a meal dragged onto a free place moves there", async ({ page }) => {
   await page.mouse.up();
 
   await expect(meal(page, "Mittwoch Abend")).toContainText("Pilzrisotto");
-  await expect(
-    meal(page, "Montag Mittag").getByRole("link", { name: "Montag Mittag planen" }),
-  ).toBeVisible();
+  await expect(open(page, "Montag Mittag")).toBeVisible();
   // The end of the drag opened nothing.
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
@@ -166,9 +164,7 @@ test("Escape during a drag puts the meal back", async ({ page }) => {
 
   await expect(meal(page, "Montag Mittag")).not.toHaveAttribute("data-lifted");
   await expect(meal(page, "Montag Mittag")).toContainText("Pilzrisotto");
-  await expect(
-    meal(page, "Mittwoch Abend").getByRole("link", { name: "Mittwoch Abend planen" }),
-  ).toBeVisible();
+  await expect(open(page, "Mittwoch Abend")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // Nothing was sent: after a reload it is still there.
   await page.reload();
@@ -197,11 +193,11 @@ test("the board's cells are quiet: an open place is a +, a suggestion's pen plan
   await expect(lunch.getByRole("group", { name: "Vorschlag" })).toBeVisible();
   await expect(lunch).not.toContainText("Gute Idee!", { useInnerText: true });
   // An open place says nothing but its "+", and the meal's name stands once, on Monday.
-  const open = meal(page, "Mittwoch Mittag");
-  await expect(open.getByRole("link", { name: "Mittwoch Mittag planen" })).toBeVisible();
-  await expect(open).not.toContainText("Planen", { useInnerText: true });
-  await expect(open).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
-  await expect(open).not.toContainText("Mittag", { useInnerText: true });
+  const free = meal(page, "Mittwoch Mittag");
+  await expect(free.getByRole("link", { name: "Mittwoch Mittag planen" })).toBeVisible();
+  await expect(free).not.toContainText("Planen", { useInnerText: true });
+  await expect(free).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
+  await expect(free).not.toContainText("Mittag", { useInnerText: true });
 
   // A click beside its name opens its panel, which plans it.
   const cell = (await lunch.boundingBox())!;

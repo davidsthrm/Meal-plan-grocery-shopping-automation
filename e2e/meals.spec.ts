@@ -79,7 +79,7 @@ test("Sunday has a place for coffee and cake", async ({ page }) => {
   ).toHaveCount(0);
   await expect(page.getByText("Zitronen-Mohn-Kuchen")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Sonntag Kaffee & Kuchen planen" }).click();
+  await choose(page, "Sonntag Kaffee & Kuchen");
   await expect(page.getByRole("heading", { name: "Kaffee & Kuchen planen" })).toBeVisible();
   await page
     .getByRole("region", { name: "Vorschläge" })
@@ -130,7 +130,7 @@ test("a cold supper gets the things to buy for it", async ({ page }) => {
   test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Montag Abend planen" }).click();
+  await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
   await expect(page.getByRole("heading", { name: "Lebensmittel für Vesper" })).toBeVisible();
@@ -173,7 +173,7 @@ test("a meal with a recipe takes bread to go with it, which the bakery's note bu
   await onePane(page);
   await page.goto(`/woche?w=${WEEK}`);
   // Sunday's lunch: a recipe from the library, then a spelt baguette with it.
-  await page.getByRole("link", { name: "Sonntag Mittag planen" }).click();
+  await choose(page, "Sonntag Mittag");
   await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
   await page.getByRole("button", { name: "Eintragen" }).click();
   const sides = page.getByRole("region", { name: "Dazu, ohne Rezept" });
@@ -211,7 +211,7 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
   await page.goto(`/woche?w=${WEEK}`);
 
   // The library has this one: typing its name plans the recipe.
-  await page.getByRole("link", { name: "Dienstag Abend planen" }).click();
+  await choose(page, "Dienstag Abend");
   await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
@@ -324,7 +324,7 @@ test("Return adds a food the field offers while typing @webkit", async ({ page }
   test.skip(onPhone(page), "an iPad or a laptop");
   await signIn(page);
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Montag Abend planen" }).click();
+  await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
   // A word the catalog knows, offered while typing: in Safari, Return picked the offer and

@@ -184,7 +184,7 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   await expect(meal(page, "Dienstag Mittag")).toContainText("Oma Heidrun");
   await expect(meal(page, "Dienstag Mittag")).not.toContainText("Noch kein Rezept dazu");
   // Typed in, it is the same meal.
-  await page.getByRole("link", { name: "Mittwoch Mittag planen" }).click();
+  await choose(page, "Mittwoch Mittag");
   await page.getByLabel("Eigener Eintrag").fill("oma heidrun");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByText("Geplant: Oma Heidrun")).toBeVisible();
@@ -193,7 +193,7 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   await expect(meal(page, "Mittwoch Mittag")).not.toContainText("Noch kein Rezept dazu");
 
   // Anything else that needs no recipe says so once.
-  await page.getByRole("link", { name: "Donnerstag Abend planen" }).click();
+  await choose(page, "Donnerstag Abend");
   await page.getByLabel("Eigener Eintrag").fill("Pizza bestellen");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByText("Geplant: Pizza bestellen")).toBeVisible();
