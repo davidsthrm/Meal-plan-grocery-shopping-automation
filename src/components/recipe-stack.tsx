@@ -16,6 +16,7 @@ import { FROM_STACK } from "@/lib/origin";
 import { FORWARD } from "@/lib/transitions";
 import { ArrowIcon, CloseIcon, WishIcon } from "./icons";
 import { PictogramIcon } from "./pictogram";
+import { TagLine } from "./tag-line";
 
 /** A recipe of the stack as its card shows it. */
 export interface StackCard {
@@ -287,13 +288,7 @@ export function RecipeStack({ cards }: { cards: StackCard[] }) {
                 <h2 className="stack-title mt-1">{card.title}</h2>
                 {card.why && <p className="mt-2 font-semibold text-accent">{card.why}</p>}
                 {card.tags.length > 0 && (
-                  <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Stichworte">
-                    {card.tags.map((tag) => (
-                      <li key={tag} className="tag">
-                        {tag}
-                      </li>
-                    ))}
-                  </ul>
+                  <TagLine tags={card.tags.map((name) => ({ name }))} className="mt-2" />
                 )}
                 {card.ingredients.length > 0 && (
                   // What is in it decides it more than anything: the card has room for it.
