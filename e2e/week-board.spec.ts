@@ -192,12 +192,22 @@ test("the board's cells are quiet: an open place is a +, a suggestion's pen plan
   const lunch = meal(page, "Montag Mittag");
   await expect(lunch.getByRole("group", { name: "Vorschlag" })).toBeVisible();
   await expect(lunch).not.toContainText("Gute Idee!", { useInnerText: true });
-  // An open place says nothing but its "+", and the meal's name stands once, on Monday.
-  const free = meal(page, "Mittwoch Mittag");
-  await expect(free.getByRole("link", { name: "Mittwoch Mittag planen" })).toBeVisible();
-  await expect(free).not.toContainText("Planen", { useInnerText: true });
-  await expect(free).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
-  await expect(free).not.toContainText("Mittag", { useInnerText: true });
+  // An open place says nothing but its "+", and the meal's name stands once, on Monday. Which
+  // places of an empty week offer a suggestion unasked depends on the library, so the first
+  // lunch after Monday without one is taken.
+  let free: Locator | undefined;
+  for (const day of DAYS.slice(1)) {
+    const cell = meal(page, `${day} Mittag`);
+    if ((await cell.getByRole("group", { name: "Vorschlag" }).count()) === 0) {
+      free = cell;
+      await expect(cell.getByRole("link", { name: `${day} Mittag planen` })).toBeVisible();
+      break;
+    }
+  }
+  expect(free, "a lunch without a suggestion").toBeDefined();
+  await expect(free!).not.toContainText("Planen", { useInnerText: true });
+  await expect(free!).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
+  await expect(free!).not.toContainText("Mittag", { useInnerText: true });
 
   // A click beside its name opens its panel, which plans it.
   const cell = (await lunch.boundingBox())!;
