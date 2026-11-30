@@ -1,12 +1,18 @@
 import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 import { INSTALL_HINT_KEY } from "../src/lib/install-hint";
+import { loadTestProject } from "./test-project";
 
-// The test login lives in .env.local (created by `npm run e2e:setup`).
-process.loadEnvFile(path.join(__dirname, "..", ".env.local"));
+// A deployment is tested as the test household of its own project, whose login is in
+// .env.local. Everything else runs against the tests' own Supabase project
+// (.env.e2e.local, `npm run e2e:setup`), never against the family's.
+const ROOT = path.join(__dirname, "..");
+if (process.env.E2E_BASE_URL) process.loadEnvFile(path.join(ROOT, ".env.local"));
+else loadTestProject(ROOT);
 
-// Next.js allows only one dev server per project. If `npm run dev` is already running, point
-// the tests at it: `E2E_PORT=3000 npm run e2e`.
+// Next.js allows only one dev server per project. A server that is already running is used
+// only when its port is named, and it must be one of the tests' project: `npm run dev:test`,
+// then `E2E_PORT=3000 npm run e2e`. `npm run dev` shows the family's project.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 // A deployment to test instead of a local server: the smoke test of production
 // (`npm run e2e:production`). It signs in as the test household like every other test.
@@ -75,7 +81,7 @@ export default defineConfig({
         // The app lives one folder up; Playwright starts commands in the config's folder.
         cwd: "..",
         url: `http://localhost:${PORT}/login`,
-        reuseExistingServer: true,
+        reuseExistingServer: Boolean(process.env.E2E_PORT),
         timeout: process.env.E2E_PROD ? 600_000 : 120_000,
       },
 });

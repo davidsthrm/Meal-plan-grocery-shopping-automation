@@ -167,6 +167,25 @@ npx supabase storage cp -r ss:///recipe-photos ./backup/recipe-photos --linked -
 
 and copy it back with source and destination swapped.
 
+## The tests' project
+
+The browser tests have a Supabase project of their own, on the free plan, in an organization
+of its own ("Essensplan Test"): usage is counted per organization, and a day of browser tests
+is a quarter of the free plan's monthly log quota (see
+[DEVELOPMENT.md](DEVELOPMENT.md#testing)). To set it up, or to make it anew:
+
+1. In the Supabase dashboard make an organization on the free plan and in it a project in
+   Frankfurt (`eu-central-1`). Keep the database password.
+2. Write `.env.e2e.local` in the repo's root (git ignores it): `NEXT_PUBLIC_SUPABASE_URL`,
+   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` of that project, and
+   `E2E_DB_URL`, the session pooler's connection string with the password in it.
+3. `npm run db:push:test` applies every migration.
+4. `npm run e2e:setup` makes the photo bucket, the test household with its catalog and the
+   test login, and writes `E2E_EMAIL` and `E2E_PASSWORD` into the file.
+
+Nothing deploys to this project and nobody signs in to it but the tests. A free project is
+paused after a week without requests; the dashboard wakes it again.
+
 ## Smoke test of production
 
 `npm run e2e:production` runs `e2e/production.spec.ts` on the phone project against the
