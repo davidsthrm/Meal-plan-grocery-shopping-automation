@@ -49,7 +49,13 @@ export function NoteDrawer({ items }: { items: ComponentProps<typeof RestockNote
     const from = button.current?.getBoundingClientRect();
     const right = from ? window.innerWidth - from.right : 0;
     note.style.setProperty("--note-right", `${right}px`);
+    // The note takes the focus itself, not its field: focused, the field raised an iPhone's
+    // keyboard over the note before anything was to be written (30 November 2026). Where a
+    // browser does not give it to a dialog marked `autofocus` (Chromium focused nothing), it
+    // is given by hand. React does not write `autoFocus` onto a dialog.
+    note.autofocus = true;
     note.showModal();
+    note.focus();
     if (from) {
       const left = window.innerWidth - right - note.offsetWidth;
       note.style.setProperty("--string-x", `${from.left + from.width / 2 - left}px`);
@@ -88,6 +94,7 @@ export function NoteDrawer({ items }: { items: ComponentProps<typeof RestockNote
       <dialog
         ref={dialog}
         className="note-drawer"
+        tabIndex={-1}
         aria-label="Merkzettel"
         // A tap beside the note puts it away, and so does the escape key, without a jump.
         onClick={(event) => {
