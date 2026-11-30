@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, open, openPen, persons } from "./helpers";
+import { choose, meal, open, openPen, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -222,7 +222,7 @@ test("all weeks are listed month by month and lead back to their plan", async ({
   await expect(meal(page, "Montag Abend")).toContainText("Vesper");
 
   // The week is far ahead of today; the list reaches eight weeks ahead and back from there.
-  await page.getByRole("link", { name: "Alle Wochen" }).click();
+  await (await weekMore(page)).getByRole("link", { name: "Alle Wochen" }).click();
   await expect(page.getByRole("heading", { name: "Alle Wochen" })).toBeVisible();
   await expect(
     page.getByText("Diese Woche").or(page.getByText("Nächste Woche")).first(),

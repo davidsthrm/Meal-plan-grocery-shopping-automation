@@ -85,7 +85,8 @@ export async function persons(page: Page, name: string): Promise<Locator> {
  * sheet "Mehr zur Woche" on a phone's week, which this opens.
  */
 export async function weekMore(page: Page): Promise<Locator | Page> {
-  if (!onPhone(page)) return page;
+  // A phone has them in "Mehr", and so has the board from 64rem on (30 November 2026).
+  if (!onPhone(page) && page.viewportSize()!.width < 1024) return page;
   await page.getByRole("button", { name: "Mehr", exact: true }).click();
   const more = page.getByRole("dialog", { name: "Mehr zur Woche" });
   await expect(more).toBeVisible();

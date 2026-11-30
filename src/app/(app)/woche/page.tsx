@@ -103,6 +103,7 @@ import { MealSection, MealUndoBar } from "./meal-undo";
 import { MoveMeal, type GridMeal } from "./move-meal";
 import { PhoneWeek } from "./phone-week";
 import { Balance, gridMeals, hasToday, KindTitle, SlotName, Today } from "./week-parts";
+import { SheetButton } from "./sheet-button";
 import { WeekBoard } from "./week-board";
 import {
   acceptSuggestions,
@@ -395,7 +396,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
       <Link
         href={`/woche/verlauf?w=${week}`}
         transitionTypes={[FORWARD]}
-        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:px-3"
+        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:hidden"
         aria-label="Alle Wochen"
         title="Alle Wochen"
       >
@@ -405,7 +406,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
       <Link
         href="/woche/statistik"
         transitionTypes={[FORWARD]}
-        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:px-3"
+        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:hidden"
         aria-label="Statistik"
         title="Statistik"
       >
@@ -524,7 +525,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                   name={`Wochenplan ${weekRange(week)}`}
                   target="_blank"
                   rel="noreferrer"
-                  className={`btn btn-small ${picks.length > 0 ? "max-sm:w-[2.6rem] max-sm:px-0 max-sm:[&>span]:hidden lg:w-[2.6rem] lg:px-0 lg:[&>span]:hidden" : ""}`}
+                  className={`btn btn-small lg:hidden ${picks.length > 0 ? "max-sm:w-[2.6rem] max-sm:px-0 max-sm:[&>span]:hidden" : ""}`}
                   aria-label="Drucken"
                   title="Drucken"
                 >
@@ -532,6 +533,36 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                   <span>Drucken</span>
                 </PdfLink>
               )}
+              {/* On the board the week's other ways out are in one "Mehr", so that the row has
+                  as few controls as it can (30 November 2026): seven pills stood in it. */}
+              <div className="hidden lg:block">
+                <SheetButton label="Mehr" title="Mehr zur Woche">
+                  <Link
+                    href={`/woche/verlauf?w=${week}`}
+                    transitionTypes={[FORWARD]}
+                    className="pen-row"
+                  >
+                    <CalendarIcon />
+                    Alle Wochen
+                  </Link>
+                  <Link href="/woche/statistik" transitionTypes={[FORWARD]} className="pen-row">
+                    <ChartIcon />
+                    Statistik
+                  </Link>
+                  {slots.length + extras.length > 0 && (
+                    <PdfLink
+                      href={`/woche/pdf?w=${week}`}
+                      name={`Wochenplan ${weekRange(week)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="pen-row"
+                    >
+                      <PrinterIcon />
+                      <span>Drucken</span>
+                    </PdfLink>
+                  )}
+                </SheetButton>
+              </div>
               {/* Done planning: the plan is saved and shown to read. Or the whole week is
                   rubbed out. A saved plan says so by its pens and "Plan bearbeiten": the line
                   "Gespeichert." stood between the buttons and broke their row. */}

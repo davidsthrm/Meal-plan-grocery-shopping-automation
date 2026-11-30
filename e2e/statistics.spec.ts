@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { planHistory, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { weekMore } from "./helpers";
 
 const card = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const control = (page: Page, nav: "Bereich" | "Zeitraum", name: string) =>
@@ -13,7 +14,7 @@ test.describe("statistics", () => {
 
   test("say what they still need where there is nothing to count", async ({ page }) => {
     await signIn(page);
-    await page.getByRole("link", { name: "Statistik" }).click();
+    await (await weekMore(page)).getByRole("link", { name: "Statistik" }).click();
     await expect(page.getByRole("heading", { name: "Statistik", level: 1 })).toBeVisible();
     await expect(control(page, "Zeitraum", "Monat")).toHaveAttribute("aria-current", "page");
     await expect(card(page, "Am häufigsten gekocht")).toContainText(

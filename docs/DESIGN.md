@@ -313,9 +313,12 @@ The paper metaphors in motion:
 - Pictograms on a tinted square are for the recipe cards and the tiles of the shopping notes.
   On the week (its meals, today, a suggestion, the week beside the meal chooser) a dish's
   kind is a small dot in its colour in front of its name (`.dot`, `.dot-first` on the
-  middle of the name's first line), grey for a meal without a recipe, a ring for an open
-  meal in the chooser's week. Chosen on 22 November 2026: with a square in front of every
-  meal, every row of the week was a row of tiles. Elsewhere the squares are still to go
+  middle of the name's first line), a ring for an open meal in the chooser's week. Chosen on
+  22 November 2026: with a square in front of every meal, every row of the week was a row of
+  tiles. A dot says a kind or nothing (30 November 2026): before a meal without a recipe or
+  a dish without a kind it keeps its place, so that the names stand in a line, but is not
+  drawn (`.dot.kind-none`; a grey dot said nothing); and a planned meal on the week, whose
+  edge says its kind, has no dot beside its dish, the same colour twice side by side. Elsewhere the squares are still to go
   (see [STATUS.md](STATUS.md)).
 - Which picture a recipe gets: the kind of dish decides before what is in it (a salmon pasta
   is pasta). The dish a title names first decides before its sides ("Steak mit

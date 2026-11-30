@@ -24,9 +24,12 @@ export function SheetButton({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  // From the tablet width on the sheet hangs at its button, as a meal's panel at its pen.
+  const [button, setButton] = useState<HTMLButtonElement | null>(null);
   return (
     <>
       <button
+        ref={setButton}
         type="button"
         className="btn btn-small shrink-0"
         aria-label={name}
@@ -37,7 +40,12 @@ export function SheetButton({
         {label}
       </button>
       {open && (
-        <ActionSheet title={title} closeLabel="Fertig" onClose={() => setOpen(false)}>
+        <ActionSheet
+          title={title}
+          closeLabel="Fertig"
+          anchor={button}
+          onClose={() => setOpen(false)}
+        >
           <PenRows>{children}</PenRows>
         </ActionSheet>
       )}

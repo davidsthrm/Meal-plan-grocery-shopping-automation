@@ -432,9 +432,12 @@ week on a phone" below).
 - The whole week fits the screen below the header at 1024 by 768 and at 1280 by 800. For
   that the parts above it are compacted on the board: the greeting without the day above it
   (today's column says it), the week's count under it and "Heute" beside both, without the
-  weekend; then one row of the views, the week's capsule with "Alle Wochen" and "Statistik"
-  as signs, and the plan's actions in their short words ("Vervollständigen", "Speichern",
-  the printer as its sign beside "Vervollständigen", and below 80rem "Woche leeren" as its eraser too: at 1024 px "Speichern" broke onto a row of its own, 29 November 2026). A narrow column for "Heute" beside
+  weekend; then one row of six controls: the views, the week's capsule, "Vervollständigen",
+  "Mehr" (a panel at its button with "Alle Wochen", "Statistik" and "Drucken"), "Woche
+  leeren" as its eraser and "Speichern". Seven pills stood in it, the busiest line of the
+  screen, and at 1024 px "Speichern" broke onto a row of its own (29 and 30 November 2026).
+  "Woche leeren" is not in "Mehr": it rubs the sheet out before it sends, and a sheet closes
+  on a form sent from it. A narrow column for "Heute" beside
   the board from 80rem was weighed and left: inside the page's 64rem it left seven columns
   of about 110 px, and the board needs the width more.
 - The board is where the week is planned: on the iPad held across, or a laptop. A phone
@@ -443,8 +446,10 @@ week on a phone" below).
 - A meal's place is quiet (29 November 2026: the cells were too tight, with too much text).
   Lunch and dinner are named once, in Monday's column at the board's left edge; elsewhere
   the line keeps its place, so that a row's dishes stand level. A planned meal shows its
-  dish in three lines at most (`.dish-name`), its kind's dot and edge, what goes with it
-  ("Dazu: …") and the pen in its corner; the persons only where they are not the
+  dish in three lines at most (`.dish-name`), its kind as its edge (no dot beside the dish:
+  the same colour twice), what goes with it ("Dazu: …") and a pen in its corner that shows
+  under the mouse, reached with Tab and while its panel is open, as a tap anywhere on the
+  meal opens it (30 November 2026); the persons only where they are not the
   household's ("5 Pers."; `.usual-servings`). A free place is a quiet "+" that plans it;
   "Was könnten wir kochen?" is not on the board, where "Vervollständigen" asks for the week.
   A suggestion is its name in lighter ink above its dashed rule, with a pen in its corner;
