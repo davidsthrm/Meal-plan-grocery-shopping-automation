@@ -2146,6 +2146,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      write_plan_slot: {
+        Args: { foods: Json; items: Json; slot: Json; slot_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       buying_mode: "count" | "weight" | "pack" | "none"

@@ -242,6 +242,28 @@ function plannedWhen(item: { plannedOn?: IsoDate | null; plannedAt?: number | nu
   };
 }
 
+/** A meal's recipes as they are stored, without the meal they belong to. */
+function itemRows(items: readonly SlotItem[]) {
+  return items.map((item, position) => ({
+    recipe_id: item.recipeId,
+    servings: item.servings,
+    position,
+    ...plannedWhen(item),
+  }));
+}
+
+/** A meal's foods as they are stored, without the meal they belong to. */
+function foodRows(foods: readonly SlotFood[]) {
+  return foods.map((food, position) => ({
+    label: food.label,
+    quantity: food.quantity ?? null,
+    ingredient_id: food.ingredientId,
+    shop_id: food.shopId,
+    position,
+    ...plannedWhen(food),
+  }));
+}
+
 async function storeFoods(
   db: Db,
   householdId: string,
@@ -249,18 +271,11 @@ async function storeFoods(
   foods: readonly SlotFood[],
 ): Promise<void> {
   if (foods.length === 0) return;
-  const stored = await db.from("plan_slot_food").insert(
-    foods.map((food, position) => ({
-      household_id: householdId,
-      plan_slot_id: slotId,
-      label: food.label,
-      quantity: food.quantity ?? null,
-      ingredient_id: food.ingredientId,
-      shop_id: food.shopId,
-      position,
-      ...plannedWhen(food),
-    })),
-  );
+  const stored = await db
+    .from("plan_slot_food")
+    .insert(
+      foodRows(foods).map((row) => ({ household_id: householdId, plan_slot_id: slotId, ...row })),
+    );
   if (stored.error) throw new Error(`store foods of meal: ${stored.error.message}`);
 }
 
@@ -379,33 +394,41 @@ export async function writeSlot(
   // person more does not lose the baguette.
   const keepFoods =
     content.kind === "recipes" && content.foods === undefined && existing?.kind === "recipes";
-  let slotId: string;
   if (existing) {
-    // The meal keeps its id, so that leftovers planned from it stay linked to it. Its
-    // recipes, its foods and its own row are different rows: cleared and updated side by
-    // side, one round trip instead of three.
-    const [items, foods, updated] = await Promise.all([
-      db.from("plan_slot_item").delete().eq("plan_slot_id", existing.id),
-      keepFoods ? null : db.from("plan_slot_food").delete().eq("plan_slot_id", existing.id),
-      db.from("plan_slot").update(row).eq("id", existing.id),
-    ]);
-    for (const cleared of [items, foods]) {
-      if (cleared?.error) throw new Error(`clear meal: ${cleared.error.message}`);
+    // The meal keeps its id, so that leftovers planned from it stay linked to it. Its row,
+    // recipes and foods are written in one transaction (`write_plan_slot`): cleared and
+    // written again in separate requests, a failed write of the recipes, or the second of
+    // two people changing the meal at once, took the whole meal with it (review of 29
+    // November 2026). Now it stays as it was.
+    const written = await db.rpc("write_plan_slot", {
+      slot_id: existing.id,
+      slot: row,
+      items: content.kind === "recipes" ? itemRows(content.items) : [],
+      foods: keepFoods
+        ? null
+        : foodRows(
+            content.kind === "free_text" || content.kind === "recipes" ? (content.foods ?? []) : [],
+          ),
+    });
+    if (written.error) throw new Error(`plan meal: ${written.error.message}`);
+    if (content.kind === "recipes") {
+      await fulfilWishes(
+        db,
+        content.items.map((item) => item.recipeId),
+      );
     }
-    if (updated.error) throw new Error(`plan meal: ${updated.error.message}`);
-    slotId = existing.id;
-  } else {
-    slotId = must(
-      await db
-        .from("plan_slot")
-        .insert({ household_id: householdId, week_plan_id: planId, date, meal, ...row })
-        .select("id")
-        .single(),
-      "plan meal",
-    ).id;
+    return existing.id;
   }
+  const slotId = must(
+    await db
+      .from("plan_slot")
+      .insert({ household_id: householdId, week_plan_id: planId, date, meal, ...row })
+      .select("id")
+      .single(),
+    "plan meal",
+  ).id;
   const foods =
-    content.kind === "free_text" || (content.kind === "recipes" && !keepFoods)
+    content.kind === "free_text" || content.kind === "recipes"
       ? storeFoods(db, householdId, slotId, content.foods ?? [])
       : null;
   if (content.kind !== "recipes") {
@@ -414,17 +437,15 @@ export async function writeSlot(
   }
   const storeItems = async () => {
     const items = await db.from("plan_slot_item").insert(
-      content.items.map((item, position) => ({
+      itemRows(content.items).map((columns) => ({
         household_id: householdId,
         plan_slot_id: slotId,
-        recipe_id: item.recipeId,
-        servings: item.servings,
-        position,
-        ...plannedWhen(item),
+        ...columns,
       })),
     );
     if (items.error) {
-      // Do not leave a meal behind that claims to have recipes and has none.
+      // Do not leave a meal behind that claims to have recipes and has none. This call made
+      // it; a meal planned before is never removed here.
       await db.from("plan_slot").delete().eq("id", slotId);
       throw new Error(`plan recipes of meal: ${items.error.message}`);
     }
