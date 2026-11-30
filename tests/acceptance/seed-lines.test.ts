@@ -5,6 +5,7 @@ import { resolveLine } from "@/domain/shopping-list/present";
 import { singleTrip } from "@/domain/shopping-list/trips";
 import type { ShoppingLine } from "@/domain/shopping-list/types";
 import { convert, dimensionOf, type Unit } from "@/domain/units";
+import { mapToCatalog } from "@/domain/import/map-ingredient";
 import { line } from "@/domain/shopping-list/test-catalog";
 import { seedCatalog } from "../../supabase/seed/catalog";
 import { seedRecipes } from "../../supabase/seed/recipes";
@@ -140,5 +141,44 @@ describe("parts on the seed catalog", () => {
     expect(week(["orangensaft", 200, "ml"])).toEqual([
       { text: "200 ml Orangensaft", atHome: false },
     ]);
+  });
+});
+
+describe("a Seele, the Swabian bread", () => {
+  // A recipe for one asked for "0,75 Seele": planned for four the note read "3x Seele", a
+  // name the catalog did not know (30 November 2026).
+  const seele = mapToCatalog(index, { raw: "0,75 Seele", name: "Seele" });
+  const forPersons = (servings: number) =>
+    buildShoppingList({
+      index,
+      recipes: [
+        {
+          id: "r",
+          title: "r",
+          kind: "cookbook",
+          servings: { min: 1, max: 1, unit: null },
+          ingredients: [line(seele?.id ?? null, 0.75, "Stück")],
+        },
+      ],
+      trips: singleTrip(DATE),
+      onDemand: [],
+      slots: [
+        {
+          id: "s",
+          date: DATE,
+          meal: "dinner",
+          kind: "recipes",
+          items: [{ recipeId: "r", servings }],
+        },
+      ],
+    });
+
+  it("is a bread of the catalog, bought by the piece with the bread", () => {
+    expect(seele).toMatchObject({ name: "Seelen", aisleGroupId: "brot", buyingMode: "count" });
+  });
+
+  it("reads in the plural for more than one, in the singular for one", () => {
+    expect(forPersons(4).map((each) => resolveLine(each).text)).toEqual(["3x Seelen"]);
+    expect(forPersons(1).map((each) => resolveLine(each).text)).toEqual(["1x Seele"]);
   });
 });
