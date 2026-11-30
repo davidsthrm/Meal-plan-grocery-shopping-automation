@@ -150,7 +150,8 @@ function lineRows(
   });
 }
 
-async function writeLines(
+/** A recipe's lines as rows, with a proposal for each ingredient the catalog does not know. */
+async function proposedLineRows(
   db: Db,
   householdId: string,
   recipeId: string,
@@ -160,7 +161,18 @@ async function writeLines(
 ) {
   const unknown = recipe.lines.filter((l) => l.ingredientId === null).map((l) => l.readName);
   const proposals = await ensureProposals(db, householdId, unknown, index, suggest);
-  const rows = lineRows(householdId, recipeId, recipe.lines, proposals);
+  return lineRows(householdId, recipeId, recipe.lines, proposals);
+}
+
+async function writeLines(
+  db: Db,
+  householdId: string,
+  recipeId: string,
+  recipe: StoredRecipe,
+  index: CatalogIndex,
+  suggest: CatalogSuggester,
+) {
+  const rows = await proposedLineRows(db, householdId, recipeId, recipe, index, suggest);
   if (rows.length === 0) return;
   const { error } = await db.from("recipe_ingredient").insert(rows);
   if (error) throw new StoreError(`save ingredient lines: ${error.message}`);
@@ -266,10 +278,21 @@ export async function saveReviewedRecipe(
   },
 ): Promise<void> {
   const { recipeId, recipe } = input;
-  // Lines first: if writing them fails, the recipe is still marked as waiting for review.
-  const removed = await db.from("recipe_ingredient").delete().eq("recipe_id", recipeId);
-  if (removed.error) throw new StoreError(`replace ingredient lines: ${removed.error.message}`);
-  await writeLines(db, input.householdId, recipeId, recipe, input.index, input.suggest);
+  // What can fail slowly or for outside reasons, the proposals and the model that suggests
+  // them, comes before anything is removed; then the old lines are replaced by the new ones
+  // in one transaction. Deleted first, a failure in between left an approved recipe without
+  // ingredients, and its meals without them on the shopping notes (review of 29 November
+  // 2026). Lines before the recipe's fields: if those fail, a recipe in review still waits.
+  const rows = await proposedLineRows(
+    db,
+    input.householdId,
+    recipeId,
+    recipe,
+    input.index,
+    input.suggest,
+  );
+  const replaced = await db.rpc("replace_recipe_lines", { of_recipe: recipeId, lines: rows });
+  if (replaced.error) throw new StoreError(`replace ingredient lines: ${replaced.error.message}`);
   const updated = await db
     .from("recipe")
     .update({

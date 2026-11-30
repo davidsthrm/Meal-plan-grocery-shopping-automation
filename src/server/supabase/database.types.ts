@@ -2133,6 +2133,10 @@ export type Database = {
         Returns: undefined
       }
       remove_household_member: { Args: { member: string }; Returns: undefined }
+      replace_recipe_lines: {
+        Args: { lines: Json; of_recipe: string }
+        Returns: undefined
+      }
       tick_shopping_line: {
         Args: {
           list_id: string
@@ -2141,6 +2145,10 @@ export type Database = {
           ticked_at: string
         }
         Returns: boolean
+      }
+      write_plan_slot: {
+        Args: { foods: Json; items: Json; slot: Json; slot_id: string }
+        Returns: undefined
       }
     }
     Enums: {
