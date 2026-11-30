@@ -22,12 +22,8 @@ import {
 } from "@/domain/shopping-list/decisions";
 import { entryText, guessKind } from "@/domain/shopping-list/free-entry";
 import { shopChoices, type PastChoice, type ShopChoice } from "@/domain/shopping-list/shop-choice";
-import {
-  presentByAisle,
-  withRests,
-  type AisleView,
-  type ViewLine,
-} from "@/domain/shopping-list/present";
+import { presentByAisle, type AisleView, type ViewLine } from "@/domain/shopping-list/present";
+import { placeRests } from "@/domain/shopping-list/rests";
 import { favouriteSupermarkets } from "@/domain/shopping-list/supermarkets";
 import {
   completion,
@@ -494,15 +490,12 @@ export async function loadShoppingNotes(
       drugstoreLines(note.entries, note.trip, index.catalog.defaultShopId),
     ),
   ];
-  // `rests`: what the plan needs beyond a purchase is open on the note (`withRests`). Not
-  // while it is worked out which errands are done: a meal planned after an errand's last
-  // tick goes to the next one, and is no rest on that errand's note.
-  const viewOf = (trip: ShoppingTrip, all: readonly ShoppingLine[], rests = false) => {
+  const viewOf = (trip: ShoppingTrip, all: readonly ShoppingLine[]) => {
     const own = all.filter((line) => line.shoppingDate === trip.date && line.place === trip.place);
     const state = states.get(noteId(trip)) ?? {};
     return trip.place === "drugstore"
       ? presentDrugstore(own, state)
-      : presentByAisle(rests ? withRests(own, state) : own, state, index);
+      : presentByAisle(own, state, index);
   };
   const finishedOf = (trip: ShoppingTrip, view: AisleView) =>
     completion(
@@ -518,6 +511,10 @@ export async function loadShoppingNotes(
     if (finished) doneAt.set(noteId(trip), finished.at);
   }
   const lines = doneAt.size > 0 ? build(doneAt) : first;
+  // What the plan needs beyond a purchase is open on the errand that buys it (`placeRests`).
+  // Not while it is worked out which errands are done: a meal planned after an errand's
+  // last tick goes to the next one, and is no rest on that errand's note.
+  const shown = placeRests(lines, states, now, household.shoppingDays, index);
   const nameOf = new Map(
     must(memberRows, "load members").map((member) => [member.user_id, member.display_name]),
   );
@@ -529,9 +526,9 @@ export async function loadShoppingNotes(
     .filter((list) => list.opened_at !== null && inWeek(list.shopping_date))
     .map((list) => ({ date: list.shopping_date, place: list.place as Place }));
   const openedIds = new Set(opened.map(noteId));
-  const notes = notesOfWeek(lines, [...trips, ...opened], weekStart).map((trip): NoteList => {
+  const notes = notesOfWeek(shown, [...trips, ...opened], weekStart).map((trip): NoteList => {
     const id = noteId(trip);
-    const view = viewOf(trip, lines, true);
+    const view = viewOf(trip, shown);
     atHome.push(...view.atHome.map((line) => ({ trip, line })));
     const toBuy = view.groups.flatMap((group) => group.lines);
     const done = toBuy.filter((line) => line.checked).length;
