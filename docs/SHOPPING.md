@@ -523,16 +523,28 @@ specification of the receipt upload (not built yet).
   another meal on a day Monday's errand buys for, put its amounts on Monday's ticked lines:
   "250 g Champignons" became "500 g", still ticked, the note stayed done with nothing open,
   and the other 250 g stood on no note (review, 29 November 2026). The rest stands on that
-  note because that errand buys for the meal: what the plan adds to a note afterwards opens
-  the errand again, and only what was planned after its last tick goes to the next errand
+  note while its day is today or to come, because that errand buys for the meal: what the
+  plan adds to a note afterwards opens the errand again, and only what was planned after its
+  last tick goes to the next errand
   ([When an errand is done](#when-an-errand-is-done-and-the-order-of-the-notes)); a change
-  of persons has no moment of its own. What cannot be taken from what was bought (bought by
-  the piece and needed in grams, bought without an amount) is open whole. An amount written
-  by hand stays as it is. The rest is ticked, removed or put on the shelf by itself (its key
-  is the line's with "+250g"), is at home where its line is, and has no arrow: its key names
-  no line on another note, and the line bought would go along. Purchases from before 30
-  November 2026 kept no amount and cover their line as it stands, so nothing of the weeks
-  gone by opens again.
+  of persons has no moment of its own. Once the note's day is over, nobody goes on that
+  errand again, and a rest waiting there among the past notes would be missed (30 November
+  2026): it goes where "Doch kaufen" sends a line ([At home](#at-home-haben-wir-schon),
+  `noteToBuyOn`, `placeRests`), the next errand from today on that sells it and is in time
+  for its meal, else the supermarket today. As the days go by it goes along to the next
+  such errand, until it is ticked, removed or put on the shelf, and then stays on the note
+  where that was. It stays on its own note where it was decided there before its day was
+  over, and where all its meals are past. What cannot be taken from what was bought (bought
+  by the piece and needed in grams, bought without an amount) is open whole. An amount
+  written by hand stays as it is. The rest is ticked, removed or put on the shelf by itself
+  (its key is the line's with "+250g", and away from its own note also that note's,
+  "~2026-11-30.supermarket"), is at home where its line is, and has no arrow: a move is
+  stored for the parts of planned lines and applied before they are summed, and a rest is
+  no such part; for a line split by an amount that cannot be merged, the move would name the
+  line bought. Purchases from before 30 November 2026 kept no amount and cover their line as
+  it stands, so nothing of the weeks gone by opens again. The notes read what a purchase
+  covers also where the database does not have that column yet (`withNewColumn`): the app
+  and the migration go live in no fixed order on a merge.
 - A line bought, in full or in part, goes to the end, under "Gekauft" with how many, by the
   same shop sections and kinds of grocery as what is still open; the open lines keep their
   place. David, 22 November 2026: "when ticking entries they should drop to the very end of
