@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, open, openPen, persons, weekMore } from "./helpers";
+import { choose, meal, open, openPane, openPen, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -32,12 +32,16 @@ test("an empty week waits to be asked: a suggestion comes on request", async ({ 
   // Asked for, whether it offered one already or not.
   const monday = meal(page, "Montag Mittag");
   await page.goto(`/woche?w=${WEEK}&frage=${WEEK}.lunch&v=0`);
-  await expect(monday.getByRole("group", { name: "Vorschlag" })).toBeVisible();
-  const first = await monday.getByRole("link").first().innerText();
-  await monday.getByRole("link", { name: "Was anderes" }).click();
-  await expect(monday.getByRole("link").first()).not.toHaveText(first);
+  const offered = monday.getByRole("group", { name: "Vorschlag" });
+  await expect(offered).toBeVisible();
+  const first = await offered.innerText();
+  // Another one, and the meal's pane stays open for it.
+  const pane = await openPane(page, "Montag Mittag");
+  await pane.getByRole("link", { name: "Was anderes" }).click();
+  await expect(offered).not.toHaveText(first);
+  await expect(pane).toBeVisible();
 
-  await monday.getByRole("button", { name: /einplanen/ }).click();
+  await pane.getByRole("button", { name: /einplanen/ }).click();
   await expect(monday).toContainText("4 Personen");
   await expect(monday.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
 

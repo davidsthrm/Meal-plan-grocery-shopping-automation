@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, onePane, plan, weekMore } from "./helpers";
+import { choose, meal, onePane, openPen, plan, weekMore } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -61,12 +61,12 @@ test("a saved plan is read, with what there is today on top and a pen for a chan
   await expect(page.getByRole("link", { name: /Was könnten wir kochen/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Plan vervollständigen" })).toHaveCount(0);
 
-  // The pen opens one meal, and only that one.
-  await page.getByRole("link", { name: `${lunch} bearbeiten` }).click();
-  await expect(page.getByRole("button", { name: `${lunch} leeren` })).toBeVisible();
-  await expect(page.getByRole("button", { name: `${now.weekday} Abend leeren` })).toHaveCount(0);
-  await page.getByRole("link", { name: "Fertig" }).click();
-  await expect(page.getByRole("button", { name: `${lunch} leeren` })).toHaveCount(0);
+  // The meal's pen opens it, and only it.
+  const pen = await openPen(page, lunch);
+  await expect(pen.getByRole("button", { name: "Entfernen" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await pen.getByRole("button", { name: "Fertig" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Taking the pen to the whole plan opens it for planning again: each meal one line with
   // its pen.
@@ -199,7 +199,11 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   await expect(page.getByText("Geplant: Pizza bestellen")).toBeVisible();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(meal(page, "Donnerstag Abend")).toContainText("Noch kein Rezept dazu");
-  await page.getByRole("button", { name: "Donnerstag Abend: braucht kein Rezept" }).click();
+  await (
+    await openPen(page, "Donnerstag Abend")
+  )
+    .getByRole("button", { name: "Donnerstag Abend: braucht kein Rezept" })
+    .click();
   await expect(meal(page, "Donnerstag Abend")).toContainText("Pizza bestellen");
   await expect(meal(page, "Donnerstag Abend")).not.toContainText("Noch kein Rezept dazu");
 });

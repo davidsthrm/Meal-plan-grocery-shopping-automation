@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { choose, closePen, meal, onePane, persons, weekMore } from "./helpers";
+import { choose, closePen, meal, onePane, openPen, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -226,7 +226,11 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(meal(page, "Mittwoch Abend")).toContainText("Pestonudeln");
-  await page.getByRole("link", { name: "Mittwoch Abend: Rezept hinzufügen" }).click();
+  await (
+    await openPen(page, "Mittwoch Abend")
+  )
+    .getByRole("link", { name: "Mittwoch Abend: Rezept hinzufügen" })
+    .click();
   // Photo, pasted text or typed: chosen here.
   await page.getByRole("link", { name: /^Eintippen/ }).click();
 
