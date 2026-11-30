@@ -12,5 +12,9 @@ if (!url) {
   console.error("E2E_DB_URL is missing in .env.e2e.local: the session pooler's connection string.");
   process.exit(1);
 }
-const pushed = spawnSync("npx", ["supabase", "db", "push", "--db-url", url], { stdio: "inherit" });
+// Without a question: it is the tests' project, and a question waits for an answer for ever
+// where nobody types.
+const pushed = spawnSync("npx", ["supabase", "db", "push", "--db-url", url, "--yes"], {
+  stdio: "inherit",
+});
 process.exit(pushed.status ?? 1);
