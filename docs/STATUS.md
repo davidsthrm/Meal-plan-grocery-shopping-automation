@@ -65,6 +65,7 @@ Conventions and anything where two topics disagree are decided by David. A quest
 has to wait stands here, with a recommendation; once answered, the answer goes into the doc
 it belongs to and the question goes.
 
+- Migrations are pushed by hand: Supabase's GitHub integration applies none on a merge (found on 30 November 2026; whether it is connected at all shows only in the dashboard). Connecting it would make a merge apply them, side by side with the deployment and in no fixed order. Recommendation: keep pushing by hand before the merge, which the docs now say; it decides the order.
 - Einkauf on the iPad and the laptop: "Jetzt einkaufen" is the phone's alone. What stands on the next note there in its place: the line "Jetzt einkaufen: am Handy.", other words, or nothing? Recommendation: the line, so that nobody looks for the button.
 - Adding a recipe on a phone: photographing and pasting text stay; does "Eintippen" stay as well? Recommendation: keep it, it is one link and harms nobody.
 - The writing has no upper limit: a device set to one of the larger sizes under "Bedienungshilfen" (up to 53px) gets a page three times as large, which no screen of the app was drawn for. A stylesheet cannot cap it; a few lines of script before the first paint could, at 23px, the largest standard size. Recommendation: leave it until someone in the household uses such a size, then cap it.
