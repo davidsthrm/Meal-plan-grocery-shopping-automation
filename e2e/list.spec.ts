@@ -8,7 +8,7 @@ import {
   resetLibrary,
   signIn,
 } from "./fixtures";
-import { onePane, openPen, plan, sheet, tile } from "./helpers";
+import { choose, onePane, open, openPen, plan, sheet, tile } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -51,7 +51,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await plan(page, "Dienstag Abend", "Pfeffersteak");
   await plan(page, "Dienstag Mittag", "Kartoffelsuppe");
   // A cold supper with bread from the bakery and a cucumber.
-  await page.getByRole("link", { name: "Montag Abend planen" }).click();
+  await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
   await page.getByRole("button", { name: "Brot hinzufügen" }).click();
@@ -190,7 +190,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await (await openPen(page, "Dienstag Mittag")).getByRole("button", { name: "Entfernen" }).click();
   // The meal is open again. The soup may still show there as a pale idea, so that is what
   // is looked for, not the absence of its name.
-  await expect(page.getByRole("link", { name: "Dienstag Mittag planen" })).toBeVisible();
+  await expect(open(page, "Dienstag Mittag")).toBeVisible();
   await page.goto(`/einkauf?w=${WEEK}`);
   await expect(tile(page, MARKET_ON_FRIDAY)).not.toContainText("2x Karotten");
   await expect(tile(page, MARKET_ON_FRIDAY)).toContainText("Erledigt");

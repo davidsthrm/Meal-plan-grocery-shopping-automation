@@ -166,7 +166,8 @@ export function Today({
         {mealsOn(now).map((which) => meal(now, which, phone ? TODAY_ON_PHONE : "text-lg"))}
       </ul>
       {weekend.length > 0 && (
-        <section aria-label="Am Wochenende" className="mt-3.5">
+        // On the board the weekend stands in its own columns beside today's.
+        <section aria-label="Am Wochenende" className="mt-3.5 lg:hidden">
           <h3 className="eyebrow">Am Wochenende</h3>
           <div className="weekend-days mt-1.5">
             {weekend.map((date) => (

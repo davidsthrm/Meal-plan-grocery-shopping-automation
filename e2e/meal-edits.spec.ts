@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { onPhone, plannedItems, resetLibrary, signIn } from "./fixtures";
-import { meal, openPen, persons, plan } from "./helpers";
+import { choose, meal, open, openPen, persons, plan } from "./helpers";
 
 // Changes to one meal of the week: its persons, its extra portions, emptying it and taking
 // that back (audit, 24 November 2026).
@@ -52,7 +52,7 @@ test("an emptied meal comes back with Widerrufen, with its persons and its lefto
   await (await openPen(page, "Dienstag Mittag")).getByRole("button", { name: "Entfernen" }).click();
   const bar = page.getByRole("status").filter({ hasText: "Di Mittag geleert" });
   await expect(bar).toBeVisible();
-  await expect(lunch.getByRole("link", { name: "Dienstag Mittag planen" })).toBeVisible();
+  await expect(open(page, "Dienstag Mittag")).toBeVisible();
   await expect(evening).not.toContainText("von Di Mittag");
   await expect(wednesday).not.toContainText("von Di Mittag");
 
@@ -77,7 +77,7 @@ test("the last recipe stepped to nothing empties the meal with the same way back
   for (let tap = 0; tap < 4; tap++) await fewer.click();
   const bar = page.getByRole("status").filter({ hasText: "Mi Mittag geleert" });
   await expect(bar).toBeVisible();
-  await expect(lunch.getByRole("link", { name: "Mittwoch Mittag planen" })).toBeVisible();
+  await expect(open(page, "Mittwoch Mittag")).toBeVisible();
   await bar.getByRole("button", { name: "Widerrufen" }).click();
   await expect(lunch).toContainText("Pilzrisotto");
 });
@@ -114,7 +114,7 @@ test("quick taps on the extra portions all count", async ({ page }) => {
 
 test("food chips stay where they are and are tapped on and off", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Montag Abend planen" }).click();
+  await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await (await openPen(page, "Montag Abend")).getByRole("link", { name: "Lebensmittel" }).click();

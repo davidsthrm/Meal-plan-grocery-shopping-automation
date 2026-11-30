@@ -162,5 +162,9 @@ test("an iPad and a laptop still plan the week @webkit", async ({ page }) => {
   await page.goto(`/woche?w=${now.monday}`);
   await page.getByRole("button", { name: "Plan speichern" }).click();
   await expect(page.getByRole("button", { name: "Plan bearbeiten" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Mehr", exact: true })).toHaveCount(0);
+  // The phone's "Mehr" is not there; on the board (from 64rem) one "Mehr" holds "Alle Wochen"
+  // and "Drucken" (30 November 2026).
+  await expect(page.getByRole("button", { name: "Mehr", exact: true })).toHaveCount(
+    page.viewportSize()!.width >= 1024 ? 1 : 0,
+  );
 });

@@ -64,7 +64,9 @@ are in [SHOPPING.md](SHOPPING.md).
   that are over stand at its foot under "Vorbei", their names grey (`daysFromToday`): on a
   Tuesday Monday is no longer the first thing to read (October 2026). Any other week keeps
   its order from Monday. The note for the pinboard and the week beside the recipe chooser
-  keep it too.
+  keep it too. The board of a wide screen keeps Monday first as well, today marked in its
+  column, as the paper plan on the fridge does: there the whole week is seen at once, and
+  the days that are over are grey in their places (see "The week as a board").
 - A household starts with the app in a week of its own (`household.first_week`, the
   family's is 19 October 2026, the week it went live). The plan, the shopping notes and
   "Alle Wochen" go back no further (`weekShown`, `hasWeekBefore`): an older week in the
@@ -189,6 +191,8 @@ are in [SHOPPING.md](SHOPPING.md).
 - Any lunch or dinner of the open week is a place, also on a day that is over, as any meal
   of it can be changed. Sunday's coffee does not move and is no place to go to. A saved plan
   moves nothing: its pen opens the meal without the sheet.
+- On the board of a wide screen a meal is also dragged onto its new place (see "The week as
+  a board").
 - The shopping notes are worked out from the plan, so they follow by themselves: see
   [SHOPPING.md](SHOPPING.md#lines-and-amounts) for a line already ticked or bought when its
   meal moves to a day another errand buys for.
@@ -330,7 +334,8 @@ week on a phone" below).
   Saturday and Sunday stand in two plain columns with a hairline between them, each meal on
   a line of its own with its kind's dot: the weekend was one grey sentence (October 2026).
   They were two small tinted cards until the audit of 24 November 2026: a box inside a box,
-  and beside a longer Saturday an empty tinted block.
+  and beside a longer Saturday an empty tinted block. On the board the weekend is left out
+  of the card: it stands in its own columns.
 - Every planned meal on the plan carries the kind of its first dish as a coloured edge, a
   stronger shade of the kind's pastel (`.meal-cell`), and a grey one where its dish has no
   kind or it has no recipe. A meal without a recipe has a picture where it has one
@@ -412,6 +417,62 @@ week on a phone" below).
   changed. The change leads back to the running week, as every change of a meal leads to its
   week: on a Saturday, when the page opens on the coming week, the running one shows after
   it.
+
+## The week as a board
+
+- From 64rem on (1024 px: a laptop, an iPad held across) the week is a board
+  (`WeekBoard`, `.week-board`): the sheet of the pad with its holes, seven columns from
+  Monday to Sunday with a hairline between them, today's name under the highlighter, and a
+  row for lunch and one for dinner, ruled across; Sunday's coffee is a short row of its own
+  under dinner, so that lunch and dinner stay level on every day. Below 64rem nothing
+  changed: an iPad upright (810 px) has the list. Decided on 25 November 2026 from drawn
+  drafts: on a laptop and an iPad held across the week was a long page, the plan started far
+  down and took three screens, while the paper plan on the fridge shows the whole week at
+  once; the household wants it to feel like a native app, not a website.
+- The whole week fits the screen below the header at 1024 by 768 and at 1280 by 800. For
+  that the parts above it are compacted on the board: the greeting without the day above it
+  (today's column says it), the week's count under it and "Heute" beside both, without the
+  weekend; then one row: the views, the week's capsule, "Statistik" as its sign,
+  "Vervollständigen", "Mehr" (a panel at its button with "Alle Wochen" and "Drucken"),
+  "Woche leeren" as its eraser and "Speichern". On a phone "Statistik" stays in "Mehr". Seven pills stood in it, the busiest line of the
+  screen, and at 1024 px "Speichern" broke onto a row of its own (29 and 30 November 2026).
+  "Woche leeren" is not in "Mehr": it rubs the sheet out before it sends, and a sheet closes
+  on a form sent from it. A narrow column for "Heute" beside
+  the board from 80rem was weighed and left: inside the page's 64rem it left seven columns
+  of about 110 px, and the board needs the width more.
+- The board is where the week is planned: on the iPad held across, or a laptop. A phone
+  plans only when nothing else is at hand, and an iPad upright keeps the list (29 November
+  2026).
+- A meal's place is quiet (29 November 2026: the cells were too tight, with too much text).
+  Lunch and dinner are named once, in Monday's column at the board's left edge; elsewhere
+  the line keeps its place, so that a row's dishes stand level. A planned meal shows its
+  dish in three lines at most (`.dish-name`), its kind as its edge (no dot beside the dish:
+  the same colour twice) and what goes with it ("Dazu: …"); the persons only where they
+  are not the household's ("5 Pers."; `.usual-servings`). "Was könnten wir kochen?" is not
+  said in words on the board. A suggestion is its name in lighter ink above its dashed
+  rule; its reasons are said to a screen reader and in its title.
+- A cell's signs stand at its foot, on the right, round and without words, their words
+  their labels and titles (30 November 2026): a planned meal's pen, always shown; a
+  suggestion's "Übernehmen" (a tick on the green's pastel), "Was anderes" (the dice) and
+  "Ändern" (the pen, to the chooser); an open place's dice (a suggestion for it) and "+"
+  (the chooser). Every cell keeps its foot free for them, so the signs of a row stand
+  level. Before, the pen stood in the cell's top corner over long names, a suggestion's
+  choices were in a panel opened by its pen, and an open place had its "+" alone.
+- While planning, a click or a tap anywhere on a planned meal opens its pen's panel at the
+  meal, and so does a right-click; its dish's name still leads to the recipe. The persons
+  are stepped in the panel there, as on a phone. A saved plan is the same board to read,
+  each meal with its pen as on the list.
+- While planning a meal is dragged to another place of its week: pressed and moved a few
+  pixels with a mouse, or held for a moment with a finger, so that a finger still scrolls
+  and taps. A drop does what "Auf einen anderen Tag" does (`moveMeal`, the same server action
+  with `brett`, which draws the page again without jumping to the day): a free place takes
+  it, a planned one swaps with it, and leftovers before their meal are refused with the
+  rule's sentence. The board says it while the meal is over the place ("Hierher
+  verschieben", "Tauscht mit Tomatensalat", or the refusal), the meal lands at once, and
+  the server's answer follows. Escape, or a drop beside the places, puts it back. Sunday's
+  coffee is not dragged, as it does not move. The keyboard and a screen reader move a meal
+  with the pen's "Auf einen anderen Tag" (see "Moving a meal"); how the drag looks and moves:
+  [DESIGN.md](DESIGN.md#layout-and-screens).
 
 ## Pinboard note
 

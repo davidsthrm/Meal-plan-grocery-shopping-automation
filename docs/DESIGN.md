@@ -197,7 +197,8 @@ The paper metaphors in motion:
 - A meal's pen on the week opens a sheet of rows (`ActionSheet` in
   `src/components/action-sheet.tsx`, the same as a note's pen): on a phone from the foot of
   the screen, from the `tablet` variant on a panel 21rem wide that hangs at the pen, below
-  it where it fits and else above, its right edge at the pen's, never past the screen's
+  it where it fits, else above, and where neither fits beside it (a meal on the board),
+  its right edge at the pen's, never past the screen's
   edges, placed again when a row unfolds, the page scrolls or the screen turns, as the Merkzettel
   places itself. The panel dims nothing; a tap beside it or
   Escape closes it, and the tap lands on nothing under it. Tab stays inside it, Enter on the
@@ -271,15 +272,31 @@ The paper metaphors in motion:
   own sizes); a pane's end clears the iPad's home bar as a page's foot does. With a mouse and
   a keyboard it works as a native list: a row is a link, tinted lighter under the pointer and
   ringed in the green under the keyboard, and with a row in focus arrow up and down open the
-  note above or below (`NoteRows`). A right click on a line of the note opens the menu a
-  finger held still opens, and Escape closes it and a sheet, as on every screen.
+  note above or below (`NoteRows`). Escape closes a sheet, as on every screen; a line has no
+  menu, its three signs do what it did (29 November 2026).
 - The `tablet` variant (`@custom-variant` in `globals.css`) is at least 46rem wide and 30rem
   tall: an iPad either way and an iPad mini upright, not a phone held across. On it the
   recipe chooser has the week beside it, a recipe's ingredients and steps stand side by side,
   and the cooking view puts its ingredients beside the steps.
 - The week plan stands each day above its lunch and dinner from `sm` to `lg` (an iPad
-  upright) and beside them from `lg` on; in a third of the width a long dish ran into its
-  stepper.
+  upright); in a third of the width beside the day a long dish ran into its stepper. From
+  `lg` on (64rem) it is a board, the whole week on the screen
+  ([PLANNING.md](PLANNING.md#the-week-as-a-board)): the sheet with its holes, seven
+  columns, the rows ruled across, a hairline between the days, no box in a cell and no new
+  colour. The parts above it stand in three rows beside "Heute" (`.week-page`, a grid of
+  the page's own parts). Outside the layers, as it has to win over the list's utilities.
+- On the board a planned meal says it can be picked up when a mouse points at it (the hand
+  of grabbing, a quiet tint of the ink), and nothing moves on hover. Picked up, it lifts off
+  the sheet, 3% larger with a soft shadow, and follows the pointer from where it was grabbed
+  with a transform only, under pointer capture, its origin at the grab; a finger picks it up
+  after holding still for 350ms (one that moves first scrolls), a mouse after 4px. The
+  places it can go to are dashed in the green, the one under the pointer is tinted, in the
+  warning colour where leftovers would come before their meal, and a dark caption above the
+  meal says what a drop does. Dropped, it travels to its place in 200ms on `--ease-out`, the
+  meal it swaps with to the other one, before the server answers; put back, it travels back
+  the same way. Asked for less motion, it still follows the pointer, which is the hand's own
+  movement, and the landing and the way back are not drawn: it simply stands there. No
+  library: the repo has none for dragging, and pointer events do it in one component.
 - The sections are Woche, Einkauf, Rezepte and Favoriten. "Rezepte" has two views at its
   top, as the week has (`RecipeViews`, a segmented control): "Entdecken" to find something
   to cook and "Regal" to leaf through the cookbooks. Bringing recipes in is the import's
@@ -296,9 +313,12 @@ The paper metaphors in motion:
 - Pictograms on a tinted square are for the recipe cards and the tiles of the shopping notes.
   On the week (its meals, today, a suggestion, the week beside the meal chooser) a dish's
   kind is a small dot in its colour in front of its name (`.dot`, `.dot-first` on the
-  middle of the name's first line), grey for a meal without a recipe, a ring for an open
-  meal in the chooser's week. Chosen on 22 November 2026: with a square in front of every
-  meal, every row of the week was a row of tiles. Elsewhere the squares are still to go
+  middle of the name's first line), a ring for an open meal in the chooser's week. Chosen on
+  22 November 2026: with a square in front of every meal, every row of the week was a row of
+  tiles. A grey dot marks a meal without a recipe or a dish without a kind: every meal has its
+  mark (hiding the grey ones was tried on 30 November 2026 and taken back). A planned meal
+  on the week, whose edge says its kind, has no dot beside its dish, the same colour twice
+  side by side. Elsewhere the squares are still to go
   (see [STATUS.md](STATUS.md)).
 - Which picture a recipe gets: the kind of dish decides before what is in it (a salmon pasta
   is pasta). The dish a title names first decides before its sides ("Steak mit
@@ -513,7 +533,8 @@ Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECT
 - A note picked up comes from 95%, not from 80%. Beside the notes on a wide screen it fades in
   over 100ms instead, and with less motion it is simply there.
 - Asked for less motion, what comes and goes still fades but does not travel, and nothing is
-  drawn.
+  drawn. A meal dragged on the board still follows the pointer, but lands and goes back
+  without travelling.
 
 ## Tailwind and checking the look
 

@@ -143,9 +143,12 @@ test("a PDF that came too late for its tap is shared by the next one", async ({ 
   if (!onPhone(page)) {
     await print.click();
     await expect(ready).toBeVisible();
+    // On the board "Drucken" is in "Mehr", whose panel covers the plan: it is closed first.
+    const more = page.getByRole("dialog", { name: "Mehr zur Woche" });
+    if (await more.isVisible()) await more.getByRole("button", { name: "Fertig" }).click();
     await page.getByRole("button", { name: "Plan speichern" }).click();
     await expect(page.getByRole("button", { name: "Plan bearbeiten" })).toBeVisible();
-    await expect(print).toBeVisible();
+    await expect((await weekMore(page)).getByRole("link", { name: "Drucken" })).toBeVisible();
     await expect(ready).toHaveCount(0);
   }
   expect(errors).toEqual([]);

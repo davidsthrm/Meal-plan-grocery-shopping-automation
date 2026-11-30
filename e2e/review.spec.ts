@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
+import { choose } from "./helpers";
 
 let waiting: { jobId: string; batchId: string };
 
@@ -105,7 +106,7 @@ test("a batch can be deleted together with what was read from it", async ({ page
 test("a meal planned as text gets its recipe from an upload started there", async ({ page }) => {
   const lunch = page.getByRole("region", { name: "Mittwoch Mittag", exact: true });
   await page.goto("/woche?w=2027-03-01");
-  await page.getByRole("link", { name: "Mittwoch Mittag planen" }).click();
+  await choose(page, "Mittwoch Mittag");
   await page.getByLabel("Eigener Eintrag").fill("Topinambursuppe");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
@@ -140,7 +141,7 @@ test("a recipe is photographed from its meal, with more from the gallery, and re
 }) => {
   const lunch = page.getByRole("region", { name: "Donnerstag Mittag", exact: true });
   await page.goto("/woche?w=2027-03-01");
-  await page.getByRole("link", { name: "Donnerstag Mittag planen" }).click();
+  await choose(page, "Donnerstag Mittag");
   await page.getByLabel("Eigener Eintrag").fill("Linsensuppe nach Oma");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();

@@ -289,7 +289,9 @@ export async function clearSlot(form: FormData): Promise<void> {
 
 /**
  * "Auf einen anderen Tag": a meal to another lunch or dinner of its week (`to`,
- * "<date>.<meal>"), swapped with the meal there.
+ * "<date>.<meal>"), swapped with the meal there. Dropped on the board (`brett`), the page is
+ * drawn again where it is, without going to the day: the board shows the whole week, and a
+ * jump to the day scrolled the plan away under the pointer.
  */
 export async function moveSlot(form: FormData): Promise<void> {
   const input = read(
@@ -308,6 +310,7 @@ export async function moveSlot(form: FormData): Promise<void> {
     { date: input.date, meal: input.meal },
     { date: day, meal },
   );
+  if (form.get("brett") === "1") return revalidatePath("/woche");
   backToWeek(input.week, day);
 }
 

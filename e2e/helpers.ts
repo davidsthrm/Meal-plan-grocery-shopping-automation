@@ -9,7 +9,7 @@ export const meal = (page: Page, name: string) => page.getByRole("region", { nam
 
 /** Plans a recipe for a meal by searching for it, and goes back to the week plan. */
 export async function plan(page: Page, name: string, recipe: string) {
-  await page.getByRole("link", { name: `${name} planen` }).click();
+  await choose(page, name);
   await page.getByPlaceholder("Titel oder Zutat").fill(recipe);
   await page
     .getByRole("region", { name: "Treffer beim Tippen" })
@@ -24,6 +24,23 @@ export async function plan(page: Page, name: string, recipe: string) {
  * it opens, a sheet on a phone and a panel at the pen on a wider screen. Opened already, it
  * is that one.
  */
+/**
+ * Opens the recipe chooser for an open meal: its "planen" link ("Selbst wählen" beside a
+ * suggestion, the "+" of an open place, the pen sign "Ändern" of a suggestion on the board).
+ */
+export async function choose(page: Page, name: string) {
+  const cell = meal(page, name);
+  await expect(cell).toBeVisible();
+  await cell.getByRole("link", { name: `${name} planen` }).click();
+}
+
+/** An open meal: its "planen" link, or a suggestion standing in it. */
+export const open = (page: Page, name: string) =>
+  meal(page, name)
+    .getByRole("link", { name: `${name} planen` })
+    .or(meal(page, name).getByRole("group", { name: "Vorschlag" }))
+    .first();
+
 export async function openPen(page: Page, name: string): Promise<Locator> {
   const pen = page.getByRole("dialog", { name, exact: true });
   if (!(await pen.isVisible())) {
@@ -47,10 +64,11 @@ export async function closePen(page: Page) {
  * pen's sheet on a phone.
  */
 export async function persons(page: Page, name: string): Promise<Locator> {
-  // The app's own rule for the stepper on the line (the `tablet` variant in globals.css),
-  // not whether it shows yet: right after a page change the line may not be drawn.
+  // The app's own rule for the stepper on the line (the `tablet` variant in globals.css, up
+  // to `lg`: from 64rem on the week is a board, whose persons are in the pen's panel), not
+  // whether it shows yet: right after a page change the line may not be drawn.
   const wide = await page.evaluate(
-    () => matchMedia("(width >= 46rem) and (height >= 30rem)").matches,
+    () => matchMedia("(width >= 46rem) and (height >= 30rem) and (width < 64rem)").matches,
   );
   return wide ? meal(page, name) : openPen(page, name);
 }
@@ -60,7 +78,8 @@ export async function persons(page: Page, name: string): Promise<Locator> {
  * sheet "Mehr zur Woche" on a phone's week, which this opens.
  */
 export async function weekMore(page: Page): Promise<Locator | Page> {
-  if (!onPhone(page)) return page;
+  // A phone has them in "Mehr", and so has the board from 64rem on (30 November 2026).
+  if (!onPhone(page) && page.viewportSize()!.width < 1024) return page;
   await page.getByRole("button", { name: "Mehr", exact: true }).click();
   const more = page.getByRole("dialog", { name: "Mehr zur Woche" });
   await expect(more).toBeVisible();

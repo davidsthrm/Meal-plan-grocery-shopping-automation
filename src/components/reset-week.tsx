@@ -94,14 +94,15 @@ export function ResetWeek({
       ) : (
         <button
           type="button"
-          className="btn btn-small max-sm:w-[2.6rem] max-sm:px-0"
+          className="btn btn-small max-sm:w-[2.6rem] max-sm:px-0 lg:w-[2.6rem] lg:px-0"
           aria-label="Ganze Woche leeren"
           title="Woche leeren"
           onClick={() => setAsking(true)}
         >
           <EraserIcon />
-          {/* On a phone the sign alone: the plan's actions stay in one row. */}
-          <span className="max-sm:hidden">Woche leeren</span>
+          {/* On a phone the sign alone: the plan's actions stay in one row. On the board too,
+              which has the fewest controls in its row (30 November 2026). */}
+          <span className="max-sm:hidden lg:hidden">Woche leeren</span>
         </button>
       )}
     </form>

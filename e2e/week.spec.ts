@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { meal, onePane, plan, weekMore } from "./helpers";
+import { choose, meal, onePane, plan, weekMore } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -45,7 +45,12 @@ test("a saved plan is read, with what there is today on top and a pen for a chan
   // What there is to eat today stands on top of the running week. The test user has a name,
   // so the greeting above says the day and the card does not repeat it.
   await expect(page.getByRole("region", { name: "Heute" })).toContainText("Pilzrisotto");
-  await expect(page.getByText(new RegExp(`^${now.weekday}, \\d`)).first()).toBeVisible();
+  // On the board (from 64rem) today's column says the day instead, so the week fits.
+  if (page.viewportSize()!.width >= 1024) {
+    await expect(page.getByRole("heading", { name: `${now.weekday} Heute` })).toBeVisible();
+  } else {
+    await expect(page.getByText(new RegExp(`^${now.weekday}, \\d`)).first()).toBeVisible();
+  }
 
   // Done planning. The controls go, the meals stay.
   await page.getByRole("button", { name: "Plan speichern" }).click();
@@ -171,7 +176,7 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   test.skip(onPhone(page), "an iPad or a laptop");
   await page.goto("/woche?w=2027-03-01");
   // One tap away, like eating out.
-  await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
+  await choose(page, "Dienstag Mittag");
   await page.getByRole("button", { name: "Oma Heidrun" }).click();
   // The page for one meal stays and says what was planned; only then back to the week.
   await expect(page.getByText("Geplant: Oma Heidrun")).toBeVisible();
@@ -179,7 +184,7 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   await expect(meal(page, "Dienstag Mittag")).toContainText("Oma Heidrun");
   await expect(meal(page, "Dienstag Mittag")).not.toContainText("Noch kein Rezept dazu");
   // Typed in, it is the same meal.
-  await page.getByRole("link", { name: "Mittwoch Mittag planen" }).click();
+  await choose(page, "Mittwoch Mittag");
   await page.getByLabel("Eigener Eintrag").fill("oma heidrun");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByText("Geplant: Oma Heidrun")).toBeVisible();
@@ -188,7 +193,7 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   await expect(meal(page, "Mittwoch Mittag")).not.toContainText("Noch kein Rezept dazu");
 
   // Anything else that needs no recipe says so once.
-  await page.getByRole("link", { name: "Donnerstag Abend planen" }).click();
+  await choose(page, "Donnerstag Abend");
   await page.getByLabel("Eigener Eintrag").fill("Pizza bestellen");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await expect(page.getByText("Geplant: Pizza bestellen")).toBeVisible();

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
-import { meal, openPen, persons } from "./helpers";
+import { choose, meal, open, openPen, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -42,9 +42,10 @@ test("an empty week waits to be asked: a suggestion comes on request", async ({ 
   await expect(monday.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Plan vervollständigen" }).click();
+  await expect(page.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Was könnten wir kochen/ })).toHaveCount(0);
   // Completed, the week meets what the household aims for.
-  expect(await count(page, "Vegetarisch")).toBeGreaterThanOrEqual(3);
+  await expect.poll(() => count(page, "Vegetarisch")).toBeGreaterThanOrEqual(3);
   expect(await count(page, "Fisch")).toBeGreaterThanOrEqual(1);
   expect(await count(page, "Fleisch")).toBeLessThanOrEqual(2);
   expect(await count(page, "Geflügel")).toBeLessThanOrEqual(2);
@@ -88,7 +89,7 @@ test("what someone wants to cook is suggested first, until it is planned", async
 
 test("a meal can be something without a recipe, and be emptied again", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Montag Abend planen" }).click();
+  await choose(page, "Montag Abend");
   await expect(page.getByRole("heading", { name: "Abendessen planen" })).toBeVisible();
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
@@ -106,13 +107,13 @@ test("a meal can be something without a recipe, and be emptied again", async ({ 
   await expect(meal(page, "Montag Abend")).not.toContainText("Vesper");
 
   await (await openPen(page, "Montag Abend")).getByRole("button", { name: "Entfernen" }).click();
-  await expect(page.getByRole("link", { name: "Montag Abend planen" })).toBeVisible();
+  await expect(open(page, "Montag Abend")).toBeVisible();
   await expect(meal(page, "Montag Abend")).not.toContainText("bei Oma");
 });
 
 test("one meal after the other is planned without going back to the week", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Montag Mittag planen" }).click();
+  await choose(page, "Montag Mittag");
   await expect(page.getByRole("status").first()).toHaveText("Noch nichts geplant");
   await page.getByPlaceholder("Titel oder Zutat").fill("pilz");
   await page
@@ -130,7 +131,7 @@ test("one meal after the other is planned without going back to the week", async
 
   // Tuesday's lunch is planned already: the next open meal is its dinner.
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
+  await choose(page, "Dienstag Mittag");
   await page.getByRole("button", { name: "Reste" }).click();
   // Left before it is stored, the meal would still be open.
   await expect(page.getByText("Geplant: Reste")).toBeVisible();
@@ -145,7 +146,7 @@ test("one meal after the other is planned without going back to the week", async
 
 test("a cake is planned as written, and a side dish can join a meal", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Dienstag Mittag planen" }).click();
+  await choose(page, "Dienstag Mittag");
   // The list under the search field answers while typing; a recipe is planned from it.
   await page.getByPlaceholder("Titel oder Zutat").fill("kuch");
   await page
@@ -209,13 +210,13 @@ test("a recipe found while browsing is put on the plan from its own page", async
 
 test("all weeks are listed month by month and lead back to their plan", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
-  await page.getByRole("link", { name: "Montag Abend planen" }).click();
+  await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(meal(page, "Montag Abend")).toContainText("Vesper");
 
   // The week is far ahead of today; the list reaches eight weeks ahead and back from there.
-  await page.getByRole("link", { name: "Alle Wochen" }).click();
+  await (await weekMore(page)).getByRole("link", { name: "Alle Wochen" }).click();
   await expect(page.getByRole("heading", { name: "Alle Wochen" })).toBeVisible();
   await expect(
     page.getByText("Diese Woche").or(page.getByText("Nächste Woche")).first(),
