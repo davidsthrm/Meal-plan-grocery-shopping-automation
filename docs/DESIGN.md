@@ -189,16 +189,13 @@ The paper metaphors in motion:
   the household saw them stacked on 23 November 2026. Since 29 November 2026 a phone does
   not plan, and these rows stand on the iPad and the laptop only. While "Woche leeren?" is asked, the question and its two answers stand in place of
   the other actions: beside them they broke the row onto four (audit, 24 November 2026). A
-  suggestion's two buttons share a row the same way: "Gute Idee!" and "Was anderes", which
-  as "Lieber was anderes" took a second row. "Gute Idee!" is green words on the green's
-  pastel, apart from the grey "Was anderes": as a solid green button it stood up to five
-  times on an empty week, and "Speichern" was no longer the one green button (D9, audit, 24
-  November 2026).
+  suggestion's choices are rows of the meal's pane since 30 November 2026, "Übernehmen" in
+  the green's words: as a solid green button it stood up to five times on an empty week,
+  and "Speichern" was no longer the one green button (D9, audit, 24 November 2026).
 - A meal's pen on the week opens a sheet of rows (`ActionSheet` in
   `src/components/action-sheet.tsx`, the same as a note's pen): on a phone from the foot of
   the screen, from the `tablet` variant on a panel 21rem wide that hangs at the pen, below
-  it where it fits, else above, and where neither fits beside it (a meal on the board),
-  its right edge at the pen's, never past the screen's
+  it where it fits, else above, its right edge at the pen's, never past the screen's
   edges, placed again when a row unfolds, the page scrolls or the screen turns, as the Merkzettel
   places itself. The panel dims nothing; a tap beside it or
   Escape closes it, and the tap lands on nothing under it. Tab stays inside it, Enter on the
@@ -206,8 +203,26 @@ The paper metaphors in motion:
   the words, with a tint for a mouse (`.pen-row`). Decided on 25 November 2026: the household
   plans on the iPad and wanted the app thought out for an iPad and a laptop, where a sheet
   across the whole width stood far from the pen it came from. Asked for less motion, it
-  fades. Where planning happens and there is room, the persons' stepper stays on the meal's
-  line from the tablet width on, and the sheet leaves it out.
+  fades.
+- A meal's pane on an iPad and a laptop (`ActionSheet` as a `pane`, `.action-sheet[data-pane]`,
+  [PLANNING.md](PLANNING.md#the-meals-pane)) stands at the right edge, `--pane-width` (21rem)
+  wide, from the week's top edge down to the screen's foot, higher where its rows need the
+  room (below the week's top a laptop's screen left it 480px), or from the screen's top once
+  the page is scrolled past it; a hairline and a rounded corner at its top left, a soft shadow
+  towards the page. It comes in from the right in 260ms on `--ease-drawer` and goes back
+  there in 200ms; asked for less motion, it fades. It is a dialog that is not modal: nothing
+  is dimmed and the page stays in use. Only the week makes room for it (`.week-sheet` ends
+  where the pane begins); the header, the greeting and the row of the plan's actions keep
+  their width, as a document beside its inspector on an iPad. On the board a day keeps
+  7.5rem and the week scrolls sideways where seven do not fit beside the pane: with the
+  whole page narrowed, dishes broke into syllables at 1180px, the row of actions wrapped and
+  the pane lay over the Merkzettel. The meal is scrolled into sight. The meal is a button over its whole place (`.pen-whole`): under a
+  mouse a quiet tint of the ink, pressed or open the green's pastel with a ring of the
+  green, both multiplied so that the meal's words stay as dark, so that the week shows which meal the pane is about; an open meal shows a "+" in
+  the muted ink at its foot, nothing more. Another meal tapped takes the pane without its
+  entrance. Escape or "Fertig" closes it, and the focus goes back to the meal. Picked on 30
+  November 2026 over signs in the cells, which were too many and too small, and over the
+  panel at the meal, which lay over the week.
 - A phone's screen has one "Mehr" for what it does not show, at the right end of its head
   beside the heading (`SheetButton`, `btn btn-small`). It opens the pen's sheet
   (`ActionSheet`, its rows `.pen-row`, each a sign and its words). Picked from drafts on 29
@@ -243,9 +258,11 @@ The paper metaphors in motion:
 - The week plan answers a tap before the server does: a tap showed only a busy button until
   the whole page came back, and planning felt slow (November 2026). A form says what it
   does (`data-does`: `plan`, `clear`, `place`, `add`), its button carries `data-pending`
-  while it is on its way (`SubmitButton`), and styles alone show the result: a suggestion
-  taken reads as planned, a meal emptied pales and is struck out and nothing else in it can
-  be tapped, a recipe placed stands where its button was. Nothing is stored in the browser,
+  while it is on its way (`SubmitButton`), and styles alone show the result: a recipe placed
+  stands where its button was. A form of a meal's pane goes with the pane at once, so the
+  pen keeps what it does until the page comes back with the meal changed (`data-doing`,
+  `MealPen`): a suggestion taken reads as planned, a meal emptied pales and is struck out and
+  nothing else in it can be tapped. Nothing is stored in the browser,
   and it ends by itself when the form is answered, also when the server refuses. The
   servings stepper (`ServingsStepper`) shows the number of the tap on its way. Nothing
   travels, so less motion changes nothing.

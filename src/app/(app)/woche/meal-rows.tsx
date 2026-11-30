@@ -25,8 +25,7 @@ import { MoveMeal, type GridMeal } from "./move-meal";
  * What a planned meal's pen holds, each a row of its sheet: how many it is for, cooking it,
  * another dish or something with it, its foods, cooking more for leftovers, another day, and
  * removing it. The same on a phone, an iPad and a laptop: a phone plans too, when the iPad is
- * out of reach (30 November 2026). On the iPad upright the persons are on the line instead
- * (`personsClassName`).
+ * out of reach (30 November 2026). On an iPad and a laptop they are the meal's pane.
  */
 export function MealRows({
   week,
@@ -39,7 +38,6 @@ export function MealRows({
   leftoversOn,
   moves,
   what,
-  personsClassName = "",
 }: {
   week: IsoDate;
   date: IsoDate;
@@ -56,7 +54,6 @@ export function MealRows({
   moves: GridMeal[];
   /** The meal in words: "Montag Abend". */
   what: string;
-  personsClassName?: string;
 }) {
   const where = (
     <>
@@ -77,7 +74,7 @@ export function MealRows({
   return (
     <>
       {items.length > 0 && (
-        <div className={`pen-row-block ${personsClassName}`}>
+        <div className="pen-row-block">
           <PersonIcon />
           <ul className="min-w-0 flex-1 space-y-2">
             {items.map((item) => {
@@ -179,21 +176,13 @@ export function MealRows({
             extra={slot.extra ?? 0}
             leftoversOn={leftoversOn[0] ?? null}
             what={what}
-            pen={null}
             className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
           />
         </div>
       )}
       {canCookMore && (
         <PenFold icon={<StackIcon />} label="Mehr kochen für Reste">
-          <CookMore
-            week={week}
-            date={date}
-            meal={meal}
-            servings={servings}
-            later={later}
-            pen={null}
-          />
+          <CookMore week={week} date={date} meal={meal} servings={servings} later={later} />
         </PenFold>
       )}
       {meal !== "coffee" && (

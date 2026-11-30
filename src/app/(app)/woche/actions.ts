@@ -76,18 +76,6 @@ function afterPlanning(form: FormData, input: { week: string; date: string; meal
   );
 }
 
-/**
- * Back to the week at the meal, with its pen still open where a saved meal was changed with
- * it (the form says `stift`): only "Fertig" puts the pen down. One step of the persons closed
- * it, and the next tap landed on a meal to read (audit, 24 November 2026).
- */
-function backToMeal(form: FormData, input: { week: string; date: string; meal: string }): never {
-  const pen = `${input.date}.${input.meal}`;
-  if (form.get("stift") !== pen) backToWeek(input.week, input.date);
-  revalidatePath("/woche");
-  redirect(`/woche?w=${input.week}&stift=${pen}#tag-${input.date}`);
-}
-
 function backToExtras(week: string): never {
   revalidatePath("/woche");
   redirect(`/woche?w=${week}&t=extra`);
@@ -423,7 +411,7 @@ export async function changeServings(form: FormData): Promise<void> {
     input.recipe,
     input.servings === 0 ? null : input.servings,
   );
-  backToMeal(form, input);
+  backToWeek(input.week, input.date);
 }
 
 /**
@@ -455,7 +443,7 @@ export async function cookMoreOfMeal(form: FormData): Promise<void> {
     input.extra,
     later,
   );
-  backToMeal(form, input);
+  backToWeek(input.week, input.date);
 }
 
 /**
@@ -475,7 +463,7 @@ export async function changeExtraPortions(form: FormData): Promise<void> {
     input.meal,
     input.extra,
   );
-  backToMeal(form, input);
+  backToWeek(input.week, input.date);
 }
 
 /** Adds a recipe to the week outside its meals. */

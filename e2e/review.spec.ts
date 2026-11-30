@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
-import { choose } from "./helpers";
+import { choose, openPen } from "./helpers";
 
 let waiting: { jobId: string; batchId: string };
 
@@ -113,7 +113,11 @@ test("a meal planned as text gets its recipe from an upload started there", asyn
 
   // The cookbook has no such recipe: the meal says so and offers to upload the page.
   await expect(lunch).toContainText("Noch kein Rezept dazu");
-  await page.getByRole("link", { name: "Mittwoch Mittag: Rezept hinzufügen" }).click();
+  await (
+    await openPen(page, "Mittwoch Mittag")
+  )
+    .getByRole("link", { name: "Mittwoch Mittag: Rezept hinzufügen" })
+    .click();
   await expect(page.getByRole("heading", { name: "Topinambursuppe" })).toBeVisible();
   await expect(page.getByText("Für Mittwoch Mittag")).toBeVisible();
   await expect(page.getByLabel("Foto aufnehmen")).toBeAttached();
@@ -128,7 +132,7 @@ test("a meal planned as text gets its recipe from an upload started there", asyn
 
   // Approved, the recipe stands on the meal instead of the text.
   await page.waitForURL("**/woche?w=2027-03-01**");
-  await expect(lunch.getByRole("link", { name: "Topinambursuppe" })).toBeVisible();
+  await expect(lunch).toContainText("Topinambursuppe");
   await expect(lunch).not.toContainText("Noch kein Rezept dazu");
   // The batch has done what it was uploaded for.
   await page.goto(`/import/${waiting.batchId}`);
@@ -145,7 +149,11 @@ test("a recipe is photographed from its meal, with more from the gallery, and re
   await page.getByLabel("Eigener Eintrag").fill("Linsensuppe nach Oma");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
-  await lunch.getByRole("link", { name: "Donnerstag Mittag: Rezept hinzufügen" }).click();
+  await (
+    await openPen(page, "Donnerstag Mittag")
+  )
+    .getByRole("link", { name: "Donnerstag Mittag: Rezept hinzufügen" })
+    .click();
   await expect(page.getByRole("heading", { name: "Linsensuppe nach Oma" })).toBeVisible();
 
   // The camera's tile is the camera itself: what it took is shown at once, in order.

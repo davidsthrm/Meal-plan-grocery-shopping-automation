@@ -22,7 +22,7 @@ function wide(page: Page): boolean {
   return !!size && size.width >= 736 && size.height >= 480;
 }
 
-test("on an iPad the pen's panel hangs at the pen, and the persons stay on the line @webkit", async ({
+test("on an iPad upright a meal opens its pane at the right edge, the persons in it @webkit", async ({
   page,
   browserName,
 }) => {
@@ -32,36 +32,40 @@ test("on an iPad the pen's panel hangs at the pen, and the persons stay on the l
   await page.goto(`/woche?w=${WEEK}`);
   await plan(page, "Montag Mittag", "Pilzrisotto");
   const lunch = meal(page, "Montag Mittag");
-  await expect(lunch.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
+  // The persons are a word on the line, their stepper is in the pane (30 November 2026).
+  await expect(lunch).toContainText("4 Pers.");
+  await expect(lunch.getByRole("button", { name: "Mehr von Pilzrisotto" })).toHaveCount(0);
 
   const button = lunch.getByRole("button", { name: "Montag Mittag bearbeiten" });
-  // By keyboard: the pen is a button, the panel takes the focus, Escape gives it back.
+  // By keyboard: the meal is a button, the pane takes the focus, Escape gives it back.
   await button.focus();
   await page.keyboard.press("Enter");
-  const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
-  await expect(panel).toBeVisible();
-  const at = (await button.boundingBox())!;
-  const hangs = (await panel.boundingBox())!;
-  expect(hangs.width).toBeLessThan(400);
-  // Below the pen or above it, its right edge at the pen's.
-  const below = hangs.y >= at.y + at.height - 1;
-  const above = hangs.y + hangs.height <= at.y + 1;
-  expect(below || above).toBe(true);
-  expect(Math.abs(hangs.x + hangs.width - (at.x + at.width))).toBeLessThan(16);
-  // The persons are not in it twice.
-  await expect(panel.getByRole("button", { name: "Mehr von Pilzrisotto" })).toHaveCount(0);
+  const pane = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
+  await expect(pane).toBeVisible();
+  const side = (await pane.boundingBox())!;
+  expect(side.width).toBeLessThan(400);
+  expect(side.x + side.width).toBeGreaterThan(page.viewportSize()!.width - 2);
+  // The meal stays in sight beside it.
+  await expect
+    .poll(async () => {
+      const box = (await lunch.boundingBox())!;
+      return box.x + box.width;
+    })
+    .toBeLessThanOrEqual(side.x);
+  await expect(pane.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
   // Safari's Tab visits form fields only; Option+Tab visits every button and link.
   await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
-  await expect(panel.locator(":focus")).toHaveCount(1);
+  await expect(pane.locator(":focus")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
+  await expect(pane).toHaveCount(0);
   await expect(button).toBeFocused();
 
-  // A tap beside it closes it too, and lands on nothing under it.
-  await button.click();
-  await expect(panel).toBeVisible();
-  await page.mouse.click(5, 5);
-  await expect(panel).toHaveCount(0);
+  // A tap on the meal opens it again, and one on the next meal takes it there.
+  await lunch.click();
+  await expect(pane).toBeVisible();
+  await meal(page, "Dienstag Mittag").click();
+  await expect(page.getByRole("dialog", { name: "Dienstag Mittag", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
 });
 
 test("a meal moves to a free place of its week with its persons", async ({ page }) => {

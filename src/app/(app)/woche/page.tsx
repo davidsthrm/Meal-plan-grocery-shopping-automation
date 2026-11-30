@@ -7,15 +7,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   ArrowIcon,
+  BookIcon,
   CalendarIcon,
+  CameraIcon,
   ChartIcon,
   DiceIcon,
   PenIcon,
-  PersonIcon,
   PlusIcon,
   PrinterIcon,
   TickIcon,
-  TrashIcon,
   WishIcon,
 } from "@/components/icons";
 import { ListMemory } from "@/components/list-return";
@@ -93,7 +93,6 @@ import { loadSeasonalFoods, withSeason } from "@/server/season";
 import { isSaved, loadExtras, loadHistory, loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
 import { onTablet } from "@/server/tablet";
-import { CookMore, ExtraPortions } from "./cook-more";
 import { MealPen } from "./meal-pen";
 import { MealRows } from "./meal-rows";
 import { MealSection, MealUndoBar } from "./meal-undo";
@@ -105,8 +104,6 @@ import { WeekBoard } from "./week-board";
 import {
   acceptSuggestions,
   changeExtraServings,
-  changeServings,
-  clearSlot,
   needsNoRecipe,
   describeExtra,
   planExtra,
@@ -150,10 +147,6 @@ export default async function WeekPage(props: PageProps<"/woche">) {
   const askedFor = one(params.frage) ?? "";
   const draw = Math.max(0, Math.floor(Number(one(params.v)) || 0));
   const placingId = one(params.rezept) ?? null;
-  // The one meal of a saved plan someone took the pen to.
-  const pen = one(params.stift) ?? "";
-  // The meal someone is cooking more of: "Mehr kochen" is open under it.
-  const cookingMore = one(params.mehr) ?? "";
 
   const [library, seasonal, slots, nextSlots, history, extras, saved, self] = await Promise.all([
     libraryRead,
@@ -302,13 +295,10 @@ export default async function WeekPage(props: PageProps<"/woche">) {
           canAsk={date >= now && meal !== "coffee" && !saved}
           recipeOf={recipeOf}
           placing={placing}
-          locked={saved && !placing && pen !== `${date}.${meal}`}
-          withPen={saved && pen === `${date}.${meal}`}
           later={laterMeals(date, meal)}
           servings={household.defaultServings}
           leftoversOf={leftoversOf(slotAt(date, meal))}
           leftoversOn={leftoversOn(slotAt(date, meal))}
-          cookingMore={cookingMore === `${date}.${meal}`}
           moves={moves}
         />
       ))}
@@ -843,38 +833,9 @@ function Extras({
 }
 
 /**
- * How much a meal of a saved plan is cooked for, to read: a person's sign and the number
- * beside the dish, as on the stepper; a recipe's own unit ("1 Springform (Ø 26 cm)") goes
- * below it, where it does not squeeze the name.
- */
-function ServingsSaid({
-  servings,
-  unit,
-  usual,
-}: {
-  servings: number;
-  unit: string | null;
-  /** As many as the household is: the board does not say it (`.usual-servings`). */
-  usual: boolean;
-}) {
-  const amount = plannedText(servings, unit);
-  if (unit !== null) return <p className="col-span-2 mt-0.5 text-sm text-muted">{amount}</p>;
-  return (
-    <span
-      className={`inline-flex items-center gap-1 text-sm leading-snug text-muted tabular-nums ${usual ? "usual-servings" : ""}`}
-      title={amount}
-    >
-      <PersonIcon />
-      <span aria-hidden>{servings}</span>
-      <span className="sr-only">{amount}</span>
-    </span>
-  );
-}
-
-/**
- * How much a meal is cooked for while it is planned, on a phone: "4 Pers." beside the dish,
- * a recipe's own unit below it. The stepper is in the pen's sheet there, and on the line
- * from the tablet width on (decided on 25 November 2026).
+ * How much a meal is cooked for: "4 Pers." beside the dish, a recipe's own unit below it.
+ * The stepper is in the meal's pane (decided on 25 November 2026, on the iPad upright too
+ * since 30 November 2026).
  */
 function ServingsQuiet({
   servings,
@@ -887,20 +848,16 @@ function ServingsQuiet({
   usual: boolean;
 }) {
   const amount = plannedText(servings, unit);
-  if (unit !== null) return <p className="text-sm text-muted tablet:max-lg:hidden">{amount}</p>;
+  if (unit !== null) return <p className="text-sm text-muted">{amount}</p>;
   return (
     <span
-      className={`pt-0.5 text-sm whitespace-nowrap text-muted tabular-nums tablet:max-lg:hidden ${usual ? "usual-servings" : ""}`}
+      className={`pt-0.5 text-sm whitespace-nowrap text-muted tabular-nums ${usual ? "usual-servings" : ""}`}
     >
       <span aria-hidden>{servings} Pers.</span>
       <span className="sr-only">{amount}</span>
     </span>
   );
 }
-
-/** A meal's action shown as a sign: round, large enough for a finger. */
-const ICON_ACTION =
-  "-mx-1 flex size-11 items-center justify-center rounded-full text-muted hover:bg-accent-soft hover:text-accent";
 
 interface CellProps {
   week: IsoDate;
@@ -918,10 +875,6 @@ interface CellProps {
   recipeOf: ReadonlyMap<string, RecipeSummary>;
   /** The recipe that is being put somewhere, if the page was opened for that. */
   placing: RecipeSummary | null;
-  /** The plan is saved: the meal is shown to read, with a pen to change it. */
-  locked: boolean;
-  /** The plan is saved and someone took the pen to this meal. */
-  withPen: boolean;
   /** The open meals after this one where leftovers can go. */
   later: { date: IsoDate; meal: Meal }[];
   /** How many persons the household cooks for. */
@@ -930,8 +883,6 @@ interface CellProps {
   leftoversOf: string | undefined;
   /** For a meal cooked for leftovers: the meals they are eaten at, where planned. */
   leftoversOn: { date: IsoDate; meal: Meal }[];
-  /** "Mehr kochen" is open under this meal. */
-  cookingMore: boolean;
   /** Every meal of the week, for "Auf einen anderen Tag". */
   moves: GridMeal[];
 }
@@ -947,17 +898,14 @@ function MealCell({
   canAsk,
   recipeOf,
   placing,
-  locked,
-  withPen,
   later,
   servings,
   leftoversOf,
   leftoversOn,
-  cookingMore,
   moves,
 }: CellProps) {
   // The suggestion the meal shows: the one asked for, or else an idea offered unasked.
-  const shown = proposal ?? hint;
+  const shown = placing ? undefined : (proposal ?? hint);
   const ask = (again: number) => `/woche?w=${week}&frage=${date}.${meal}&v=${again}#tag-${date}`;
   const where = (
     <>
@@ -966,14 +914,8 @@ function MealCell({
       <input type="hidden" name="meal" value={meal} />
     </>
   );
-  const choose = (mode: "replace" | "add") =>
-    `/woche/auswahl?w=${week}&d=${date}&m=${meal}&modus=${mode}`;
+  const choose = `/woche/auswahl?w=${week}&d=${date}&m=${meal}&modus=replace`;
   const what = `${weekdayLong(date)} ${MEAL_NAME[meal]}`;
-  // "Mehr kochen" for a meal cooked for persons that has no extra portions yet.
-  const canCookMore =
-    slot?.kind === "recipes" &&
-    !(slot.extra ?? 0) &&
-    slot.items.some((item) => !recipeOf.get(item.recipeId)?.servings?.unit);
   // From tablet width on lunch and dinner stand side by side under the day, coffee below
   // lunch. On the board each is a row across the week, Sunday's coffee a row of its own
   // under dinner, so that lunch and dinner stay level on every day.
@@ -989,106 +931,26 @@ function MealCell({
   // Every planned meal has an edge: grey where its dish has no kind or it has no recipe.
   const edge = first ? (recipeTone(first)?.className ?? "kind-none") : slot ? "kind-none" : "";
   const cell = `meal-cell min-w-0 ${column} ${edge}`;
+  // A typed meal the cookbook has no recipe for.
+  const noRecipe = slot?.kind === "free_text" && !namedMeal(slot.label);
 
-  // A saved plan is read, not planned: what there is, and a small pen for a change.
-  if (locked) {
-    return (
-      <section aria-label={what} className={cell}>
-        <p className="eyebrow flex items-center justify-between gap-2">
-          <span className={meal !== "coffee" ? "meal-label" : undefined}>{MEAL_NAME[meal]}</span>
-          <Link
-            href={`/woche?w=${week}&stift=${date}.${meal}#tag-${date}`}
-            scroll={false}
-            className="-my-2 flex size-11 items-center justify-center rounded-full text-muted hover:text-accent"
-            aria-label={`${what} bearbeiten`}
-          >
-            <PenIcon />
-          </Link>
-        </p>
-        {slot?.kind === "recipes" && (
-          <ul className="space-y-1.5">
-            {slot.items.map((item) => {
-              const recipe = recipeOf.get(item.recipeId);
-              return (
-                // How much it is cooked for stands beside the dish, as the stepper does while
-                // planning: a line below it went unseen (23 November 2026).
-                <li
-                  key={item.recipeId}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 lg:grid-cols-1"
-                >
-                  <KindTitle
-                    recipe={recipe}
-                    id={item.recipeId}
-                    week={week}
-                    day={date}
-                    servings={{ planned: item.servings, extra: slot.extra }}
-                  />
-                  <ServingsSaid
-                    servings={item.servings}
-                    unit={recipe?.servings?.unit ?? null}
-                    usual={item.servings === servings}
-                  />
-                </li>
-              );
-            })}
-            {(slot.foods?.length ?? 0) > 0 && (
-              <li className="text-sm">
-                <span className="text-muted">Dazu: </span>
-                {slot.foods?.map(foodText).join(", ")}
-              </li>
-            )}
-            {(slot.extra ?? 0) > 0 && (
-              <li className="text-sm font-semibold text-accent">
-                + {slot.extra === 1 ? "1 Extra-Portion" : `${slot.extra} Extra-Portionen`} für Reste
-              </li>
-            )}
-          </ul>
-        )}
-        {slot && slot.kind !== "recipes" && (
-          <SlotName className={`font-semibold ${slot.kind === "skipped" ? "text-muted" : ""}`}>
-            {slotText(slot)}
-            {leftoversOf && <span className="font-normal text-muted"> {leftoversOf}</span>}
-          </SlotName>
-        )}
-        {slot?.kind === "free_text" && (slot.foods?.length ?? 0) > 0 && (
-          <p className="text-sm text-muted">{slot.foods?.map(foodText).join(", ")}</p>
-        )}
-        {!slot && <p className="text-muted">Noch offen</p>}
-      </section>
-    );
-  }
-
-  // A saved meal keeps its pen while it is changed: only "Fertig" puts it down.
-  const pen = withPen ? `${date}.${meal}` : null;
-  // While planning, a planned meal is one line: its dish, how many it is for and one pen;
-  // what the row of signs under it held is in the pen's sheet (decided on 25 November 2026).
-  const calm = !!slot && !withPen && !placing;
+  // A meal reads as what there is: its dishes, how many they are for where it is not the
+  // household, what goes with them. Everything that changes it is in its pane (`MealPen`),
+  // which a tap anywhere on it opens; while a recipe is placed, its button instead.
   const body = (
     <>
       {slot?.kind === "recipes" && (
-        <ul className={calm ? "space-y-1.5" : "mt-1 space-y-2"}>
+        <ul className="space-y-1.5">
           {slot.items.map((item) => {
             const recipe = recipeOf.get(item.recipeId);
             const unit = recipe?.servings?.unit ?? null;
-            const stepper = (
-              <ServingsStepper
-                action={changeServings}
-                fields={{ week, date, meal, recipe: item.recipeId, ...(pen && { stift: pen }) }}
-                servings={item.servings}
-                unit={unit}
-                title={recipe?.title ?? "dem Rezept"}
-              />
-            );
             return (
-              // The stepper next to the name; one with a unit of its own goes below it. While
-              // planning on a phone the persons are a quiet word there, the stepper is in the
-              // pen's sheet; from the tablet width on it stays on the line.
               <li
                 key={item.recipeId}
                 className={
                   unit
                     ? "space-y-1.5"
-                    : `grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 lg:grid-cols-1 lg:justify-items-start ${calm ? "items-start tablet:items-center" : "items-center"}`
+                    : "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 lg:grid-cols-1 lg:justify-items-start"
                 }
               >
                 <KindTitle
@@ -1097,33 +959,25 @@ function MealCell({
                   week={week}
                   day={date}
                   servings={{ planned: item.servings, extra: slot.extra }}
+                  plain={!placing}
                 />
-                {calm ? (
-                  <>
-                    <ServingsQuiet
-                      servings={item.servings}
-                      unit={unit}
-                      usual={item.servings === servings}
-                    />
-                    <div className="hidden tablet:max-lg:block">{stepper}</div>
-                  </>
-                ) : (
-                  stepper
-                )}
+                <ServingsQuiet
+                  servings={item.servings}
+                  unit={unit}
+                  usual={item.servings === servings}
+                />
               </li>
             );
           })}
         </ul>
       )}
-      {/* What goes with the recipes and has none: words on the line while planning, the
-          pen's sheet changes it; a tap away from being changed on a saved meal's pen. */}
-      {calm && slot?.kind === "recipes" && (slot.foods?.length ?? 0) > 0 && (
+      {slot?.kind === "recipes" && (slot.foods?.length ?? 0) > 0 && (
         <p className="mt-1 text-sm">
           <span className="text-muted">Dazu: </span>
           {slot.foods?.map(foodText).join(", ")}
         </p>
       )}
-      {calm && slot?.kind === "recipes" && (slot.extra ?? 0) > 0 && (
+      {slot?.kind === "recipes" && (slot.extra ?? 0) > 0 && (
         <p className="mt-1 text-sm font-semibold text-accent">
           + {slot.extra === 1 ? "1 Extra-Portion" : `${slot.extra} Extra-Portionen`} für Reste
           {leftoversOn[0] && (
@@ -1131,34 +985,8 @@ function MealCell({
           )}
         </p>
       )}
-      {!calm && slot?.kind === "recipes" && (slot.foods?.length ?? 0) > 0 && (
-        <Link
-          href={`/woche/lebensmittel?w=${week}&d=${date}&m=${meal}`}
-          className="mt-1.5 flex min-h-11 items-center text-sm"
-          aria-label={`${what}: dazu ${slot.foods?.map(foodText).join(", ")}, ändern`}
-        >
-          <span>
-            <span className="text-muted">Dazu: </span>
-            {slot.foods?.map(foodText).join(", ")}
-          </span>
-        </Link>
-      )}
-      {!calm && slot?.kind === "recipes" && (slot.extra ?? 0) > 0 && (
-        <ExtraPortions
-          week={week}
-          date={date}
-          meal={meal}
-          extra={slot.extra ?? 0}
-          leftoversOn={leftoversOn[0] ?? null}
-          what={what}
-          pen={pen}
-        />
-      )}
-
       {slot && slot.kind !== "recipes" && (
-        <SlotName
-          className={`${calm ? "" : "mt-1"} font-semibold ${slot.kind === "skipped" ? "text-muted" : ""}`}
-        >
+        <SlotName className={`font-semibold ${slot.kind === "skipped" ? "text-muted" : ""}`}>
           {slotText(slot)}
           {leftoversOf && <span className="font-normal text-muted"> {leftoversOf}</span>}
         </SlotName>
@@ -1166,58 +994,111 @@ function MealCell({
       {slot?.kind === "free_text" && (slot.foods?.length ?? 0) > 0 && (
         <p className="text-sm text-muted">{slot.foods?.map(foodText).join(", ")}</p>
       )}
-      {/*
-        A typed meal the cookbook has no recipe for: the page can be photographed right now,
-        while the week is planned, or the recipe pasted or typed, and it takes the place of
-        the text.
-      */}
-      {slot?.kind === "free_text" && !namedMeal(slot.label) && !placing && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-note px-3 py-1.5 text-sm">
-          <span className="text-note-ink">Noch kein Rezept dazu</span>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {/* Photo, pasted text or typed: chosen on the next page, the camera one tap on. */}
-            <Link
-              href={`/rezepte/hinzufuegen?${new URLSearchParams({ d: date, m: meal })}`}
-              className="btn btn-small min-h-11 border-note-line bg-white/60"
-              aria-label={`${what}: Rezept hinzufügen`}
-            >
-              Rezept hinzufügen
-            </Link>
-            <form action={needsNoRecipe}>
-              {where}
-              <SubmitButton
-                className="min-h-11 font-semibold text-note-ink underline underline-offset-4"
-                label={`${what}: braucht kein Rezept`}
-              >
-                Braucht keins
-              </SubmitButton>
-            </form>
-          </span>
+      {noRecipe && !placing && <p className="mt-1 text-sm text-note-ink">Noch kein Rezept dazu</p>}
+    </>
+  );
+
+  // What the pane holds: for a planned meal everything the pen's sheet holds on a phone;
+  // for a suggestion taking it, another one or choosing; for an open meal choosing or asking.
+  const rows = slot ? (
+    <>
+      {/* A typed meal without a recipe: the page can be photographed right now, while the
+          week is planned, or the recipe pasted or typed, and it takes the place of the text. */}
+      {noRecipe && (
+        <>
+          <Link
+            href={`/rezepte/hinzufuegen?${new URLSearchParams({ d: date, m: meal })}`}
+            className="pen-row"
+            aria-label={`${what}: Rezept hinzufügen`}
+          >
+            <CameraIcon />
+            Rezept hinzufügen
+          </Link>
+          <form action={needsNoRecipe}>
+            {where}
+            <SubmitButton className="pen-row" label={`${what}: braucht kein Rezept`}>
+              <TickIcon />
+              Braucht kein Rezept
+            </SubmitButton>
+          </form>
+        </>
+      )}
+      <MealRows
+        week={week}
+        date={date}
+        meal={meal}
+        slot={slot}
+        recipeOf={recipeOf}
+        servings={servings}
+        later={later}
+        leftoversOn={leftoversOn}
+        moves={moves}
+        what={what}
+      />
+    </>
+  ) : shown ? (
+    <>
+      <div className="pen-row-block items-start">
+        <WishIcon />
+        <div className="min-w-0 flex-1 py-1">
+          <p className="eyebrow">Vorschlag</p>
+          <p className="font-semibold">{shown.recipe.title}</p>
+          {shown.reasons.length > 0 && (
+            <p className="mt-0.5 text-sm text-muted">{whyText(shown.reasons)}</p>
+          )}
         </div>
+      </div>
+      <form action={planRecipe} data-does="plan">
+        {where}
+        <input type="hidden" name="recipe" value={shown.recipe.id} />
+        <input type="hidden" name="mode" value="replace" />
+        <SubmitButton
+          className="pen-row font-semibold text-accent"
+          label={`${what}: ${shown.recipe.title} einplanen`}
+        >
+          <TickIcon />
+          Übernehmen
+        </SubmitButton>
+      </form>
+      {/* An idea offered unasked is the first answer; the next one is the second. The pane
+          stays open for it, and for the recipe, back from which it is there again. */}
+      <Link href={ask(proposal ? draw + 1 : 1)} scroll={false} className="pen-row" data-keep-open>
+        <DiceIcon />
+        Was anderes
+      </Link>
+      <Link
+        href={`/rezepte/${shown.recipe.id}${fromPlan(week, date)}`}
+        transitionTypes={[FORWARD]}
+        className="pen-row"
+        data-keep-open
+      >
+        <BookIcon />
+        Rezept ansehen
+      </Link>
+      <Link href={choose} className="pen-row">
+        <PenIcon />
+        Selbst wählen
+      </Link>
+    </>
+  ) : (
+    <>
+      <Link href={choose} className="pen-row">
+        <BookIcon />
+        Rezept wählen
+      </Link>
+      {canAsk && (
+        <Link href={ask(0)} scroll={false} className="pen-row" data-keep-open>
+          <DiceIcon />
+          Was könnten wir kochen?
+        </Link>
       )}
     </>
   );
-  // What the row of signs held, each a row of the pen's sheet. The persons are on the line
-  // from the tablet width on.
-  const penRows = slot && (
-    <MealRows
-      week={week}
-      date={date}
-      meal={meal}
-      slot={slot}
-      recipeOf={recipeOf}
-      servings={servings}
-      later={later}
-      leftoversOn={leftoversOn}
-      moves={moves}
-      what={what}
-      personsClassName="tablet:max-lg:hidden"
-    />
-  );
+
   return (
     <MealSection
       label={what}
-      className={`${cell} ${calm ? "max-sm:grid max-sm:grid-cols-[3.5rem_minmax(0,1fr)]" : ""}`}
+      className={`${cell} ${slot && !placing ? "max-sm:grid max-sm:grid-cols-[3.5rem_minmax(0,1fr)]" : ""}`}
       week={week}
       date={date}
       meal={meal}
@@ -1225,231 +1106,64 @@ function MealCell({
       was={slot ? contentOf(slot) : null}
       leftovers={leftoversOn.map((on) => `${on.date}.${on.meal}`)}
       place={meal !== "coffee" ? `${date}.${meal}` : undefined}
-      slot={calm && slot ? slot.id : undefined}
+      slot={slot && !placing ? slot.id : undefined}
     >
-      {/* On a phone the kind stands beside the dish, so that a meal is one line; where lunch
-          and dinner stand side by side, above it, as on an open meal. */}
-      <p
-        className={`eyebrow flex items-center justify-between gap-2 ${calm ? "max-sm:pt-[0.3rem]" : ""}`}
-      >
+      <p className={`eyebrow ${slot && !placing ? "max-sm:pt-[0.3rem]" : ""}`}>
         <span className={meal !== "coffee" ? "meal-label" : undefined}>{MEAL_NAME[meal]}</span>
-        {withPen && (
-          // As tall as a finger, as the pen it stands for: at 36 by 17 it was the smallest
-          // way out of the meal (audit, 24 November 2026).
-          <Link
-            href={`/woche?w=${week}#tag-${date}`}
-            scroll={false}
-            className="link link-quiet -my-2 inline-flex min-h-11 items-center px-2"
-          >
-            Fertig
-          </Link>
-        )}
       </p>
 
-      {calm && slot ? (
-        <div className="flex items-start gap-1">
-          <div className="min-w-0 flex-1">{body}</div>
-          <MealPen slot={slot.id} what={what}>
-            {penRows}
-          </MealPen>
-        </div>
-      ) : (
-        body
-      )}
+      <div className="min-w-0">{body}</div>
 
       {/*
        * A suggestion, asked for or offered unasked: a line with a dashed rule under it, so
        * that it does not read as planned; a box with a dashed edge inside the sheet was a box
        * in a box (22 November 2026). The rule says what it is, a screen reader hears it as
-       * "Vorschlag". Nothing is planned until "Gute Idee!"; from its tap on it reads as
-       * planned (`.suggestion`, `data-does="plan"`).
+       * "Vorschlag". Taking it, another one or choosing is in the pane.
        */}
-      {!slot && shown && !placing && (
+      {shown && !slot && (
         <div
           role="group"
           aria-label="Vorschlag"
           className={`suggestion ${recipeTone(shown.recipe)?.className ?? ""}`}
-          title={shown.reasons.length > 0 ? whyText(shown.reasons) : undefined}
         >
           <div className="suggestion-title">
-            <KindTitle recipe={shown.recipe} id={shown.recipe.id} week={week} day={date} />
+            <KindTitle recipe={shown.recipe} id={shown.recipe.id} week={week} day={date} plain />
           </div>
           {shown.reasons.length > 0 && (
-            // On the board its reasons are said to a screen reader and in its title: the week
-            // has to fit the screen.
+            // On the board its reasons are in the pane: the week has to fit the screen.
             <p className="mt-1 text-sm text-muted lg:sr-only">{whyText(shown.reasons)}</p>
           )}
-          {/* One row, also on a phone: "Lieber was anderes" took a second one. On the board
-              three signs at the cell's foot, their words their label and title: "Übernehmen",
-              "Was anderes" and "Ändern" (30 November 2026; a pen with a panel was tried). */}
-          <div className="board-actions mt-2 flex items-center gap-2 lg:gap-1">
-            <form action={planRecipe} data-does="plan">
-              {where}
-              <input type="hidden" name="recipe" value={shown.recipe.id} />
-              <input type="hidden" name="mode" value="replace" />
-              {/* Green words on the green's pastel: as a solid green button it stood up to five
-                  times on an empty week, and "Speichern" was no longer the one (D9, audit, 24
-                  November 2026). Still apart from the grey "Was anderes". */}
-              <SubmitButton
-                className="btn btn-small board-sign bg-accent-soft text-accent"
-                label={`${what}: ${shown.recipe.title} einplanen`}
-                title="Übernehmen"
-              >
-                <span className="lg:hidden">Gute Idee!</span>
-                <span className="hidden lg:contents">
-                  <TickIcon />
-                </span>
-              </SubmitButton>
-            </form>
-            {/* An idea offered unasked is the first answer; the next one is the second. */}
-            <Link
-              href={ask(proposal ? draw + 1 : 1)}
-              scroll={false}
-              className="btn btn-small board-sign"
-              aria-label="Was anderes"
-              title="Was anderes"
-            >
-              <span className="lg:hidden">Was anderes</span>
-              <span className="hidden lg:contents">
-                <DiceIcon />
-              </span>
-            </Link>
-            <Link
-              href={choose("replace")}
-              className="btn btn-small board-sign hidden lg:flex"
-              aria-label={`${what} planen`}
-              title="Ändern"
-            >
-              <PenIcon />
-            </Link>
-          </div>
         </div>
       )}
 
-      {/* While a recipe is placed, the row names it: it shows where the recipe lands as soon
-          as its button is tapped (`data-landing`, `data-does="place"` or "add"). */}
-      {!calm && (
+      {/* While a recipe is placed, a meal is where it goes: the row names it, and shows where
+          the recipe lands as soon as its button is tapped (`data-landing`, `data-does`). */}
+      {placing ? (
         <div
-          className={`meal-actions mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 ${placing ? (recipeTone(placing)?.className ?? "kind-none") : ""} ${shown && !slot && !placing ? "lg:hidden" : ""}`}
-          data-landing={placing?.title}
+          className={`meal-actions mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 ${recipeTone(placing)?.className ?? "kind-none"}`}
+          data-landing={placing.title}
         >
-          {placing ? (
-            <form action={planRecipe} data-does={slot?.kind === "recipes" ? "add" : "place"}>
-              {where}
-              <input type="hidden" name="recipe" value={placing.id} />
-              <input
-                type="hidden"
-                name="mode"
-                value={slot?.kind === "recipes" ? "add" : "replace"}
-              />
-              <SubmitButton className="btn btn-primary btn-small" label={`${what}: hier einplanen`}>
-                {slot?.kind === "recipes" ? "Dazu einplanen" : slot ? "Ersetzen" : "Hier einplanen"}
-              </SubmitButton>
-            </form>
-          ) : slot ? (
-            <>
-              {/* Signs instead of words, so that the row stays one line: what each does is in
-                its label, and in its title for a mouse. */}
-              <Link
-                href={choose("replace")}
-                className={ICON_ACTION}
-                aria-label={`${what} ändern`}
-                title="Ändern"
-              >
-                <PenIcon />
-              </Link>
-              {slot.kind === "recipes" && (
-                <Link
-                  href={choose("add")}
-                  className={ICON_ACTION}
-                  aria-label={`${what}: etwas dazu`}
-                  title="Etwas dazu"
-                >
-                  <PlusIcon />
-                </Link>
-              )}
-              {slot.kind === "free_text" && (
-                <Link
-                  href={`/woche/lebensmittel?w=${week}&d=${date}&m=${meal}`}
-                  className="link text-sm"
-                  aria-label={`${what}: Lebensmittel`}
-                >
-                  Lebensmittel
-                </Link>
-              )}
-              <form action={clearSlot} data-does="clear">
-                {where}
-                <SubmitButton
-                  className={`${ICON_ACTION} hover:text-danger`}
-                  label={`${what} leeren`}
-                >
-                  <TrashIcon />
-                </SubmitButton>
-              </form>
-              {/* Cooked for more than the household: leftovers for a later meal. Once cooked
-                more, the extra portions stand under the recipes instead. A cake for one tin
-                is not cooked "more". */}
-              {canCookMore && (
-                <Link
-                  href={`/woche?w=${week}${cookingMore ? "" : `&mehr=${date}.${meal}`}${pen ? `&stift=${pen}` : ""}#tag-${date}`}
-                  scroll={false}
-                  className={`link link-quiet inline-flex min-h-11 items-center rounded-full px-2 text-sm whitespace-nowrap ${cookingMore ? "bg-accent-soft text-accent" : "text-muted"}`}
-                  aria-label={`${what}: mehr kochen`}
-                  aria-expanded={cookingMore}
-                >
-                  Mehr kochen
-                </Link>
-              )}
-            </>
-          ) : (
-            <>
-              {/* On the board an open place has a quiet "+" and the dice at its foot: the words
-                  of every open place made the week too full to read (29 November 2026). */}
-              <Link
-                href={choose("replace")}
-                className={shown ? "link text-sm" : "btn btn-small board-plan"}
-                aria-label={`${what} planen`}
-                title={shown ? undefined : "Planen"}
-              >
-                {shown ? (
-                  "Selbst wählen"
-                ) : (
-                  <>
-                    <span className="lg:hidden">Planen</span>
-                    <span className="hidden lg:contents">
-                      <PlusIcon />
-                    </span>
-                  </>
-                )}
-              </Link>
-              {canAsk && !shown && (
-                <Link
-                  href={ask(0)}
-                  scroll={false}
-                  className="link text-sm board-ask"
-                  aria-label={`${what}: Was könnten wir kochen?`}
-                  title="Was könnten wir kochen?"
-                >
-                  <span className="lg:hidden">Was könnten wir kochen?</span>
-                  <span className="hidden lg:contents">
-                    <DiceIcon />
-                  </span>
-                </Link>
-              )}
-            </>
-          )}
+          <form action={planRecipe} data-does={slot?.kind === "recipes" ? "add" : "place"}>
+            {where}
+            <input type="hidden" name="recipe" value={placing.id} />
+            <input type="hidden" name="mode" value={slot?.kind === "recipes" ? "add" : "replace"} />
+            <SubmitButton className="btn btn-primary btn-small" label={`${what}: hier einplanen`}>
+              {slot?.kind === "recipes" ? "Dazu einplanen" : slot ? "Ersetzen" : "Hier einplanen"}
+            </SubmitButton>
+          </form>
         </div>
-      )}
-      {canCookMore && cookingMore && !calm && !placing && (
-        <CookMore
-          week={week}
-          date={date}
-          meal={meal}
-          servings={servings}
-          later={later}
-          close={`/woche?w=${week}${pen ? `&stift=${pen}` : ""}#tag-${date}`}
-          pen={pen}
-        />
+      ) : (
+        // The whole meal is its pen. An open one shows a quiet "+", nothing else: the signs
+        // of every cell made the board too full to read (30 November 2026).
+        <MealPen
+          id={slot?.id ?? `${date}.${meal}`}
+          what={what}
+          label={slot ? undefined : `${what} planen`}
+          whole
+          sign={slot || shown ? null : <PlusIcon />}
+        >
+          {rows}
+        </MealPen>
       )}
     </MealSection>
   );

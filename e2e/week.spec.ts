@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, onePane, plan, weekMore } from "./helpers";
+import { choose, meal, onePane, openPen, openRecipe, plan, weekMore } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -61,12 +61,12 @@ test("a saved plan is read, with what there is today on top and a pen for a chan
   await expect(page.getByRole("link", { name: /Was könnten wir kochen/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Plan vervollständigen" })).toHaveCount(0);
 
-  // The pen opens one meal, and only that one.
-  await page.getByRole("link", { name: `${lunch} bearbeiten` }).click();
-  await expect(page.getByRole("button", { name: `${lunch} leeren` })).toBeVisible();
-  await expect(page.getByRole("button", { name: `${now.weekday} Abend leeren` })).toHaveCount(0);
-  await page.getByRole("link", { name: "Fertig" }).click();
-  await expect(page.getByRole("button", { name: `${lunch} leeren` })).toHaveCount(0);
+  // The meal's pen opens it, and only it.
+  const pen = await openPen(page, lunch);
+  await expect(pen.getByRole("button", { name: "Entfernen" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await pen.getByRole("button", { name: "Fertig" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // Taking the pen to the whole plan opens it for planning again: each meal one line with
   // its pen.
@@ -141,7 +141,7 @@ test("today's dishes stand on the week the plan opens on, not on the week after"
 test("a recipe opened from the plan leads back to the plan", async ({ page }) => {
   await planMeal("Pilzrisotto", "2027-03-01", "lunch");
   await page.goto("/woche?w=2027-03-01");
-  await page.locator("#tag-2027-03-01").getByRole("link", { name: "Pilzrisotto" }).click();
+  await openRecipe(page, "Montag Mittag", "Pilzrisotto");
   await expect(page.getByRole("heading", { name: "Pilzrisotto" })).toBeVisible();
   // Not the library: the week it was opened from.
   await page.getByRole("link", { name: "← Wochenplan" }).click();
@@ -163,12 +163,15 @@ test("a week is rubbed out as a whole, after asking", async ({ page }) => {
 
   await page.getByRole("button", { name: "Ganze Woche leeren" }).click();
   await page.getByRole("button", { name: "Ja, leeren" }).click();
-  await expect(page.getByRole("link", { name: "Montag Mittag planen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Montag Mittag planen" })).toBeVisible();
   // The rubber is gone and the empty plan can be seen: it once stayed rubbed out.
   await expect(page.locator("#wochenblatt")).not.toHaveClass(/erasing/);
-  await expect(page.getByRole("link", { name: "Montag Mittag planen" })).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("button", { name: "Montag Mittag planen" })).toHaveCSS(
+    "opacity",
+    "1",
+  );
   await expect(page.locator("#wochenblatt > li").first()).toHaveCSS("opacity", "1");
-  await expect(page.getByRole("link", { name: "Mittwoch Abend planen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mittwoch Abend planen" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ganze Woche leeren" })).toHaveCount(0);
 });
 
@@ -199,7 +202,11 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   await expect(page.getByText("Geplant: Pizza bestellen")).toBeVisible();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(meal(page, "Donnerstag Abend")).toContainText("Noch kein Rezept dazu");
-  await page.getByRole("button", { name: "Donnerstag Abend: braucht kein Rezept" }).click();
+  await (
+    await openPen(page, "Donnerstag Abend")
+  )
+    .getByRole("button", { name: "Donnerstag Abend: braucht kein Rezept" })
+    .click();
   await expect(meal(page, "Donnerstag Abend")).toContainText("Pizza bestellen");
   await expect(meal(page, "Donnerstag Abend")).not.toContainText("Noch kein Rezept dazu");
 });

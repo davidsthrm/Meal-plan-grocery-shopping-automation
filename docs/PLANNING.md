@@ -189,8 +189,9 @@ are in [SHOPPING.md](SHOPPING.md).
   Leftovers of a meal in the week before can go anywhere in theirs. The three days of "Mehr
   kochen" (`LEFTOVER_DAYS`) are for picking where leftovers go and are not asked here.
 - Any lunch or dinner of the open week is a place, also on a day that is over, as any meal
-  of it can be changed. Sunday's coffee does not move and is no place to go to. A saved plan
-  moves nothing: its pen opens the meal without the sheet.
+  of it can be changed. Sunday's coffee does not move and is no place to go to. A saved
+  plan's meals are not dragged on the board; its pane moves them as any other's (since 30
+  November 2026: before, a saved meal's pen opened it without the sheet).
 - On the board of a wide screen a meal is also dragged onto its new place (see "The week as
   a board").
 - The shopping notes are worked out from the plan, so they follow by themselves: see
@@ -200,18 +201,18 @@ are in [SHOPPING.md](SHOPPING.md).
 ## Saved plans
 
 - A plan the household is done with is saved (`week_plan.saved_at`, "Plan speichern"). A
-  saved plan is read: the meals stand there without the controls for planning, without
-  suggestions, and each with a small pen that opens that one meal (`?stift=<date>.<meal>`).
-  The pen stays open while the meal is changed, its persons, extra portions and "Mehr
-  kochen", until "Fertig": one step of the persons closed it, and the next tap landed on a
-  meal to read (audit, 24 November 2026). It opens the meal as a meal was planned before 25
-  November 2026, its stepper beside the dish and its signs under it, not the pen's sheet.
+  saved plan is read: the meals stand there without the controls for planning and without
+  suggestions, and a meal's pen opens the same sheet or pane as while planning (30 November
+  2026). A step of the persons leaves it open until "Fertig": one step closed the saved
+  meal's pen once, and the next tap landed on a meal to read (audit, 24 November 2026). From
+  24 to 30 November 2026 the saved meal's pen opened the meal in place as a meal was planned
+  before 25 November, its stepper beside the dish and its signs under it (`?stift=`).
   "Plan bearbeiten" opens the whole plan again. Saving is a decision, not a date: a week
   that has begun is not locked by itself. A saved meal shows beside its dish for how many it
-  is cooked, a person's sign and the number as on the stepper; a recipe's own unit stands
-  below it. A line under the dish went unseen (23 November 2026). The pens and "Plan
-  bearbeiten" say that the plan is saved: the line "Gespeichert. Der Stift …" stood between
-  the buttons and broke their row.
+  is cooked, as a planned one does ("4 Pers."); a recipe's own unit stands below it. A line
+  under the dish went unseen (23 November 2026); until 30 November 2026 it was a person's
+  sign and the number. "Plan bearbeiten" says that the plan is saved: the line "Gespeichert.
+  Der Stift …" stood between the buttons and broke their row.
 - The stepper counts persons up to 99 and a recipe's own unit up to 9999 (`MOST_PERSONS`,
   `MOST_SERVINGS` in `src/domain/servings-step.ts`), one at a time, and never cuts an amount
   down: with one cap of 99 for both, a single tap turned 120 Plätzchen or 2250 ml of syrup
@@ -248,9 +249,11 @@ are in [SHOPPING.md](SHOPPING.md).
   take 60 (October 2026). The suggestions themselves are the same. What suits each meal is
   found once per look, and a wish is looked for only in meals that still have one: an empty
   week over 1,427 recipes took about 40 ms on a laptop and takes 7 (November 2026).
-- The plan does not fill itself. An open meal has "Planen" and "Was könnten wir kochen?".
-  Asked, the meal shows one suggestion with its reasons, "Gute Idee!" to take it and "Was
-  anderes" for the next best, in one row; after twelve they come round again. The household found
+- The plan does not fill itself. An open meal's pane has "Rezept wählen" and "Was könnten
+  wir kochen?". Asked, the meal shows one suggestion, and its pane the reasons,
+  "Übernehmen", "Was anderes" for the next best, "Rezept ansehen" and "Selbst wählen"; after
+  twelve they come round again. Until 30 November 2026 they were buttons in the meal
+  ("Gute Idee!" and "Was anderes" in one row). The household found
   a plan that arrives full of suggestions too pushy.
 - Up to five open meals offer a suggestion without being asked: those with the most to say
   for them (a wish, a favourite, a gap in the week, the season; `HINT_SCORE`; "never
@@ -258,7 +261,7 @@ are in [SHOPPING.md](SHOPPING.md).
   over the week. It
   is the same line as an answer to "Was könnten wir kochen?", with a dashed rule under it
   (a group named "Vorschlag" for a screen reader), so that it does not read as planned:
-  "Gute Idee!" takes it, "Was anderes" shows the next best. Until 22 November 2026 it was a
+  its pane takes it or shows the next best. Until 22 November 2026 it was a
   box with a dashed edge and "Vorschlag" on it, a box inside the sheet. More wishes and favourites mean more such meals, up to
   five. The household took the pale ideas shown before for planned meals.
 - "Plan vervollständigen" plans every open meal that is still to come at once. Those
@@ -346,11 +349,12 @@ week on a phone" below).
   dish on a phone, above it from `sm` on, as on an open meal), the dot and the dish's name
   (`.dish-name`, two lines at most), how many it is for as a quiet word ("4 Pers.", "4
   Personen" for a screen reader; only for a recipe cooked for persons, a recipe with a unit
-  of its own says that below the dish), and one pen of 44px (`MealPen`). From the tablet
-  width on the persons stay a stepper on the line ("− 4 +", a person's sign and the number):
-  the household plans on the iPad, and there is room. Below the line stands only what else
-  the meal holds, as words: "Dazu: 1 Dinkelbaguette", "+ 4 Extra-Portionen für Reste am Di
-  Abend", a typed meal's foods, and "Noch kein Rezept dazu" with its two ways. Decided on 25
+  of its own says that below the dish), and on a phone one pen of 44px (`MealPen`). On an
+  iPad and a laptop the meal itself is its pen (see "The meal's pane"). Below the line
+  stands only what else the meal holds, as words: "Dazu: 1 Dinkelbaguette", "+ 4
+  Extra-Portionen für Reste am Di Abend", a typed meal's foods, and "Noch kein Rezept dazu",
+  whose two ways are in the pane. Until 30 November 2026 the persons were a stepper on the
+  line from the tablet width on, and the two ways stood under the line. Decided on 25
   November 2026 from drawn drafts: with its stepper and a row of five signs a planned meal
   was about 150 points tall on a phone, the page held about 80 controls, and a week was four
   screens long.
@@ -359,7 +363,7 @@ week on a phone" below).
   recipes), "Lebensmittel" (a typed meal, or recipes with foods), the extra portions or
   "Mehr kochen für Reste" (its form folds out in the row), "Auf einen anderen Tag" (see
   "Moving a meal") and "Entfernen". On a phone it is a sheet from the foot of the screen,
-  from the tablet width on a panel at the pen ([DESIGN.md](DESIGN.md#controls-and-sizes)). A
+  from the tablet width on the meal's pane ([DESIGN.md](DESIGN.md#controls-and-sizes)). A
   step of the persons or of the extra portions leaves it open, also when the page comes back
   from the server and draws the meal afresh: it opens again as it was, without its entrance.
   Every other row is done with it. The server actions are the same as before the pen.
@@ -371,8 +375,8 @@ week on a phone" below).
   2026).
 - Until 25 November 2026 the meal was its dish with the stepper beside it and a row of signs
   under it (pen, plus, Lebensmittel, bin), "Mehr kochen" a quiet grey word among them that
-  opened its form under the row (`?mehr=<date>.<meal>`). A saved meal's pen still opens it
-  that way (see "Saved plans"). Before that the household found a row of words, and "Mehr
+  opened its form under the row (`?mehr=<date>.<meal>`); a saved meal's pen opened it that
+  way until 30 November 2026. Before that the household found a row of words, and "Mehr
   kochen" on a line of its own, took too much room; with the persons on a line of their own,
   a planned week was 3,800 points tall on a phone.
 - A week ahead planned to its last lunch and dinner (`weekPlanned`) is celebrated once per
@@ -390,7 +394,7 @@ week on a phone" below).
   a phone only read the week and changed today's meals). It reads the week, the week after
   it (for leftovers), the week's extras and the library's titles, nothing that only the
   iPad's planning shows: no suggestions, wishes, history or season. The planning's
-  parameters in the address (`?stift=`, `?frage=`, `?mehr=`, `?rezept=`, `?t=extra`) do
+  parameters in the address (`?frage=`, `?rezept=`, `?t=extra`) do
   nothing there; the pages that plan a meal or its foods (`/woche/auswahl`,
   `/woche/lebensmittel`) are the same as on the iPad.
 - "Heute" comes first, by the same rule as on the iPad (`Today`, with `phone`): the date
@@ -450,20 +454,14 @@ week on a phone" below).
   the line keeps its place, so that a row's dishes stand level. A planned meal shows its
   dish in three lines at most (`.dish-name`), its kind as its edge (no dot beside the dish:
   the same colour twice) and what goes with it ("Dazu: …"); the persons only where they
-  are not the household's ("5 Pers."; `.usual-servings`). "Was könnten wir kochen?" is not
-  said in words on the board. A suggestion is its name in lighter ink above its dashed
-  rule; its reasons are said to a screen reader and in its title.
-- A cell's signs stand at its foot, on the right, round and without words, their words
-  their labels and titles (30 November 2026): a planned meal's pen, always shown; a
-  suggestion's "Übernehmen" (a tick on the green's pastel), "Was anderes" (the dice) and
-  "Ändern" (the pen, to the chooser); an open place's dice (a suggestion for it) and "+"
-  (the chooser). Every cell keeps its foot free for them, so the signs of a row stand
-  level. Before, the pen stood in the cell's top corner over long names, a suggestion's
-  choices were in a panel opened by its pen, and an open place had its "+" alone.
-- While planning, a click or a tap anywhere on a planned meal opens its pen's panel at the
-  meal, and so does a right-click; its dish's name still leads to the recipe. The persons
-  are stepped in the panel there, as on a phone. A saved plan is the same board to read,
-  each meal with its pen as on the list.
+  are not the household's ("5 Pers."; `.usual-servings`). A suggestion is its name in
+  lighter ink above its dashed rule; its reasons are in its pane and said to a screen
+  reader. An open place is a faint "+" at its foot, and nothing else.
+- A cell holds no buttons (30 November 2026: the signs at the foot of every cell, a planned
+  meal's pen, a suggestion's tick, dice and pen, an open place's dice and "+", were too many
+  and too small, from 30 November for a day; before that the pen stood in a cell's top
+  corner). A tap anywhere on a meal opens its pane, and so does a right-click; see "The
+  meal's pane". Its dish's name is no link on the board: the recipe is a row of the pane.
 - While planning a meal is dragged to another place of its week: pressed and moved a few
   pixels with a mouse, or held for a moment with a finger, so that a finger still scrolls
   and taps. A drop does what "Auf einen anderen Tag" does (`moveMeal`, the same server action
@@ -473,8 +471,32 @@ week on a phone" below).
   verschieben", "Tauscht mit Tomatensalat", or the refusal), the meal lands at once, and
   the server's answer follows. Escape, or a drop beside the places, puts it back. Sunday's
   coffee is not dragged, as it does not move. The keyboard and a screen reader move a meal
-  with the pen's "Auf einen anderen Tag" (see "Moving a meal"); how the drag looks and moves:
+  with the pane's "Auf einen anderen Tag" (see "Moving a meal"); how the drag looks and moves:
   [DESIGN.md](DESIGN.md#layout-and-screens).
+
+## The meal's pane
+
+- On an iPad, either way, and on a laptop everything that changes a meal is in its pane, a
+  panel down the right edge of the screen (`MealPen` with `whole`, `ActionSheet` as a
+  `pane`), on the board and on the iPad's upright list alike (30 November 2026: the
+  buttons in the board's cells were too many and too small). The meal itself is the pen: a
+  tap anywhere on it opens the pane, and the week makes room for it, so that the meal stays
+  in sight beside it, marked; on the board a day keeps a readable width and the week scrolls
+  sideways where seven do not fit. Another meal tapped takes the pane, without its entrance;
+  "Fertig" or Escape closes it, and the week has its width back. The page beside it stays
+  in use: nothing is dimmed, the week scrolls and a meal is still dragged.
+- A planned meal's pane holds the rows of its pen on a phone (`MealRows`, see "The week on
+  a phone"), with the persons first; a typed meal without a recipe has "Rezept hinzufügen"
+  and "Braucht kein Rezept" above them. A suggestion's pane says "Vorschlag", its dish and
+  its reasons, then "Übernehmen", "Was anderes", "Rezept ansehen" and "Selbst wählen". An
+  open meal's pane has "Rezept wählen" and, for a meal still to come while planning, "Was
+  könnten wir kochen?". "Was anderes", "Was könnten wir kochen?", "Rezept ansehen" and
+  "Kochen" keep it open; back from a recipe the week opens with it again.
+- A form sent from it ("Übernehmen", "Entfernen") closes it at once, and the meal answers
+  the tap until the page comes back: a suggestion taken reads as planned, a meal removed
+  pales and is struck out (`data-doing` on the pen, [DESIGN.md](DESIGN.md#controls-and-sizes)).
+- While a recipe is placed ("Einplanen" on a recipe), a meal has no pane: it is a place,
+  with "Hier einplanen", "Ersetzen" or "Dazu einplanen".
 
 ## Pinboard note
 

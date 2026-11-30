@@ -228,6 +228,7 @@ export function KindTitle({
   day,
   size = DISH_SIZE,
   servings,
+  plain = false,
 }: {
   recipe: RecipeSummary | undefined;
   id: string;
@@ -242,6 +243,8 @@ export function KindTitle({
    * meal cooks.
    */
   servings?: { planned: number; extra?: number };
+  /** Its name only, no link: the meal on an iPad or a laptop is its pen as a whole. */
+  plain?: boolean;
 }) {
   const cooked =
     servings &&
@@ -252,14 +255,18 @@ export function KindTitle({
         aria-hidden
         className={`dot dot-first ${(recipe && recipeTone(recipe)?.className) || "kind-none"}`}
       />
-      <Link
-        href={`/rezepte/${id}${fromPlan(week, day, cooked)}`}
-        prefetch
-        transitionTypes={[FORWARD]}
-        className="dish-name min-w-0 font-semibold decoration-line underline-offset-4 hover:underline"
-      >
-        {recipe?.title ?? "Rezept"}
-      </Link>
+      {plain ? (
+        <span className="dish-name min-w-0 font-semibold">{recipe?.title ?? "Rezept"}</span>
+      ) : (
+        <Link
+          href={`/rezepte/${id}${fromPlan(week, day, cooked)}`}
+          prefetch
+          transitionTypes={[FORWARD]}
+          className="dish-name min-w-0 font-semibold decoration-line underline-offset-4 hover:underline"
+        >
+          {recipe?.title ?? "Rezept"}
+        </Link>
+      )}
     </span>
   );
 }
