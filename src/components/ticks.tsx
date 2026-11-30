@@ -396,20 +396,39 @@ export function useAllTicked(page: NotePage, lines: readonly PageLine[]): boolea
 }
 
 /**
- * "Einkauf erledigt": ticks every line still open, on this device first like any tick, so
- * that it works in the shop without a connection too.
+ * Ticks lines as bought, on this device first like any tick, so that it works in the shop
+ * without a connection too: "Alles gekauft" at "Einkauf erledigt".
  */
-export function CompleteNote({
+export function buyAll(page: NotePage, lines: readonly PageLine[]): void {
+  const queue = tickQueue();
+  const at = Date.now();
+  for (const { key, covers } of lines) {
+    void queue.add({
+      id: newId(),
+      note: page.note,
+      key,
+      checked: true,
+      decision: { kind: "bought" },
+      covers,
+      at,
+    });
+  }
+}
+
+/**
+ * "Einkauf erledigt", shown while a line is open. With scripts it hands the open lines to
+ * `onAsk`, which asks what became of them; without, the form ticks them all on the server.
+ */
+export function CompleteNote<Line extends PageLine>({
   page,
   lines,
   className,
-  onComplete,
+  onAsk,
 }: {
   page: NotePage;
-  lines: readonly PageLine[];
+  lines: readonly Line[];
   className: string;
-  /** Told which lines it ticked: the bar at the foot takes them back. */
-  onComplete: (keys: string[]) => void;
+  onAsk: (open: Line[]) => void;
 }) {
   const shown = useDecisions(page, lines).map((decision) => decision.kind !== "open");
   if (lines.length === 0 || shown.every(Boolean)) return null;
@@ -419,27 +438,13 @@ export function CompleteNote({
       data-offline-ok
       onSubmit={(event) => {
         event.preventDefault();
-        const queue = tickQueue();
-        const at = Date.now();
-        const open = lines.filter((_, index) => !shown[index]);
-        for (const { key, covers } of open) {
-          void queue.add({
-            id: newId(),
-            note: page.note,
-            key,
-            checked: true,
-            decision: { kind: "bought" },
-            covers,
-            at,
-          });
-        }
-        onComplete(open.map((line) => line.key));
+        onAsk(lines.filter((_, index) => !shown[index]));
       }}
     >
       <input type="hidden" name="week" value={page.week} />
       <input type="hidden" name="note" value={page.note} />
       <input type="hidden" name="back" value="note" />
-      <button className={className}>
+      <button className={className} aria-haspopup="dialog">
         <TickIcon />
         Einkauf erledigt
       </button>

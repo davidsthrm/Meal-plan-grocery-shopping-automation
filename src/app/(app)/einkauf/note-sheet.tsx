@@ -23,6 +23,7 @@ import {
 } from "@/components/ticks";
 import type { AisleGroup, CatalogIndex, Shop } from "@/domain/catalog";
 import { addDays, type IsoDate } from "@/domain/dates";
+import { noteAfter } from "@/domain/shopping-list/at-home";
 import { blocks, dayProblems, lineWindow, noteDays } from "@/domain/shopping-list/change-day";
 import { decisionOf, plannedOf } from "@/domain/shopping-list/decisions";
 import { DRUGSTORE_ITEMS, FOR_WHOM_MAX, QUANTITY_MAX } from "@/domain/shopping-list/drugstore";
@@ -42,7 +43,7 @@ import {
   sectionsByShop,
   supermarketOf,
 } from "@/domain/shopping-list/supermarkets";
-import { noteId, type ShoppingTrip } from "@/domain/shopping-list/trips";
+import { noteId, type ShoppingDay, type ShoppingTrip } from "@/domain/shopping-list/trips";
 import type { Unit } from "@/domain/units";
 import {
   coversText,
@@ -129,11 +130,15 @@ interface RowContext {
   supermarkets: Shop[];
   choices: ShopChoice[];
   history: ReadonlyMap<string, PastChoice[]>;
+  /** For where "Nicht bekommen" sends a line (`noteAfter`). */
+  today: IsoDate;
+  days: readonly ShoppingDay[];
 }
 
 export function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
-  const { trip, index, supermarkets, choices, history } = context;
+  const { trip, index, supermarkets, choices, history, today, days } = context;
   const item = itemKey(view.line);
+  const next = noteAfter(view.line, trip, today, days, index);
   const stands = choiceOf(
     trip.place,
     trip.place === "supermarket" ? (supermarketOf(view, supermarkets)?.id ?? null) : null,
@@ -155,6 +160,7 @@ export function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
     // What the plan needs beyond a purchase is not moved: its key names no line elsewhere,
     // and the line it is the rest of would go along (`withRests`).
     movable: trip.place !== "drugstore" && !isRest(view.line.key),
+    next: next && noteId(next),
     window: lineWindow(view.line, index),
     hint: chosenShop(index, view),
   };
@@ -180,6 +186,7 @@ export function NoteSheet({
   today: now,
   members,
   supermarkets,
+  shoppingDays,
   renderedAt,
   choices,
   history,
@@ -196,6 +203,8 @@ export function NoteSheet({
   members: string[];
   /** The household's supermarkets, the main one first. */
   supermarkets: Shop[];
+  /** The household's errands: where a line the shop did not have goes next. */
+  shoppingDays: readonly ShoppingDay[];
   /** When the server drew the page, by its clock: ticks of this device after it count more. */
   renderedAt: number;
   /**
@@ -232,7 +241,15 @@ export function NoteSheet({
   const named = sections.some((section) => section.shop && section.shop !== favourites[0]);
   const markets = marketsOfNote(view, favourites);
   // What the actions of a row need, on the note and in the view for the shop alike.
-  const context: RowContext = { trip, index, supermarkets: favourites, choices, history };
+  const context: RowContext = {
+    trip,
+    index,
+    supermarkets: favourites,
+    choices,
+    history,
+    today: now,
+    days: shoppingDays,
+  };
   const notBought = view.notBought.map((entry) => ({
     line: actionLineOf(entry.view, context),
     amount: entry.amount ? formatAmount(entry.amount) : null,
@@ -308,6 +325,10 @@ export function NoteSheet({
     notBought,
     moved,
   };
+  // What "Einkauf erledigt" asks about: the names, and where each would go.
+  const actionLines = forShop.sections.flatMap((section) =>
+    section.groups.flatMap((group) => group.lines),
+  );
 
   return (
     <section
@@ -411,7 +432,7 @@ export function NoteSheet({
 
             <div className="mt-5 print:hidden">
               {/* Quiet: "Jetzt einkaufen" is the one green button on the note. */}
-              <CompleteLines lines={pageLines} className="btn w-full sm:w-auto" />
+              <CompleteLines lines={actionLines} className="btn w-full sm:w-auto" />
             </div>
 
             {notBought.length > 0 && (

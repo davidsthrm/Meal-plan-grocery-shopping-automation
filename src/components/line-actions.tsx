@@ -41,6 +41,7 @@ import { PictogramIcon } from "./pictogram";
 import { ShopLogo } from "./shop-logo";
 import { usePlace } from "./ticked-last";
 import {
+  buyAll,
   CompleteNote,
   decide,
   deviceId,
@@ -84,6 +85,12 @@ export interface ActionLine extends PageLine {
   others: string[];
   /** False on the drugstore's note: its lines are not bought on another note. */
   movable: boolean;
+  /**
+   * Where "Nicht bekommen" sends it: the note of the next errand that can buy it
+   * (`noteAfter`), worked out with the page so that it goes without a connection too. Null
+   * where it stays on this note, not bought.
+   */
+  next: string | null;
   /** When its meals need it and how long it keeps: what a move warns of. Null: any day. */
   window: LineWindow | null;
   /** Said after the name, small: the shop it was named for ("Bäcker"). */
@@ -275,32 +282,127 @@ export function LineActionsHere({ children }: { children: ReactNode }) {
   );
 }
 
+/** "1 Eintrag", "3 Einträge". */
+function entries(count: number): string {
+  return count === 1 ? "1 Eintrag" : `${count} Einträge`;
+}
+
 /**
- * "Einkauf erledigt": every line still open is bought, and the bar at the foot opens exactly
- * those again. It ticked a whole note with no way back (audit, 24 November 2026).
+ * "Einkauf erledigt": asks what became of the lines still open. "Alles gekauft" buys them
+ * all; "Nicht bekommen" sends each to the next errand that can buy it (`next`), with the
+ * arrow's decision, and puts the others aside on this note, as the bin does. Either way the
+ * bar at the foot opens exactly those lines again: it ticked a whole note with no way back
+ * (audit, 24 November 2026). It asks since the review of 29 November 2026: what the shop did
+ * not have counted as bought unless each line was put aside first, and what was put aside
+ * waited on a note that was done, each line to be moved by hand.
  */
 export function CompleteLines({
   lines,
   className,
 }: {
-  lines: readonly PageLine[];
+  lines: readonly ActionLine[];
   className: string;
 }) {
   const host = useHost();
+  const [open, setOpen] = useState<ActionLine[] | null>(null);
+  // What was chosen is done once the sheet has gone: done at once, the last line bought
+  // took the button and its sheet away before the sheet's way down.
+  const chosen = useRef<(() => void) | null>(null);
+  const back = (asked: readonly ActionLine[]) => () => {
+    for (const line of asked) void decide(host.page, line.key, { kind: "open" });
+  };
+  const all = (asked: ActionLine[]) => {
+    buyAll(host.page, asked);
+    host.say(`${entries(asked.length)} als gekauft`, back(asked));
+  };
+  const notGot = (asked: ActionLine[]) => {
+    for (const line of asked) {
+      host.act(
+        line,
+        line.next ? { kind: "moved", to: line.next, shopId: null } : { kind: "removed" },
+        { kind: "open" },
+        null,
+      );
+    }
+    const moved = asked.filter((line) => line.next).length;
+    const kept = asked.length - moved;
+    host.say(
+      [
+        moved > 0 ? `${entries(moved)} zum nächsten Einkauf` : "",
+        kept > 0 ? `${moved > 0 ? kept : entries(kept)} nicht gekauft` : "",
+      ]
+        .filter(Boolean)
+        .join(", "),
+      back(asked),
+    );
+  };
   return (
-    <CompleteNote
-      page={host.page}
-      lines={lines}
-      className={className}
-      onComplete={(keys) =>
-        host.say(
-          `${keys.length === 1 ? "1 Eintrag" : `${keys.length} Einträge`} als gekauft`,
-          () => {
-            for (const key of keys) void decide(host.page, key, { kind: "open" });
-          },
-        )
-      }
-    />
+    <>
+      <CompleteNote page={host.page} lines={lines} className={className} onAsk={setOpen} />
+      {open && (
+        <ActionSheet
+          title={`${open.length === 1 ? "1 Eintrag ist" : `${open.length} Einträge sind`} noch offen`}
+          onClose={() => {
+            setOpen(null);
+            chosen.current?.();
+            chosen.current = null;
+          }}
+        >
+          <OpenLinesRows
+            lines={open}
+            onAll={() => (chosen.current = () => all(open))}
+            onNotGot={() => (chosen.current = () => notGot(open))}
+          />
+        </ActionSheet>
+      )}
+    </>
+  );
+}
+
+/** What "Einkauf erledigt" asks: the open lines by name, and what became of them. */
+function OpenLinesRows({
+  lines,
+  onAll,
+  onNotGot,
+}: {
+  lines: readonly ActionLine[];
+  onAll: () => void;
+  onNotGot: () => void;
+}) {
+  const close = useCloseSheet();
+  const names = lines
+    .slice(0, 6)
+    .map((line) => line.label)
+    .join(", ");
+  return (
+    <div className="pen-rows">
+      <p className="px-3 pb-2 text-muted">
+        {names}
+        {lines.length > 6 && ` und ${lines.length - 6} weitere`}
+      </p>
+      <button
+        type="button"
+        className="pen-row"
+        onClick={() => {
+          onAll();
+          close();
+        }}
+      >
+        <TickIcon />
+        Alles gekauft
+      </button>
+      <button
+        type="button"
+        className="pen-row"
+        onClick={() => {
+          onNotGot();
+          close();
+        }}
+      >
+        <MoveIcon />
+        Nicht bekommen
+      </button>
+    </div>
   );
 }
 

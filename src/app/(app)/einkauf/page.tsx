@@ -405,6 +405,7 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
               today={now}
               members={members}
               supermarkets={supermarkets}
+              shoppingDays={household.shoppingDays}
               renderedAt={readAt}
               choices={choices}
               history={history}
