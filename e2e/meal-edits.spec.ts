@@ -29,6 +29,10 @@ test("an emptied meal comes back with Widerrufen, with its persons and its lefto
     .getByRole("button", { name: "Mehr von Kartoffelsuppe" })
     .click();
   await expect.poll(cookedFor).toEqual([5]);
+  // The tap's answer draws the week once more, and a fold opened before it has come closes
+  // again under the next tap: on a slow connection "Übernehmen" was gone every time (30
+  // November 2026). The pen is opened once the stepper is at rest.
+  await expect(lunch.locator('[aria-busy="true"]')).toHaveCount(0);
   const pen = await openPen(page, "Dienstag Mittag");
   await pen.getByRole("button", { name: "Mehr kochen für Reste" }).click();
   await pen.getByRole("button", { name: "Übernehmen" }).click();
@@ -121,7 +125,13 @@ test("food chips stay where they are and are tapped on and off", async ({ page }
 
   const where = async (name: string) => {
     const box = await page.getByRole("button", { name }).boundingBox();
-    return { x: Math.round(box!.x), y: Math.round(box!.y) };
+    return { x: box!.x, y: box!.y };
+  };
+  // In its place to the pixel: rounded, a chip at 284.5 read as 284 once and 285 the next
+  // time on a laptop's screen, and a chip that moves at all moves by a whole chip.
+  const inPlace = (now: { x: number; y: number }, before: { x: number; y: number }) => {
+    expect(Math.abs(now.x - before.x)).toBeLessThan(1);
+    expect(Math.abs(now.y - before.y)).toBeLessThan(1);
   };
   const butter = await where("Butter hinzufügen");
   const cucumber = await where("Gurke hinzufügen");
@@ -132,14 +142,14 @@ test("food chips stay where they are and are tapped on and off", async ({ page }
   for (const food of ["Brot", "Butter", "Gurke"]) {
     await expect(page.getByRole("button", { name: `${food} entfernen` })).toBeVisible();
   }
-  expect(await where("Butter entfernen")).toEqual(butter);
-  expect(await where("Gurke entfernen")).toEqual(cucumber);
+  inPlace(await where("Butter entfernen"), butter);
+  inPlace(await where("Gurke entfernen"), cucumber);
   await expect(page.getByRole("button", { name: /entfernen$/ })).toHaveCount(3);
 
   // A second tap takes it off again, in its place.
   await page.getByRole("button", { name: "Butter entfernen" }).click();
   await expect(page.getByRole("button", { name: "Butter hinzufügen" })).toBeVisible();
-  expect(await where("Butter hinzufügen")).toEqual(butter);
+  inPlace(await where("Butter hinzufügen"), butter);
   await page.getByRole("link", { name: "Fertig" }).click();
   await expect(meal(page, "Montag Abend")).toContainText("Brot, Gurke");
 });

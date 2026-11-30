@@ -382,6 +382,20 @@ decisions, code layout, routes, data access and tests of Essensplan.
   the import page waiting for seconds. The catalog was read in one request until it had 1024
   ingredients; Zucker and Zwiebeln then did not exist for the app. `tests/paging.test.ts`
   scans the source for reads of growing tables that are neither narrowed nor paged.
+- A change writes what comes before it deletes what was there, or does both in one
+  transaction: a database function with the caller's rights (`security invoker`,
+  `set search_path = ''`, row level security deciding whose rows it touches). Whatever can
+  fail slowly or for outside reasons, a model, a proposal, building the rows, comes before
+  anything is removed. Each request of the Data API is a transaction of its own, so a
+  delete and an insert sent one after the other can stop half done. The review of 29
+  November 2026 found two such places: "Ändern" on a recipe deleted its ingredient lines
+  and then proposed unknown ingredients, which can ask a model, so a failure left an
+  approved recipe empty and its meals without lines on the shopping notes; and a planned
+  meal written again ("Etwas dazu", a side taken off, "Anderes Gericht") lost its recipes
+  when they could not be written, and the cleanup then removed the whole meal, its foods,
+  extra portions and the link of its leftovers. Both are one function now,
+  `replace_recipe_lines` and `write_plan_slot`; a meal that the same call has just created
+  is the only one removed again when its recipes cannot be written.
 
 ## Tests
 
