@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { FavoriteHeart } from "@/components/favorite-heart";
 import { ChevronIcon, PenIcon, TagIcon, TrashIcon, WishIcon } from "@/components/icons";
 import { RecipeBadge } from "@/components/recipe-card";
+import { TagLine } from "@/components/tag-line";
 import {
   activeChips,
   FilterBar,
@@ -523,13 +524,7 @@ function ShelfRow({
   const tagHref = href({ stichworte: recipe.id }, `#r-${recipe.id}`);
   const deleteHref = href({ loeschen: recipe.id }, "#loeschen");
   const tagList = described.length > 0 && (
-    <span className="flex flex-wrap gap-1">
-      {described.map((tag) => (
-        <span key={tag.ref} className="tag">
-          {tag.name}
-        </span>
-      ))}
-    </span>
+    <TagLine tags={described.map((tag) => ({ name: tag.name }))} />
   );
   const wish = (withWords: boolean) => (
     <form action={setWanted}>

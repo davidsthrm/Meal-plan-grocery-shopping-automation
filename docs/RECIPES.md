@@ -406,17 +406,19 @@ after.
 - A recipe card has a heart in its corner (`FavoriteHeart`): a tap makes the recipe a
   favourite or takes the mark away, without opening it. The heart is a form next to the
   card's link, not inside it, and both lie in the card that lifts. A recipe made a favourite
-  on "Entdecken" leaves its shelves. Above its title a card names its category, but not
-  "Hauptgericht", which most recipes are and which said nothing, and not inside a group of
-  "Favoriten" that is named after it already; a recipe without a category says nothing
-  there (it said "Rezept"). Its facts keep clear of the pictogram in its corner.
-- A recipe's page offers "Einplanen", "Möchte ich kochen" and "Kochen", in that order and in
-  one row on a phone ("Vormerken" there), each as wide as its sign and words
-  (`.recipe-actions`, for the row's own buttons only: the cooking view opens from inside the
-  row and took them over, a "Fertig" 199px wide and steps' buttons at 15px, November 2026):
-  three equal columns were too narrow, and the words ran past the pills. A sign in a narrow
-  button keeps its size (`flex-shrink: 0`). Its tags are changed
-  from a dashed pill as small as a tag (`.tag-edit`, "Ändern"), not a button of its own row.
+  on "Entdecken" leaves its shelves. Above its title a card names its category, "Hauptgericht"
+  too, but not inside a group of "Favoriten" that is named after it already; a recipe
+  without a category says nothing there (it said "Rezept"). Until 30 November 2026 a main
+  dish said nothing, and its empty line read as a category missing. Its facts keep clear of the pictogram in its corner.
+- A recipe's page offers "Einplanen" (or "Eingeplant"), "Möchte ich kochen" ("Vormerken" on
+  a phone) and "Kochen", in that order, as one row of green words with their signs between
+  hairlines, in equal parts (`.recipe-actions`, for the row's own buttons only: the cooking
+  view opens from inside the row and took them over, a "Fertig" 199px wide and steps'
+  buttons at 15px, November 2026). As three grey pills 44px tall they were too big (30
+  November 2026). The title stands alone at the head, without the tile of its pictogram.
+  Its tags are a line of words (`TagLine`, see [DESIGN.md](DESIGN.md#pictograms-and-logo)), each
+  leading to the recipes with it, and a tag's sign at the line's end changes them; a recipe
+  without tags has a dashed "Stichworte vergeben" as small as a tag (`.tag-edit`).
   The favourite is the same heart as on a card, next to its title, and a pen next to
   "Zutaten" opens the form to change it ("Rezept ändern"). Under its facts it says when it
   was last cooked (`lastCooked`: the latest meal before today it was on, from the whole plan

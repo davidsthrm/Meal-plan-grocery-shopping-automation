@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TagLine } from "./tag-line";
 import type { ReactNode } from "react";
 import type { CategoryTab, Featured, Shelf, TagChip, Theme } from "@/domain/library/discover";
 import type { RecipeFilter } from "@/domain/library/filter";
@@ -60,15 +61,7 @@ export function FeaturedRecipe({
             {why && facts.length > 0 && <span className="text-muted"> · </span>}
             <span className="text-muted">{facts.join(" · ")}</span>
           </p>
-          {tags.length > 0 && (
-            <ul aria-label="Stichworte" className="mt-2 flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <li key={tag} className="tag">
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          )}
+          {tags.length > 0 && <TagLine tags={tags.map((name) => ({ name }))} className="mt-1" />}
         </div>
       </div>
       <div className="flex shrink-0 gap-2">

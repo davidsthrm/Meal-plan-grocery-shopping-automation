@@ -248,10 +248,13 @@ The paper metaphors in motion:
     the shopping notes, with the next step a word beside it).
   - `.segmented` and `.segment`: two views of one page, the open one raised on the track
     (Mahlzeiten and Außerdem, Entdecken and Regal, Eintippen and Text einfügen).
-  - `.stepper`: a meal's persons and its extra portions, "− 4 +".
+  - `.stepper`: every stepper of the app, a meal's persons and its extra portions, a recipe's
+    persons and an amount on a note, "− 4 +": the two signs in thin rings of 2rem on the
+    paper, each button 44px tall, the number between them. Until 30 November 2026 it was a
+    grey capsule with large signs, which read as chubby.
 - Every control is at least 44px both ways (`min-h-11`, `size-11`, `2.6rem` at the root of
-  17px; `min-h-10` is 42.5px). A small pill such as a tag keeps its size inside a link that
-  is 44px tall. The seven weekdays of the shopping days share a row and reach into the card's
+  17px; `min-h-10` is 42.5px). A tag's word on a recipe's page is taller than it looks: its
+  link reaches into the line of 44px around it. The seven weekdays of the shopping days share a row and reach into the card's
   edge on a phone, so that each is still 44px wide.
 - Text in a field is never under 16px, or Safari zooms into it: `input`, `textarea` and
   `select` take the larger of 16px and the writing around them, also where that writing is
@@ -334,7 +337,13 @@ The paper metaphors in motion:
   lines in `pictogram-paths.ts`). It stands large and pale behind a card's text
   (`.watermark`) and small on its pastel on a recipe card (`.badge`). It is drawn sharp:
   the household did not want it out of focus. Never a photo.
-- Pictograms on a tinted square are for the recipe cards and the tiles of the shopping notes.
+- A recipe's Stichworte, wherever they are listed (its page, Entdecken, the Rezept-Stapel,
+  the import's list), are one line of grey words with dots between them, cut with "…"
+  where it is longer than its place (`TagLine`, `.tag-line`): as pills they broke onto two
+  or three rows (30 November 2026). The coloured label of a kind ("Fleisch", "Vegan") stays
+  a small pill (`.tag`): it is the kind's colour, not a Stichwort.
+- Pictograms on a tinted square are for the recipe cards and the tiles of the shopping notes;
+  a recipe's own page has none beside its title since 30 November 2026.
   On the week (its meals, today, a suggestion, the week beside the meal chooser) a dish's
   kind is a small dot in its colour in front of its name (`.dot`, `.dot-first` on the
   middle of the name's first line), a ring for an open meal in the chooser's week. Chosen on

@@ -1620,6 +1620,39 @@ summary,
     stroke-width: 2.6;
   }
 
+  /*
+   * A recipe's Stichworte, wherever they are listed (`TagLine`): one line of grey words with
+   * dots between them, cut with "…" where it is longer than its place. As pills they broke
+   * onto two or three rows (30 November 2026); all of them stand in the editor.
+   */
+  .tag-line {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tag-line > li {
+    display: inline;
+  }
+  .tag-line > li + li::before {
+    content: " · ";
+  }
+  /* Taller than its words, for a finger. */
+  .tag-line a {
+    padding-block: 0.7rem;
+    text-decoration-color: var(--color-line);
+    text-underline-offset: 0.2em;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tag-line a:hover {
+      text-decoration-line: underline;
+    }
+  }
+
   /* A small coloured label: "Vegetarisch", "Fisch". */
   .tag {
     display: inline-flex;
@@ -1634,44 +1667,51 @@ summary,
     white-space: nowrap;
   }
   /*
-   * A recipe's three actions in one row. On a phone each is as wide as its sign and words
-   * and shares what is left; their words a little smaller, so that the three fit a 360-pixel
-   * screen. The row's own buttons only: the cooking view opens from inside the row, and took
-   * them over, a "Fertig" 199px wide and the steps' buttons at 15px (November 2026).
+   * A recipe's actions, "Eingeplant" (or "Einplanen"), "Vormerken" and "Kochen": one row of
+   * green words with their signs between two hairlines, in equal parts with a hairline
+   * between them. As three grey pills 44px tall they were too big (30 November 2026). The
+   * row's own buttons only: the cooking view opens from inside the row, and took them over, a
+   * "Fertig" 199px wide and the steps' buttons at 15px (November 2026). A part left out (no
+   * "Einplanen" on a phone) leaves no hairline at the edge: the row clips it.
    */
   .recipe-actions {
     display: flex;
-    gap: 0.3rem;
+    overflow: hidden;
+    border-block: 1px solid var(--color-rule);
+  }
+  .recipe-actions > form {
+    display: contents;
   }
   .recipe-actions > .btn,
   .recipe-actions > form > .btn {
-    flex: 1 1 auto;
-    gap: 0.25rem;
-    padding: 0 0.45rem;
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 0.35rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: -1px 0 0 var(--color-rule);
     font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-accent);
     white-space: nowrap;
   }
   .recipe-actions > .btn > svg,
   .recipe-actions > form > .btn > svg {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1rem;
+    height: 1rem;
   }
+  @media (hover: hover) and (pointer: fine) {
+    .recipe-actions > .btn:hover,
+    .recipe-actions > form > .btn:hover {
+      background: rgb(35 33 29 / 0.04);
+    }
+  }
+  /* On an iPad and a laptop the row keeps a phone's width: across the page it was far apart. */
   @media (width >= 40rem) {
     .recipe-actions {
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-    .recipe-actions > .btn,
-    .recipe-actions > form > .btn {
-      flex: none;
-      gap: 0.5rem;
-      padding: 0 1rem;
-      font-size: var(--text-base);
-    }
-    .recipe-actions > .btn > svg,
-    .recipe-actions > form > .btn > svg {
-      width: 1.25rem;
-      height: 1.25rem;
+      max-width: 30rem;
     }
   }
 
@@ -1892,28 +1932,44 @@ summary,
     outline-offset: -2px;
   }
 
-  /* A meal's persons, as a small stepper next to its name: − 4 +. */
+  /*
+   * Every stepper of the app, a meal's persons, a recipe's, the extra portions and an amount
+   * on a note: − 4 +, the signs in thin rings on the paper, without a capsule around them.
+   * The grey capsule with its large signs read as chubby (30 November 2026). The ring is 2rem,
+   * the button around it as tall as a finger.
+   */
   .stepper {
     display: inline-flex;
     flex: none;
     align-items: center;
-    padding: 2px;
-    border-radius: 999px;
-    background: rgb(35 33 29 / 0.06);
   }
   .stepper button {
+    position: relative;
+    z-index: 0;
     display: flex;
-    width: 2.6rem;
-    height: 2.6rem;
+    width: 2.5rem;
+    height: 2.75rem;
     align-items: center;
     justify-content: center;
-    border-radius: 999px;
-    font-size: var(--text-lg);
+    font-size: var(--text-base);
     line-height: 1;
     transition: transform 120ms var(--ease-out);
   }
+  .stepper button::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 50%;
+    left: 50%;
+    width: 2rem;
+    height: 2rem;
+    translate: -50% -50%;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--color-line);
+    transition: background-color 120ms ease;
+  }
   @media (hover: hover) and (pointer: fine) {
-    .stepper button:hover {
+    .stepper button:not(:disabled):hover::before {
       background: rgb(35 33 29 / 0.06);
     }
   }
@@ -1921,8 +1977,11 @@ summary,
     transform: scale(0.9);
   }
   .stepper button:focus-visible {
+    outline: none;
+  }
+  .stepper button:focus-visible::before {
     outline: 2px solid var(--color-accent);
-    outline-offset: -2px;
+    outline-offset: 1px;
   }
   .stepper button:disabled {
     opacity: 0.35;
@@ -1942,7 +2001,7 @@ summary,
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
-    padding-inline: 0.15rem;
+    padding-inline: 0.3rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
