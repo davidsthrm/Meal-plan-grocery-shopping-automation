@@ -37,8 +37,8 @@ const TABLET = "(width >= 46rem) and (height >= 30rem)";
  * it either way; inside it, Tab goes from row to row and stays there.
  *
  * As a `pane`, from the tablet width on it stands at the right edge of the screen instead,
- * from the top of its `anchor` down, or from the screen's top once the page is scrolled past
- * it, and the page beside it stays in use: the week makes room for it (`.week-sheet`), so
+ * from the top of its `anchor` down (higher where its rows need it), or from the screen's top
+ * once the page is scrolled past it, and the page beside it stays in use: the week makes room for it (`.week-sheet`), so
  * that the meal it is about stays in sight, and another meal tapped takes its place in it
  * (30 November 2026). Escape or "Fertig" closes it.
  */
@@ -94,7 +94,11 @@ export function ActionSheet({
     const wide = window.matchMedia(TABLET);
     const place = () => {
       if (beside) {
-        element.style.top = `${Math.max(0, anchor.getBoundingClientRect().top)}px`;
+        // From the week's top, or higher where its rows need the room, never past the
+        // screen's top: below the week's top a laptop's screen left it 480px.
+        const rows = (element.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+        const top = Math.min(anchor.getBoundingClientRect().top, window.innerHeight - rows - 1);
+        element.style.top = `${Math.max(0, top)}px`;
         return;
       }
       if (!wide.matches) {
@@ -119,6 +123,7 @@ export function ActionSheet({
     // Placed again when its rows unfold, the page scrolls under it or the screen turns.
     const grows = new ResizeObserver(place);
     grows.observe(element);
+    if (element.firstElementChild) grows.observe(element.firstElementChild);
     window.addEventListener("scroll", place, { passive: true });
     window.addEventListener("resize", place);
     wide.addEventListener("change", place);
