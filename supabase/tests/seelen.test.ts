@@ -9,7 +9,7 @@ import { createDatabase } from "./database";
  * buy them. Run here twice on two households made before it, as on the hosted project.
  */
 
-const MIGRATION = "20261130000200_seelen.sql";
+const MIGRATION = "20261130000300_seelen.sql";
 const HOME = "44444444-4444-4444-8444-444444444444";
 const NEIGHBOURS = "55555555-5555-4555-8555-555555555555";
 

@@ -89,7 +89,7 @@ specification of the receipt upload (not built yet).
   "Käse" would become "Käsen". What is bought often in pieces belongs in the catalog with
   both forms instead: the Swabian Seele read "3x Seele" until Seelen (other name "Seele")
   became bread of every household's catalog, from the bakery (30 November 2026, migration
-  `20261130000200_seelen.sql`, which also points the recipe lines that waited for it there).
+  `20261130000300_seelen.sql`, which also points the recipe lines that waited for it there).
 - For an ingredient bought in packs, a typed "2x" or a bare "2" means two packs. Only typed:
   in a recipe a number counts pieces, and "4 Riesengarnelen" are four prawns, a line of
   their own beside any grams other recipes need, not four packs of 225 g. A prawn's weight
