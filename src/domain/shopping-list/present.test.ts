@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildShoppingList } from "./build";
-import { presentByAisle, presentList, resolveLine } from "./present";
+import { presentByAisle, presentList, resolveLine, withRests } from "./present";
 import { line, testIndex } from "./test-catalog";
 import { singleTrip } from "./trips";
-import type { LineState } from "./types";
+import type { LineState, ShoppingLine } from "./types";
+import { completion } from "./week-notes";
 
 const lines = buildShoppingList({
   index: testIndex,
@@ -172,5 +173,163 @@ describe("an amount written by hand", () => {
       text: "2x Karotten",
       edited: false,
     });
+  });
+});
+
+describe("withRests", () => {
+  // Monday's errand bought everything for Thursday's dinner for four. On Wednesday the dinner
+  // went to eight, and the meal kept when it was planned, so its amounts stayed on Monday's
+  // ticked lines: "250 g Champignons" became "500 g", still ticked, and the note stayed done
+  // with nothing open. The other 250 g stood on no note (review, 29 November 2026).
+  const dinner = (servings: number, extra = 0) =>
+    buildShoppingList({
+      index: testIndex,
+      trips: singleTrip("2026-11-30"),
+      onDemand: [],
+      recipes: [
+        {
+          id: "pfanne",
+          title: "Gemüsepfanne",
+          kind: "cookbook",
+          servings: { min: 4, max: 4, unit: null },
+          ingredients: [
+            line("ingwer", 250, "g"),
+            line("karotten", 3, "Stück"),
+            line("schalotten", null, null),
+          ],
+        },
+      ],
+      slots: [
+        {
+          id: "do",
+          date: "2026-12-03",
+          meal: "dinner",
+          kind: "recipes",
+          extra,
+          items: [{ recipeId: "pfanne", servings }],
+        },
+      ],
+    });
+  // Everything on Monday's note ticked, each line covering what it asked for then.
+  const bought: Record<string, LineState> = Object.fromEntries(
+    dinner(4).map((entry) => [entry.key, { checked: true, covers: entry.purchase }]),
+  );
+  const note = (lines: ShoppingLine[], states = bought) => {
+    const view = presentByAisle(withRests(lines, states), states, testIndex);
+    const toBuy = view.groups.flatMap((group) => group.lines);
+    return {
+      lines: toBuy.map((entry) => `${entry.checked ? "[x]" : "[ ]"} ${entry.text}`),
+      done: completion(toBuy, () => ({ at: 1, by: null })) !== null,
+    };
+  };
+
+  it.each([
+    ["eight persons", dinner(8)],
+    ["four more to cook", dinner(4, 4)],
+  ])("keeps what was bought and opens what the plan needs more of: %s", (_, lines) => {
+    expect(note(lines)).toEqual({
+      lines: [
+        "[x] 250 g Ingwer",
+        "[ ] 250 g Ingwer",
+        "[x] 3x Karotten",
+        "[ ] 3x Karotten",
+        "[x] Schalotten",
+      ],
+      done: false,
+    });
+  });
+
+  it("leaves a line bought as it was where the plan needs less", () => {
+    expect(note(dinner(2))).toEqual({
+      lines: ["[x] 250 g Ingwer", "[x] 3x Karotten", "[x] Schalotten"],
+      done: true,
+    });
+  });
+
+  it("opens nothing for a tick from before it covered an amount", () => {
+    const old = Object.fromEntries(dinner(4).map((entry) => [entry.key, { checked: true }]));
+    expect(note(dinner(8), old)).toEqual({
+      lines: ["[x] 500 g Ingwer", "[x] 6x Karotten", "[x] Schalotten"],
+      done: true,
+    });
+  });
+
+  it("opens the whole need where what was bought cannot be taken from it", () => {
+    const states: Record<string, LineState> = {
+      ...bought,
+      // Bought by the piece, needed in grams; bought without an amount.
+      "ingwer@main": { checked: true, covers: { quantity: 1, unit: "Stück" } },
+      "karotten@main": { checked: true, covers: null },
+    };
+    expect(note(dinner(8), states).lines).toEqual([
+      "[x] 1x Ingwer",
+      "[ ] 500 g Ingwer",
+      "[x] Karotten",
+      "[ ] 6x Karotten",
+      "[x] Schalotten",
+    ]);
+  });
+
+  it("keeps the rest's own tick, and opens what the plan adds after it", () => {
+    const rest = withRests(dinner(8), bought).find((entry) =>
+      entry.key.startsWith("ingwer@main+"),
+    )!;
+    expect(rest).toMatchObject({ key: "ingwer@main+250g", purchase: { quantity: 250, unit: "g" } });
+    const states = { ...bought, [rest.key]: { checked: true, covers: rest.purchase } };
+    expect(note(dinner(12), states).lines.slice(0, 3)).toEqual([
+      "[x] 250 g Ingwer",
+      "[x] 250 g Ingwer",
+      "[ ] 250 g Ingwer",
+    ]);
+  });
+
+  it("puts the rest of a staple where the line it is the rest of is: on the note or at home", () => {
+    const butter = (persons: number) =>
+      buildShoppingList({
+        index: testIndex,
+        trips: singleTrip("2026-11-30"),
+        onDemand: [],
+        recipes: [
+          {
+            id: "kuchen",
+            title: "Kuchen",
+            kind: "cookbook",
+            servings: { min: 4, max: 4, unit: null },
+            ingredients: [line("butter", 100, "g")],
+          },
+        ],
+        slots: [
+          {
+            id: "so",
+            date: "2026-12-06",
+            meal: "lunch",
+            kind: "recipes",
+            items: [{ recipeId: "kuchen", servings: persons }],
+          },
+        ],
+      });
+    const covers = { quantity: 100, unit: "g" as const };
+    const bought = { "butter@main": { checked: true, covers, atHome: false } };
+    expect(note(butter(8), bought).lines).toEqual(["[x] 100 g Butter", "[ ] 100 g Butter"]);
+    const atHome = { "butter@main": { checked: true, covers } };
+    const view = presentByAisle(withRests(butter(8), atHome), atHome, testIndex);
+    expect(view.atHome.map((entry) => entry.text)).toEqual(["100 g Butter", "100 g Butter"]);
+  });
+
+  it("leaves a line whose amount was written by hand and a line still open as they are", () => {
+    const states: Record<string, LineState> = {
+      ...bought,
+      "ingwer@main": {
+        checked: true,
+        covers: { quantity: 250, unit: "g" },
+        amount: { quantity: 300, unit: "g" },
+      },
+      "karotten@main": {},
+    };
+    expect(note(dinner(8), states).lines).toEqual([
+      "[x] 300 g Ingwer",
+      "[ ] 6x Karotten",
+      "[x] Schalotten",
+    ]);
   });
 });

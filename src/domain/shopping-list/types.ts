@@ -140,6 +140,19 @@ export interface ShoppingLine {
  */
 export type LineStatus = "open" | "bought" | "partially_bought" | "removed";
 
+/**
+ * What buying a line covers, as it is sent and stored: the plan's amount of the line as the
+ * device showed it. Both null for a line without an amount.
+ */
+export type Covers = {
+  quantity: number | null;
+  unit: string | null;
+};
+
+export function coversOf(line: Pick<ShoppingLine, "purchase">): Covers {
+  return { quantity: line.purchase?.quantity ?? null, unit: line.purchase?.unit ?? null };
+}
+
 /** What the household changed on a line. Stored per line key, survives regeneration. */
 export interface LineState {
   atHome?: boolean;
@@ -152,6 +165,12 @@ export interface LineState {
   bought?: { name: string | null; amount: Amount | null };
   /** For a line bought in part: what became of the rest, and where it went. */
   remainder?: { kind: "discarded" } | { kind: "moved"; to: ShoppingTrip | null };
+  /**
+   * For a line bought: the plan's amount it had when it was bought, null where it had none.
+   * What the plan needs beyond it is still to buy (`withRests`). Missing for a purchase from
+   * before this was kept (November 2026): it covers the line as it stands.
+   */
+  covers?: Amount | null;
   /** When the decision that stands was made, in milliseconds, and by whom. */
   decidedAt?: number;
   decidedBy?: string | null;

@@ -203,6 +203,8 @@ describe("shopping statistics", () => {
           line("mo", "milch@main"), // the main one
           line("mo", "tk@main"), // frozen food is bought at Aldi
           line("fr", "eier@main", { shopId: "aldi" }), // chosen for this week
+          // What the plan needed beyond a purchase of milk named for Aldi.
+          line("fr", "milch@main@aldi+1000ml"),
         ],
       }),
     );
@@ -210,7 +212,7 @@ describe("shopping statistics", () => {
       stats.supermarkets.enough &&
         stats.supermarkets.value.map((row) => [row.shop.name, row.bought]),
     ).toEqual([
-      ["Aldi", 2],
+      ["Aldi", 3],
       ["EDEKA", 1],
     ]);
     expect(shoppingStats(input({ supermarkets: [] })).supermarkets.enough).toBe(false);
