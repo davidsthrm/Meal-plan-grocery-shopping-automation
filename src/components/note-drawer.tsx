@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useBackCloses } from "./back-closes";
 import { NoteIcon } from "./icons";
 import { RestockNote } from "./restock-note";
 import type { ComponentProps } from "react";
@@ -39,6 +40,7 @@ export function NoteDrawer({ items }: { items: ComponentProps<typeof RestockNote
       still ? FADE_MS : UP_MS,
     );
   }, []);
+  useBackCloses(down, pushUp);
 
   useEffect(() => {
     const note = dialog.current;

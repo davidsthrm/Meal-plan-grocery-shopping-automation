@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { useBackCloses } from "./back-closes";
 
 /** Whether whoever is looking asked for less motion. */
 export function lessMotion(): boolean {
@@ -33,14 +34,14 @@ const TABLET = "(width >= 46rem) and (height >= 30rem)";
  * Given an `anchor`, from the tablet width on it is a panel that hangs at the anchor
  * instead, below it where it fits, else above it, never past the screen's edges, as the menu
  * of a row places itself: a sheet across the whole width of an iPad or a laptop was far from
- * the button that opened it (decided on 25 November 2026). A tap beside it or Escape closes
- * it either way; inside it, Tab goes from row to row and stays there.
+ * the button that opened it (decided on 25 November 2026). A tap beside it, Escape or a step
+ * back closes it either way; inside it, Tab goes from row to row and stays there.
  *
  * As a `pane`, from the tablet width on it stands at the right edge of the screen instead,
  * from the top of its `anchor` down (higher where its rows need it), or from the screen's top
  * once the page is scrolled past it, and the page beside it stays in use: the week makes room for it (`.week-sheet`), so
  * that the meal it is about stays in sight, and another meal tapped takes its place in it
- * (30 November 2026). Escape or "Fertig" closes it.
+ * (30 November 2026). Escape, "Fertig" or a step back closes it.
  */
 export function ActionSheet({
   title,
@@ -78,6 +79,7 @@ export function ActionSheet({
       lessMotion() ? 0 : 200,
     );
   }, [onClose]);
+  useBackCloses(true, close);
 
   // Opened before it is drawn, and placed at its anchor on a wide screen, so that it does
   // not show at the foot first.

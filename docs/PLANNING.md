@@ -525,8 +525,14 @@ week on a phone" below).
   (`BackToList`, `canStepBack`), so the filter and the place on the page are kept, and each
   shelf is scrolled sideways as it was (`ListMemory`, `cameBack`). The link opened the list
   afresh before, unfiltered and at the top, and the week at Monday while the household was
-  planning Sunday. Where it cannot step back, the link from the week carries the day
-  (`&tag=<date>`) and lands on it (`#tag-<date>`); `ListMemory` goes to the anchor itself,
+  planning Sunday. Whether the step before the recipe is that list is measured once the
+  recipe is shown (`withRecipeShown`), not as the list is left: a list that was itself
+  stepped back to still counts the pages after it in the history's length, so the way back
+  from the second recipe opened from a list lost the filter (found on 30 November 2026).
+  The entries that a view or a sheet over the page adds
+  ([DESIGN.md](DESIGN.md#app-feel-and-loading)) are not counted, and the list is put back
+  when it was reached by a step in the history. Where it cannot step back, the link from
+  the week carries the day (`&tag=<date>`) and lands on it (`#tag-<date>`); `ListMemory` goes to the anchor itself,
   as the router looked for it while `loading.tsx` was shown.
 
 ## Statistics
