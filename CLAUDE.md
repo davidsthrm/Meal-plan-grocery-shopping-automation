@@ -75,16 +75,18 @@ request of a test counts against the organization's log quota
 
 ## How we work
 
-- `main` is what the family runs: merging into it deploys the app (Vercel) and the
-  migrations (Supabase's GitHub integration). Every change is a short-lived branch from
+- `main` is what the family runs: merging into it deploys the app (Vercel). Migrations are
+  not applied by a merge. Every change is a short-lived branch from
   `main`, named by kind and topic (`feat/recipe-roulette`, `fix/butcher-day`,
   `docs/status`, `chore/deps`), opened as a pull request and merged with a merge commit, so
   the small commits stay readable. GitHub deletes the branch on merge. Rarely more than two
   branches are open; one that waits is rebased on `main`, not stacked. Details in
   [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 - Small commits, one concern each, English messages that say what changed for the family.
-- A migration needed to test a branch is applied earlier with `npx supabase db push`; the
-  merge then finds it applied. Keep such migrations additive.
+- A migration is applied to the family's project by hand, before its pull request is merged
+  (`npx supabase db push`, which asks first), and to the tests' project with
+  `npm run db:push:test`. Keep migrations additive, and say at the top of the pull request
+  that it has one and whether it is applied.
 - A change is done when: its domain logic has tests; `npm test`, `npm run typecheck`,
   `npm run lint` and `npm run format:check` pass; `npm run e2e` passes when pages changed; a
   change of the look was checked in the running app (fetched stylesheet or screenshot,

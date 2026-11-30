@@ -6,7 +6,8 @@ that cost time before.
 ## Branches and pull requests
 
 - `main` is production. Merging into it deploys the app to https://familyessensplan.vercel.app
-  (Vercel) and applies new migrations to the Supabase project (GitHub integration).
+  (Vercel). It does not apply migrations: those are pushed by hand before the merge (see
+  "Migrations").
 - Every change starts as a branch from an up-to-date `main`:
   `feat/<topic>` for something new, `fix/<topic>` for a bug, `docs/<topic>`, `chore/<topic>`
   for tooling and dependencies. One branch per change, not per phase or per area.
@@ -24,9 +25,16 @@ that cost time before.
 
 ## Migrations
 
-- A migration needed to test a branch is applied earlier with `npx supabase db push`; the
-  merge then finds it applied. Keep such migrations additive, so the code on `main` still
-  works with them.
+- A migration reaches the family's project by hand, before its pull request is merged:
+  `npx supabase db push` (it lists what it would apply and asks; where the linked project
+  cannot be reached, `--db-url` with `BACKUP_DB_URL` from `.env.local` does the same).
+  Nothing applies it on a merge. The docs said until 30 November 2026 that Supabase's
+  GitHub integration did; it applied none: after #87 and #88 were merged that day their
+  migrations were missing from the database, an invitation rule was not in force, and only
+  because #88 reads its new column tolerantly did Einkauf keep working.
+- Keep a migration additive, so the code on `main` still works with it once it is pushed,
+  and say at the top of the pull request that it has one and whether it is applied.
+- The tests' project gets it with `npm run db:push:test`.
 - After a migration, regenerate the types with `npm run db:types`.
 
 ## Testing

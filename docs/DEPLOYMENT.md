@@ -12,7 +12,7 @@ preview deployment that only the test household can sign in to.
 | Database, Auth | Supabase project in eu-central-1 (Frankfurt), Free plan | Row level security on every table; sign-ups off                       |
 | Photos         | Supabase Storage, private bucket `recipe-photos`        | Read and written through signed URLs from the server                  |
 | Recipe reading | Anthropic API, server side only                         | Model IDs from `ANTHROPIC_EXTRACT_MODEL` and `ANTHROPIC_VERIFY_MODEL` |
-| Migrations     | Supabase GitHub integration                             | Applied when a pull request is merged into `main`                     |
+| Migrations     | `npx supabase db push`, by hand                         | Before the pull request that needs them is merged                     |
 
 ### Hosting plan
 
@@ -118,12 +118,10 @@ Supabase → Authentication → Sign In / Providers → Email:
 ## Deploy
 
 1. Work on a branch and open a pull request. Vercel builds a preview.
-2. A migration the branch needs is applied before the merge, while it is additive:
-   `npx supabase db push`. The old code keeps working with it, and the merge finds it
-   applied. (On a merge Vercel and the GitHub integration run side by side; code that
-   reads a column the database does not have yet would fail for that minute.)
-3. Merge into `main`. Vercel builds and promotes production; Supabase applies migrations
-   that are still missing.
+2. A migration the branch has is applied before the merge: `npx supabase db push`. It must
+   be additive, so that the code on `main` keeps working with it. Nothing applies a
+   migration on a merge ([DEVELOPMENT.md](DEVELOPMENT.md#migrations)).
+3. Merge into `main`. Vercel builds and promotes production.
 4. Run the smoke test: `npm run e2e:production` (see below).
 
 ## Function limits
