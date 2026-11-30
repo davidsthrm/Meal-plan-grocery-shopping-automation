@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import sharp from "sharp";
 import type { Database } from "../src/server/supabase/database.types";
 import { TABLET_COOKIE } from "../src/lib/tablet";
@@ -1006,18 +1006,67 @@ export async function otherHouseholds(): Promise<Record<string, unknown>> {
   return { households, counts };
 }
 
+/** The words in the search row from the tablet width on, by the title of the group they ask. */
+const WORD_OF: Record<string, string> = {
+  Zeit: "Zeit",
+  Ernährung: "Ernährung",
+  Hauptzutat: "Zutat",
+};
+/** The questions of the phone's sheet; the other groups are under "Weitere Filter". */
+const QUESTIONS = ["Zeit", "Ernährung", "Art", "Hauptzutat", "Küche"];
+
+/** Unfolds the line of a question by its title, unless it is open. */
+async function unfold(scope: Locator, title: string): Promise<void> {
+  const head = scope
+    .locator("summary > span:first-child")
+    .filter({ hasText: new RegExp(`^${title}$`) });
+  if (!(await head.evaluate((span) => span.closest("details")!.open))) await head.click();
+}
+
 /**
- * Opens the filters of a list where they are a sheet (a phone, the chooser of a meal); beside
- * the list they are open already. Returns what closes the sheet again, for what lies under it.
+ * Ticks a choice of a list's filter the way a finger does, on either device: from the tablet
+ * width on in the list of its word, or under "Mehr" in its group's line; on a phone in the
+ * sheet, its question unfolded. `group` is the title of the group ("Ernährung",
+ * "Hauptzutat", "Auswahl" for the switches). Returns the choice's line; the list or the sheet
+ * stays open (`closeFilters`).
  */
-export async function openFilters(page: Page): Promise<() => Promise<void>> {
-  const open = page.getByRole("button", { name: /^Filter/ });
-  if (!(await open.isVisible())) return async () => {};
-  await open.click();
-  const panel = page.locator(".filter-panel:popover-open");
-  await panel.waitFor();
-  return async () => {
-    await panel.getByRole("button", { name: /anzeigen$/ }).click();
-    await panel.waitFor({ state: "hidden" });
-  };
+export async function pickFilter(
+  page: Page,
+  group: string,
+  choice: RegExp | string,
+): Promise<Locator> {
+  let scope: Locator;
+  if (onPhone(page)) {
+    scope = page.getByRole("dialog", { name: "Filter" });
+    if (!(await scope.isVisible())) {
+      await page.getByRole("button", { name: /^Filter/ }).click();
+      await scope.waitFor();
+    }
+    if (group !== "Auswahl" && !QUESTIONS.includes(group)) await unfold(scope, "Weitere Filter");
+    if (group !== "Auswahl") await unfold(scope, group);
+  } else {
+    const word = WORD_OF[group];
+    scope = page.locator(`details[data-word="${word ?? "Mehr"}"]`);
+    if (!(await scope.evaluate((details: HTMLDetailsElement) => details.open))) {
+      await scope.locator(":scope > summary").click();
+    }
+    if (!word && group !== "Auswahl") await unfold(scope, group);
+  }
+  const line = scope
+    .getByRole("group", { name: group, exact: true })
+    .getByRole("link", { name: choice });
+  await line.click();
+  return line;
+}
+
+/** Closes what `pickFilter` opened: the phone's sheet by its button, a word's list by Escape. */
+export async function closeFilters(page: Page): Promise<void> {
+  if (onPhone(page)) {
+    const sheet = page.getByRole("dialog", { name: "Filter" });
+    await sheet.getByRole("button", { name: /anzeigen$/ }).click();
+    await sheet.waitFor({ state: "hidden" });
+    return;
+  }
+  await page.keyboard.press("Escape");
+  await page.locator("details[data-word][open]").waitFor({ state: "detached" });
 }

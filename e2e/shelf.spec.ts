@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { addBatches, onPhone, openFilters, planAsExtra, resetLibrary, signIn } from "./fixtures";
+import {
+  addBatches,
+  closeFilters,
+  onPhone,
+  pickFilter,
+  planAsExtra,
+  resetLibrary,
+  signIn,
+} from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   // "Alle Rezepte", Stichworte and the batches are the iPad's and the laptop's.
@@ -174,13 +182,9 @@ test("the editions of a magazine are one stack", async ({ page }) => {
   // One entry in the library, its editions a further choice.
   await page.goto("/rezepte?buch=Testheft");
   await expect(page.getByRole("status")).toHaveText("2 Rezepte passen dazu");
-  const close = await openFilters(page);
-  await page
-    .getByRole("group", { name: "Ausgabe" })
-    .getByRole("link", { name: /^05\/2026/ })
-    .click();
+  await pickFilter(page, "Ausgabe", /^05\/2026/);
   await expect(page.getByRole("status")).toHaveText("1 Rezept passt dazu");
-  await close();
+  await closeFilters(page);
   await expect(page.getByRole("status")).toHaveText("1 Rezept passt dazu");
   await expect(page.getByRole("link", { name: /Rhabarberkuchen/ })).toBeVisible();
 

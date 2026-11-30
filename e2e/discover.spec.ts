@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
+import { closeFilters, onPhone, pickFilter, resetLibrary, signIn } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await resetLibrary();
@@ -15,7 +15,7 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
   await expect(page.getByRole("region", { name: "Favoriten", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Möchte ich kochen" })).toHaveCount(0);
   await expect(
-    page.getByRole("group", { name: "Filter" }).getByRole("link", { name: "Favoriten" }),
+    page.getByRole("group", { name: "Auswahl" }).getByRole("link", { name: /^Favoriten/ }),
   ).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Rezept hinzufügen", exact: true })).toHaveAttribute(
     "href",
@@ -29,14 +29,18 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
     .getByRole("link", { name: "Einplanen" });
   if (onPhone(page)) await expect(planIt).toBeHidden();
   else await expect(planIt).toBeVisible();
-  const evening = page
-    .getByRole("region", { name: "Worauf habt ihr Lust?" })
-    .getByRole("link", { name: /Feierabendküche/ });
-  await expect(evening).toContainText("Hauptgerichte in höchstens 30 Minuten");
-  const count = (await evening.textContent())!.match(/(\d+)\s*$/)![1];
-  await evening.click();
-  await expect(page.getByRole("status")).toHaveText(`${count} Rezepte passen dazu`);
-  await expect(page).toHaveURL(/kategorie=hauptgericht/);
+  // On an iPad and a laptop each theme is a choice or two under the filter's words.
+  const themes = page.getByRole("region", { name: "Worauf habt ihr Lust?" });
+  if (onPhone(page)) {
+    const evening = themes.getByRole("link", { name: /Feierabendküche/ });
+    await expect(evening).toContainText("Hauptgerichte in höchstens 30 Minuten");
+    const count = (await evening.textContent())!.match(/(\d+)\s*$/)![1];
+    await evening.click();
+    await expect(page.getByRole("status")).toHaveText(`${count} Rezepte passen dazu`);
+    await expect(page).toHaveURL(/kategorie=hauptgericht/);
+  } else {
+    await expect(themes).toBeHidden();
+  }
 
   // The favourite Gemüse-Lasagne is on "Favoriten", not here: only words typed find it.
   await page.goto("/rezepte?kategorie=hauptgericht");
@@ -44,20 +48,31 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
   await expect(page.getByRole("link", { name: /Gemüse-Lasagne/ })).toHaveCount(0);
 
   // The filters say how many recipes each choice leaves, and stay open while choosing.
-  const close = await openFilters(page);
-  const panel = page.getByLabel("Filter", { exact: true });
-  await panel.getByRole("link", { name: /^Fisch 2$/ }).click();
-  await expect(page.getByRole("status")).toHaveText("2 Rezepte passen dazu");
-  await panel.getByRole("link", { name: /^bis 20 Min\. 1$/ }).click();
-  await expect(page.getByRole("status")).toHaveText("1 Rezept passt dazu");
-  await close();
+  const status = page.getByRole("status");
+  await pickFilter(page, "Ernährung", /^Fisch 2$/);
+  await expect(status).toHaveText("2 Rezepte passen dazu");
+  await pickFilter(page, "Zeit", /^bis 20 Min\. 1$/);
+  await expect(status).toHaveText("1 Rezept passt dazu");
+  await closeFilters(page);
   await expect(page.getByRole("link", { name: /Lachs mit Currysahne/ })).toBeVisible();
 
-  // What is on stands above the list, each to take away with a tap.
-  const active = page.getByRole("group", { name: "Aktive Filter" });
-  await active.getByRole("link", { name: "bis 20 Min. entfernen" }).click();
-  await expect(page.getByRole("status")).toHaveText("2 Rezepte passen dazu");
-  await active.getByRole("link", { name: "Alle entfernen" }).click();
+  if (onPhone(page)) {
+    // What is on stands above the list, each to take away with a tap.
+    const active = page.getByRole("group", { name: "Aktive Filter" });
+    await active.getByRole("link", { name: "bis 20 Min. entfernen" }).click();
+    await expect(status).toHaveText("2 Rezepte passen dazu");
+    await active.getByRole("link", { name: "Alle entfernen" }).click();
+  } else {
+    // The words say what is on themselves: there is no row of chips.
+    await expect(page.getByRole("group", { name: "Aktive Filter" })).toBeHidden();
+    const time = page.locator('details[data-word="Zeit"] > summary');
+    await expect(time).toHaveText("Zeit: bis 20 Min.");
+    await pickFilter(page, "Zeit", /^bis 20 Min\./);
+    await expect(status).toHaveText("2 Rezepte passen dazu");
+    await expect(time).toHaveText("Zeit");
+    await closeFilters(page);
+    await page.getByRole("link", { name: "Zurücksetzen", exact: true }).click();
+  }
   await expect(page.getByRole("region", { name: "Heute entdecken" })).toBeVisible();
 
   // Nothing left: each filter that is on, left out, shows how many recipes come back.
@@ -69,12 +84,9 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
   // A tag narrows the library down like everything else, and two tags mean both.
   await page.goto("/rezepte?tag=herbst");
   await expect(page.getByRole("status")).toHaveText("2 Rezepte passen dazu");
-  const closeAgain = await openFilters(page);
-  // Groups beyond the first few open with a tap on their name.
-  const filters = page.getByLabel("Filter", { exact: true });
-  await filters.getByText("Gericht", { exact: true }).click();
-  await filters.getByRole("link", { name: /^Reis & Getreide/ }).click();
-  await closeAgain();
+  // Groups beyond the questions asked first unfold with a tap on their line.
+  await pickFilter(page, "Gericht", /^Reis & Getreide/);
+  await closeFilters(page);
   await expect(page.getByRole("status")).toHaveText("1 Rezept passt dazu");
   await expect(page.getByRole("link", { name: /Pilzrisotto/ })).toBeVisible();
 });
@@ -82,47 +94,122 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
 test("two filters tapped quickly one after the other are both on", async ({ page }) => {
   await page.goto("/rezepte?kategorie=hauptgericht");
   await expect(page.getByRole("status")).toHaveText("14 Rezepte passen dazu");
-  const close = await openFilters(page);
-  const panel = page.getByLabel("Filter", { exact: true });
-  const fish = panel.getByRole("link", { name: /^Fisch \d+$/ });
-  const quick = panel.getByRole("link", { name: /^bis 20 Min\. \d+$/ });
   // The second before the server has answered the first: it used to keep only the second.
-  await fish.click();
-  await page.waitForTimeout(80);
-  await quick.click();
+  const fish = await pickFilter(page, "Ernährung", /^Fisch \d+$/);
+  const quick = await pickFilter(page, "Zeit", /^bis 20 Min\. \d+$/);
   await expect(page).toHaveURL(/kost=fisch/);
   await expect(page).toHaveURL(/zeit=20/);
   await expect(page.getByRole("status")).toHaveText("1 Rezept passt dazu");
-  await expect(fish).toHaveAttribute("aria-pressed", "true");
   await expect(quick).toHaveAttribute("aria-pressed", "true");
-  await close();
+  // On a wide screen the second word closed the first list: the word says what is on.
+  if (onPhone(page)) await expect(fish).toHaveAttribute("aria-pressed", "true");
+  else {
+    await expect(page.locator('details[data-word="Ernährung"] > summary')).toHaveText(
+      "Ernährung: Fisch",
+    );
+  }
+  await closeFilters(page);
 });
 
 test.describe("on an iPad", () => {
   test.use({ viewport: { width: 810, height: 1080 } });
 
-  test("the first filter on Entdecken puts the panel beside the list, not over it", async ({
+  test("the filter is words in the search row, each a short list at it @webkit", async ({
     page,
-    isMobile,
   }) => {
-    test.skip(isMobile, "an iPad's width");
+    test.skip(onPhone(page), "an iPad's width");
     await page.goto("/rezepte");
-    // While browsing the filters are a sheet, as on a phone.
-    await page.getByRole("button", { name: /^Filter/ }).click();
-    const sheet = page.locator(".filter-panel:popover-open");
-    await sheet.waitFor();
-    await sheet.getByRole("link", { name: /^Vegetarisch/ }).click();
+    const status = page.getByRole("status");
+    // No "Filter" to open a panel or a sheet: the questions stand beside the field.
+    await expect(page.getByRole("button", { name: /^Filter/ })).toBeHidden();
+    const diet = page.locator('details[data-word="Ernährung"]');
+    const dietWord = diet.locator(":scope > summary");
+    await dietWord.click();
+    const list = diet.locator(".filter-menu");
+    await expect(list.getByRole("link").first()).toBeVisible();
+    const box = (await list.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(810);
+
+    // A tap beside it closes it and does nothing else; Escape closes it too.
+    await page.mouse.click(780, 1050);
+    await expect(list).toBeHidden();
+    await expect(page).toHaveURL(/\/rezepte$/);
+    await dietWord.click();
+    await expect(list).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(list).toBeHidden();
+
+    // A tap ticks at once, the list stays open, and the word reads its answer, looking on.
+    const veg = await pickFilter(page, "Ernährung", /^Vegetarisch/);
+    await expect(veg).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(/kost=vegetarisch/);
-    await expect(page.getByRole("status")).toHaveText(/passen dazu$/);
-    // It stood across the page, see-through, without its cross or "… anzeigen".
-    await expect(page.locator(".filter-panel:popover-open")).toHaveCount(0);
-    const panel = await page.locator(".filter-panel").boundingBox();
-    const results = await page.getByRole("region", { name: "Ergebnisse" }).boundingBox();
-    expect(panel!.x + panel!.width).toBeLessThanOrEqual(results!.x);
-    await expect(
-      page.getByLabel("Filter", { exact: true }).getByRole("link", { name: /^Vegetarisch/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await expect(status).toHaveText(/passen dazu$/);
+    await expect(list).toBeVisible();
+    await expect(dietWord).toHaveText("Ernährung: Vegetarisch");
+    await expect(dietWord).toHaveClass(/chip-on/);
+
+    // Another word closes the first; "Mehr" counts what is on under it.
+    await pickFilter(page, "Art", /^Hauptgericht/);
+    await expect(list).toBeHidden();
+    await expect(page).toHaveURL(/kategorie=hauptgericht/);
+    const more = page.locator('details[data-word="Mehr"] > summary');
+    await expect(more).toHaveText("Mehr · 1");
+    const art = page.locator('details[data-word="Mehr"] summary').filter({ hasText: /^Art/ });
+    await expect(art).toContainText("Hauptgericht");
+    await closeFilters(page);
+
+    // "Zurücksetzen" at the end of the words takes everything away.
+    await page.getByRole("link", { name: "Zurücksetzen", exact: true }).click();
+    await expect(page).toHaveURL(/\/rezepte$/);
+    await expect(dietWord).toHaveText("Ernährung");
+    await expect(more).toHaveText("Mehr");
+    await expect(page.getByRole("link", { name: "Zurücksetzen", exact: true })).toHaveCount(0);
   });
+});
+
+test("on a phone the filter is one sheet of questions, and Back closes it @webkit", async ({
+  page,
+}) => {
+  test.skip(!onPhone(page), "a phone's screen");
+  await page.goto("/rezepte?kategorie=hauptgericht");
+  await page.getByRole("button", { name: "Filter, 1 an" }).click();
+  const sheet = page.getByRole("dialog", { name: "Filter" });
+  await sheet.waitFor();
+  const line = (title: string) =>
+    sheet.locator("summary").filter({ hasText: new RegExp(`^${title}`) });
+  // Folded, each question is one line with its answer, and the whole sheet fits the screen.
+  await expect(line("Art")).toContainText("Hauptgericht");
+  await expect(line("Zeit")).toContainText("egal");
+  await expect(line("Weitere Filter")).toContainText("Aufwand");
+  await expect(sheet.getByRole("link", { name: /^Vegetarisch/ })).toBeHidden();
+  expect(await sheet.evaluate((dialog) => dialog.scrollHeight <= dialog.clientHeight)).toBe(true);
+  const show = sheet.getByRole("button", { name: /^\d+ Rezepte? anzeigen$/ });
+  await expect(show).toBeInViewport();
+
+  // A question unfolds in place, and a tap ticks at once; the button stays in view.
+  const veg = await pickFilter(page, "Ernährung", /^Vegetarisch/);
+  await expect(veg).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/kost=vegetarisch/);
+  await expect(line("Ernährung")).toContainText("Vegetarisch");
+  await pickFilter(page, "Gericht", /^Reis & Getreide/);
+  await expect(show).toBeInViewport();
+  await show.click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("group", { name: "Aktive Filter" })).toContainText("Vegetarisch");
+
+  // A step back closes the sheet, as every other one, and keeps the filter.
+  await page.getByRole("button", { name: "Filter, 3 an" }).click();
+  await sheet.waitFor();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/kost=vegetarisch/);
+
+  // "Zurücksetzen" is in the sheet.
+  await page.getByRole("button", { name: "Filter, 3 an" }).click();
+  await sheet.getByRole("link", { name: "Zurücksetzen", exact: true }).click();
+  await expect(page).toHaveURL(/\/rezepte$/);
+  await expect(page.getByRole("button", { name: "Filter", exact: true })).toBeVisible();
 });
 
 test("the list under the search field changes with every letter", async ({ page }) => {
