@@ -1681,14 +1681,10 @@ summary,
     margin-top: calc(0.5lh - 0.3rem);
   }
   /*
-   * A dot says a kind or nothing (30 November 2026): a grey one, before a meal without a
-   * recipe or a dish without a kind, keeps its place so that the names stand in a line, but
-   * is not drawn. A planned meal on the week says its kind by its edge, so its dish has no
-   * dot beside it: the same colour twice side by side.
+   * A planned meal on the week says its kind by its edge, so its dish has no dot beside it:
+   * the same colour twice side by side (30 November 2026). A grey dot stays wherever there is
+   * no edge: every meal has its mark, also one without a recipe.
    */
-  .dot.kind-none {
-    visibility: hidden;
-  }
   .meal-cell[class*="kind-"] .dot:has(+ .dish-name) {
     display: none;
   }
@@ -3557,20 +3553,6 @@ summary,
     right: 0;
     height: 1.6rem;
     margin: 0;
-    transition: opacity 120ms var(--ease-out);
-  }
-  /*
-   * On the board a tap or a click anywhere on a meal opens its panel, so its pen is not drawn
-   * on every meal (30 November 2026): it shows under the mouse, reached with Tab, and while
-   * its panel is open.
-   */
-  .week-board .meal-cell .pen-button:not(:focus-visible, [aria-expanded="true"]) {
-    opacity: 0;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .week-board .meal-cell:hover .pen-button {
-      opacity: 1;
-    }
   }
 
   /*

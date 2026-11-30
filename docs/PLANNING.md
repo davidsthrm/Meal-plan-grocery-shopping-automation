@@ -447,9 +447,9 @@ week on a phone" below).
   Lunch and dinner are named once, in Monday's column at the board's left edge; elsewhere
   the line keeps its place, so that a row's dishes stand level. A planned meal shows its
   dish in three lines at most (`.dish-name`), its kind as its edge (no dot beside the dish:
-  the same colour twice), what goes with it ("Dazu: …") and a pen in its corner that shows
-  under the mouse, reached with Tab and while its panel is open, as a tap anywhere on the
-  meal opens it (30 November 2026); the persons only where they are not the
+  the same colour twice), what goes with it ("Dazu: …") and its pen in its corner, always
+  shown (hidden until pointed at for a moment on 30 November 2026, and wanted back); the
+  persons only where they are not the
   household's ("5 Pers."; `.usual-servings`). A free place is a quiet "+" that plans it;
   "Was könnten wir kochen?" is not on the board, where "Vervollständigen" asks for the week.
   A suggestion is its name in lighter ink above its dashed rule, with a pen in its corner;
