@@ -50,6 +50,7 @@ import { today } from "@/lib/today";
 import type { Household } from "../auth";
 import { allRows, loadCatalogIndex, must, type Db } from "../catalog";
 import { loadExtras, loadWeeks } from "../planning/week";
+import { withNewColumn } from "../new-column";
 import type { Json } from "../supabase/database.types";
 
 /**
@@ -370,12 +371,24 @@ export async function loadShoppingNotes(
           .order("created_at")
       : null,
     listIds.length > 0
-      ? db
-          .from("shopping_line_state")
-          .select(
-            "shopping_list_id, line_key, at_home, shop_id, note, checked_at, checked_by, moved_date, moved_place, quantity, unit, status, bought_name, bought_quantity, bought_unit, remainder, removed_reason, checked_changed_at, decided_by, covers",
-          )
-          .in("shopping_list_id", listIds)
+      ? withNewColumn(
+          () =>
+            db
+              .from("shopping_line_state")
+              .select(
+                "shopping_list_id, line_key, at_home, shop_id, note, checked_at, checked_by, moved_date, moved_place, quantity, unit, status, bought_name, bought_quantity, bought_unit, remainder, removed_reason, checked_changed_at, decided_by, covers",
+              )
+              .in("shopping_list_id", listIds),
+          // Before 20261130000200_bought_covers.sql: no purchase says what it covers.
+          () =>
+            db
+              .from("shopping_line_state")
+              .select(
+                "shopping_list_id, line_key, at_home, shop_id, note, checked_at, checked_by, moved_date, moved_place, quantity, unit, status, bought_name, bought_quantity, bought_unit, remainder, removed_reason, checked_changed_at, decided_by",
+              )
+              .in("shopping_list_id", listIds),
+          (row) => ({ ...row, covers: null }),
+        )
       : null,
   ]);
   const typed = entryRows ? must(entryRows, "load typed entries") : [];
