@@ -1143,6 +1143,11 @@ summary,
   .note-drawer:focus {
     outline: none;
   }
+  /* The page under the note stays where it is: on an iPhone it scrolled behind the dimming
+     (30 November 2026). */
+  html:has(.note-drawer[open]) {
+    overflow: hidden;
+  }
   .note-drawer::backdrop {
     background: rgb(35 33 29 / 0.38);
   }
