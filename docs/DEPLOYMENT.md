@@ -6,13 +6,13 @@ preview deployment that only the test household can sign in to.
 
 ## Overview
 
-| Part           | Where                                                  | Notes                                                                 |
-| -------------- | ------------------------------------------------------ | --------------------------------------------------------------------- |
-| App            | Vercel project, production branch `main`               | Functions run in `fra1` with Fluid compute (`vercel.json`)            |
-| Database, Auth | Supabase project in eu-central-1 (Frankfurt), Pro plan | Row level security on every table; sign-ups off                       |
-| Photos         | Supabase Storage, private bucket `recipe-photos`       | Read and written through signed URLs from the server                  |
-| Recipe reading | Anthropic API, server side only                        | Model IDs from `ANTHROPIC_EXTRACT_MODEL` and `ANTHROPIC_VERIFY_MODEL` |
-| Migrations     | Supabase GitHub integration                            | Applied when a pull request is merged into `main`                     |
+| Part           | Where                                                   | Notes                                                                 |
+| -------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| App            | Vercel project, production branch `main`                | Functions run in `fra1` with Fluid compute (`vercel.json`)            |
+| Database, Auth | Supabase project in eu-central-1 (Frankfurt), Free plan | Row level security on every table; sign-ups off                       |
+| Photos         | Supabase Storage, private bucket `recipe-photos`        | Read and written through signed URLs from the server                  |
+| Recipe reading | Anthropic API, server side only                         | Model IDs from `ANTHROPIC_EXTRACT_MODEL` and `ANTHROPIC_VERIFY_MODEL` |
+| Migrations     | Supabase GitHub integration                             | Applied when a pull request is merged into `main`                     |
 
 ### Hosting plan
 
@@ -21,9 +21,10 @@ preview deployment that only the test household can sign in to.
   **Vercel Pro**.
 - Hobby gives a function at most 300 seconds, 2 GB and one CPU. Every long request stays
   inside that (see "Function limits").
-- **Supabase Pro** keeps a daily backup of the database for 7 days. The Free plan keeps
-  none: stay on Pro before any public beta. The backup does **not** include the photos in
-  Storage (see "Backup and restore").
+- **Supabase** is on the Free plan, which keeps **no backups** of the database. Pro would
+  keep a daily one for 7 days; move to it before any public beta. Until then the only copy
+  is one made by hand (see "Backup and restore"); a backup script is a next step in
+  [STATUS.md](STATUS.md). Neither includes the photos in Storage.
 
 ## First setup of the Supabase project
 
@@ -109,6 +110,10 @@ Supabase → Authentication → Sign In / Providers → Email:
   Authentication → Emails → SMTP Settings, and change the "Reset password" template's link
   to the `token_hash` form (`{{ .SiteURL }}/auth/bestaetigen?token_hash={{ .TokenHash }}&type=recovery`),
   so that the link works on any device.
+- **Secure password change: on.** Supabase then takes a new password only from a session
+  younger than a day ([ARCHITECTURE.md](ARCHITECTURE.md#login-accounts-and-security)).
+  `supabase/config.toml` says so too, but that file only sets up a local stack; the hosted
+  project is switched by hand.
 
 ## Deploy
 
@@ -142,12 +147,11 @@ Hobby cuts a function off after 300 seconds. The long requests and what keeps th
 
 ## Backup and restore
 
-**Database.** Supabase Pro takes a backup every day and keeps 7 (Database → Backups).
-To restore: choose a day and "Restore". The whole database goes back to that moment,
-including Auth, and the project is unavailable for a few minutes. Ticks and plans made
-after the backup are lost; tell the family first.
+**Database.** The project is on the Free plan: Supabase keeps **no backup** of it. On Pro it
+would take one every day and keep 7 (Database → Backups); restoring one sets the whole
+database back to that moment, Auth included, and loses ticks and plans made since.
 
-For a copy of your own, independent of Supabase (needs `pg_dump` 17, `brew install
+Until then the only backup is a copy of your own (needs `pg_dump` 17, `brew install
 postgresql@17`, and the session pooler's connection string from Connect → Session pooler):
 
 ```sh

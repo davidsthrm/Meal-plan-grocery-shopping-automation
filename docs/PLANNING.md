@@ -24,8 +24,9 @@ are in [SHOPPING.md](SHOPPING.md).
 - Whoever made a household is its admin (`household_member.role`). The admin removes a
   member, any other member can leave, both after being asked (`?entfernen=<id>`,
   `?verlassen=1`; `remove_household_member`, `leave_household`, which check who asks; the
-  admin cannot leave). Only the membership goes: the account stays and sees nothing
-  (`/kein-haushalt`). Leaving signs out and forgets what the device kept for the shop.
+  admin cannot leave). Only the membership goes, with the member's open invitations
+  ([ARCHITECTURE.md](ARCHITECTURE.md#login-accounts-and-security)): the account stays and
+  sees nothing (`/kein-haushalt`). Leaving signs out and forgets what the device kept for the shop.
 - The settings put first what is changed most (October 2026): "Einkaufen" (shopping days,
   Vorrat, fresh places, supermarkets), then "Wochenplan" (goals, persons), and last
   "Familie & Konto", which is set once.

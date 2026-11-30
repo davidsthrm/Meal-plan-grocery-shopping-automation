@@ -38,6 +38,25 @@ decisions, code layout, routes, data access and tests of Essensplan.
   send a link to `/auth/bestaetigen`, which signs in, and `/passwort-neu` takes the new
   password. The answer never says whether an address has an account. The proxy lets those
   two pages through without a login.
+- `/passwort-neu` and its action take only a session that the e-mail's link signed in, within
+  the hour; anyone else goes to `/einstellungen`, where the current password is asked for.
+  Before, any open session (an unlocked phone) could set a new password there and take the
+  account over for good (found by the review of 29 November 2026). The session is known by
+  its token's `amr` claim, which Supabase signs and `getClaims()` verifies
+  (`isRecoverySession` in `src/lib/recovery.ts`): `recovery` for a link with a code, `otp`
+  for one with the hashed token (`verifyOtp` always issues `otp`), each with the time it was
+  used. The session keeps those entries for weeks, hence the hour, as long as the link works.
+- "Secure password change" is on (`secure_password_change` in `supabase/config.toml`; the
+  hosted project's switch is set by hand, see [DEPLOYMENT.md](DEPLOYMENT.md#supabase-auth)):
+  Supabase then takes a new password only from a session younger than a day.
+  "Passwort ändern" therefore sets it with the session that checking the current password
+  just signed in.
+- An invitation names whoever made it and works seven days at most: the insert policy of
+  `household_invite` requires `created_by = auth.uid()` and an `expires_at` within a week
+  (and a minute for the clock). A member leaving or removed takes their open invitations
+  along (`leave_household`, `remove_household_member`); used ones stay. Before, a member could
+  write through the API an invitation in another's name or for years, and a removed member
+  could come back in with a link made before (review of 29 November 2026).
 - A preview deployment works on the real database. It lets only `PREVIEW_ONLY_EMAIL` (the
   test household) sign in, the proxy signs anyone else out, and invitations are not taken
   there (`src/lib/preview.ts`), so every invitation link is one of production. Vercel's

@@ -1,4 +1,5 @@
 import "server-only";
+import { isRecoverySession } from "@/lib/recovery";
 import { requestOrigin } from "./request-origin";
 import { createSessionClient } from "./supabase/server";
 
@@ -10,6 +11,18 @@ import { createSessionClient } from "./supabase/server";
 /** Where the link of a reset e-mail leads: it signs in and asks for the new password. */
 export const RESET_LANDING = "/auth/bestaetigen";
 export const NEW_PASSWORD_PAGE = "/passwort-neu";
+
+type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;
+
+/**
+ * Whether the signed-in session came from the link of a reset e-mail, within the hour: only
+ * then is a new password set without the current one (`lib/recovery.ts`).
+ */
+export async function cameByResetLink(): Promise<boolean> {
+  const db = await createSessionClient();
+  const { data } = await db.auth.getClaims();
+  return isRecoverySession(data?.claims, Date.now() / 1000);
+}
 
 /**
  * Changes the signed-in member's password after checking the one they have now, so that a
@@ -23,12 +36,17 @@ export async function changePassword(current: string, next: string): Promise<str
   if (!email) return "Du bist nicht mehr angemeldet. Bitte melde dich neu an.";
   const checked = await db.auth.signInWithPassword({ email, password: current });
   if (checked.error) return "Das jetzige Passwort stimmt nicht.";
-  return storeNewPassword(next);
+  // With the session just signed in: with "Secure password change" on, Supabase takes a new
+  // password only from a session younger than a day.
+  return updatePassword(db, next);
 }
 
-/** Sets the password of whoever is signed in: after a reset link, or from `changePassword`. */
+/** Sets the password of whoever came by a reset link (checked by `cameByResetLink`). */
 export async function storeNewPassword(next: string): Promise<string | null> {
-  const db = await createSessionClient();
+  return updatePassword(await createSessionClient(), next);
+}
+
+async function updatePassword(db: SessionClient, next: string): Promise<string | null> {
   const { error } = await db.auth.updateUser({ password: next });
   if (!error) return null;
   if (error.code === "same_password") return "Das neue Passwort ist dasselbe wie das alte.";

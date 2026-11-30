@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { readEmail, readNewPassword } from "@/domain/family";
 import { mayUseDeployment } from "@/lib/preview";
-import { sendPasswordReset, storeNewPassword } from "@/server/password";
+import { cameByResetLink, sendPasswordReset, storeNewPassword } from "@/server/password";
 import { createSessionClient } from "@/server/supabase/server";
 
 export interface LoginState {
@@ -70,11 +70,16 @@ export interface PasswordState {
   error: string | null;
 }
 
-/** Sets the new password after the link of the e-mail signed in, and opens the app. */
+/**
+ * Sets the new password after the link of the e-mail signed in, and opens the app. Any other
+ * session is sent to the settings, where the current password is asked for: a direct call
+ * cannot skip the page's check.
+ */
 export async function setNewPassword(
   _previous: PasswordState,
   form: FormData,
 ): Promise<PasswordState> {
+  if (!(await cameByResetLink())) redirect("/einstellungen");
   const next = String(form.get("password") ?? "");
   const wrong = readNewPassword(next, String(form.get("repeated") ?? ""));
   if (wrong) return { error: wrong };
