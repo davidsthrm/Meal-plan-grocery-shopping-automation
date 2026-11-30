@@ -13,6 +13,7 @@ import {
   type About,
   type ActionLine,
 } from "./line-actions";
+import { useBackCloses } from "./back-closes";
 import { PictogramIcon } from "./pictogram";
 import { ShopLogo } from "./shop-logo";
 import { leaveSheet } from "./sheet";
@@ -70,6 +71,7 @@ export function StoreView({ page, note }: { page: NotePage; note: StoreNote }) {
   useWakeLock(open);
 
   const close = useCallback(() => leaveSheet(dialog.current, () => setOpen(false)), []);
+  useBackCloses(open, close);
 
   useEffect(() => {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal();

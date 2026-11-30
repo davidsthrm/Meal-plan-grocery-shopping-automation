@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { stepAfter, stepText } from "@/domain/cooking";
+import { useBackCloses } from "./back-closes";
 import { TickIcon } from "./icons";
 import { ScaledStep, useScaledLine, useServingsText, type RecipeLine } from "./servings-scale";
 import { leaveSheet } from "./sheet";
@@ -35,6 +36,7 @@ export function CookView({
   useWakeLock(open);
 
   const close = useCallback(() => leaveSheet(dialog.current, () => setOpen(false)), []);
+  useBackCloses(open, close);
 
   useEffect(() => {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal();

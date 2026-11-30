@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { useBackCloses } from "./back-closes";
 
 /** Whether whoever is looking asked for less motion. */
 export function lessMotion(): boolean {
@@ -33,8 +34,8 @@ const TABLET = "(width >= 46rem) and (height >= 30rem)";
  * Given an `anchor`, from the tablet width on it is a panel that hangs at the anchor
  * instead, below it where it fits, else above it, never past the screen's edges, as the menu
  * of a row places itself: a sheet across the whole width of an iPad or a laptop was far from
- * the pen that opened it (decided on 25 November 2026). A tap beside it or Escape closes it
- * either way; inside it, Tab goes from row to row and stays there.
+ * the pen that opened it (decided on 25 November 2026). A tap beside it, Escape or a step
+ * back closes it either way; inside it, Tab goes from row to row and stays there.
  */
 export function ActionSheet({
   title,
@@ -69,6 +70,7 @@ export function ActionSheet({
       lessMotion() ? 0 : 200,
     );
   }, [onClose]);
+  useBackCloses(true, close);
 
   // Opened before it is drawn, and placed at its anchor on a wide screen, so that it does
   // not show at the foot first.
