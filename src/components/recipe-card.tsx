@@ -82,8 +82,9 @@ export function RecipeCard({
 }: {
   recipe: RecipeSummary;
   /**
-   * The category as the household named it, above the title. Not "Hauptgericht", which most
-   * recipes are and which said nothing, and none inside a group named after it already.
+   * The category as the household named it, above the title; none inside a group named after
+   * it already. "Hauptgericht" too: left out, its empty line read as a category missing (30
+   * November 2026).
    */
   category: string | null;
   className?: string;
@@ -93,7 +94,6 @@ export function RecipeCard({
   from?: string;
 }) {
   const tone = recipeTone(recipe);
-  const eyebrow = recipe.category === "hauptgericht" ? null : category;
   return (
     <div
       className={`card lift relative flex min-h-44 flex-col overflow-hidden ${tone?.className ?? ""} ${className}`}
@@ -111,7 +111,7 @@ export function RecipeCard({
           {/* Room on the right for the heart; a line of its own also without a category, so
               that the titles of a shelf stand at one height. */}
           <span className="flex items-start justify-between gap-2 pr-9">
-            <span className="eyebrow">{eyebrow ?? "\u00a0"}</span>
+            <span className="eyebrow">{category ?? "\u00a0"}</span>
             <Marks recipe={recipe} heart={false} />
           </span>
           <span className="line-clamp-3 text-lg leading-snug font-semibold">{recipe.title}</span>

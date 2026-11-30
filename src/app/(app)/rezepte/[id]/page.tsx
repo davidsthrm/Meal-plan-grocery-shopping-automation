@@ -18,10 +18,9 @@ import { stepIngredients } from "@/domain/scaling";
 import type { Unit } from "@/domain/units";
 import { FavoriteHeart } from "@/components/favorite-heart";
 import { PenIcon, TagIcon, TickIcon, WishIcon } from "@/components/icons";
-import { RecipeBadge } from "@/components/recipe-card";
 import { SubmitButton } from "@/components/submit-button";
 import { TagEditor } from "@/components/tag-editor";
-import type { ProteinType } from "@/domain/library/summary";
+import { TagLine } from "@/components/tag-line";
 import { weekdayLong } from "@/domain/dates";
 import { STEP_MAX_LENGTH, STEPS_MAX, typedSteps } from "@/domain/import/steps";
 import { groupTags, TAG_GROUPS } from "@/domain/library/tags";
@@ -190,16 +189,9 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
       <BackToList href={back.href} className="back-link">
         ← <span>{back.label}</span>
       </BackToList>
+      {/* The title alone at the head: a tile with the dish's picture beside it was a second
+          large shape on a phone's first screen (30 November 2026). */}
       <div className="mt-3 flex items-start gap-3.5">
-        <RecipeBadge
-          recipe={{
-            title: recipe.title,
-            category: category?.key ?? null,
-            proteinType: recipe.protein_type as ProteinType | null,
-            tags: described.map((tag) => tag.ref),
-          }}
-          className="mt-1 h-14 w-14 rounded-xl"
-        />
         <div className="min-w-0 flex-1">
           {category && <p className="eyebrow">{category.name}</p>}
           <h1 className="title mt-1">{recipe.title}</h1>
@@ -239,44 +231,47 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
           />
         </div>
       ) : (
-        <div id="stichworte" className="mt-3 flex scroll-mt-4 flex-wrap items-center gap-1.5">
+        // One line of words, each leading to the recipes with that tag (`TagLine`), and a tag's
+        // sign at its end that changes them: as pills they broke onto two or three rows.
+        <div id="stichworte" className="mt-2 flex scroll-mt-4 items-center gap-2">
           {described.length > 0 && (
-            <ul aria-label="Stichworte" className="flex flex-wrap gap-1.5">
-              {described.map((tag) => (
-                <li key={tag.ref}>
-                  {/* The pill stays small; the link around it is tall enough for a finger. */}
-                  <Link
-                    href={`/rezepte?tag=${tag.ref}`}
-                    className="group inline-flex min-h-11 items-center"
-                  >
-                    <span className="tag min-h-7 px-2.5 group-hover:underline">{tag.name}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <TagLine
+              tags={described.map((tag) => ({ name: tag.name, href: `/rezepte?tag=${tag.ref}` }))}
+              className="leading-[2.75rem]"
+            />
           )}
-          {recipe.status === "approved" && (
-            // As small as a tag beside the tags: it was a pill of its own row (October 2026).
-            <Link
-              href={editTagsHref}
-              aria-label={described.length > 0 ? "Stichworte ändern" : "Stichworte vergeben"}
-              className="group inline-flex min-h-11 items-center"
-              scroll={false}
-            >
-              <span className="tag-edit">
+          {recipe.status === "approved" &&
+            (described.length > 0 ? (
+              <Link
+                href={editTagsHref}
+                aria-label="Stichworte ändern"
+                title="Stichworte ändern"
+                className="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-accent-soft hover:text-accent"
+                scroll={false}
+              >
                 <TagIcon />
-                {described.length > 0 ? "Ändern" : "Stichworte vergeben"}
-              </span>
-            </Link>
-          )}
+              </Link>
+            ) : (
+              // None yet: an invitation, as small as a tag (October 2026).
+              <Link
+                href={editTagsHref}
+                className="group inline-flex min-h-11 items-center"
+                scroll={false}
+              >
+                <span className="tag-edit">
+                  <TagIcon />
+                  Stichworte vergeben
+                </span>
+              </Link>
+            ))}
         </div>
       )}
 
       <ServingsScale base={base} start={start} ingredients={scaleIngredients}>
         {recipe.status === "approved" && (
-          // Einplanen, the wish and Kochen in one row, also on a phone: each as wide as its words
-          // (`.recipe-actions`). Three equal parts were too narrow for a sign and a word.
-          <div className="recipe-actions mt-3">
+          // Einplanen, the wish and Kochen in one ruled row of green words, also on a phone
+          // (`.recipe-actions`): as three grey pills they were too big (30 November 2026).
+          <div className="recipe-actions mt-2">
             {planned ? (
               // On this week's plan already: the button says so and leads to where it stands.
               <Link
@@ -285,7 +280,7 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
                     ? `/woche?w=${planned.week}#tag-${planned.date}`
                     : `/woche?w=${planned.week}&t=extra`
                 }
-                className="btn border-line bg-line text-accent"
+                className="btn"
                 title={
                   planned.date
                     ? `${weekdayLong(planned.date)}, ${MEAL_NAME[planned.meal]}`
@@ -309,7 +304,7 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
               <input type="hidden" name="recipe" value={recipe.id} />
               <input type="hidden" name="wanted" value={wanted ? "0" : "1"} />
               <SubmitButton
-                className={`btn ${wanted ? "border-accent text-accent" : ""}`}
+                className="btn"
                 label={wanted ? "Steht auf der Wunschliste" : "Möchte ich kochen"}
               >
                 <WishIcon filled={wanted} />
