@@ -3530,9 +3530,9 @@ summary,
     display: none;
   }
   .week-board .board-plan {
-    width: 2.75rem;
-    height: 2.75rem;
-    min-height: 2.75rem;
+    width: 2.35rem;
+    height: 2.35rem;
+    min-height: 0;
     padding: 0;
     border-radius: 999px;
     background: transparent;
@@ -3543,16 +3543,55 @@ summary,
     color: var(--color-accent);
   }
   /*
-   * The pen in the corner of its meal, taking nothing of the dish's width, and in the line
-   * of the meal's name, above the dish: at 1024px it stood over "Kartoffel-suppe". A click
-   * anywhere on the meal opens it on the board, so it need not be a finger's height.
+   * A cell's signs stand at its foot, on the right: a planned meal's pen, a suggestion's
+   * "Übernehmen", "Was anderes" and "Ändern", an open place's dice and "+" (30 November
+   * 2026). In its top corner the pen stood over long names ("Kartoffel-suppe" at 1024px).
+   * The foot is kept free for them in every cell, so the signs of a row stand level.
    */
-  .week-board .meal-cell .pen-button {
+  .week-board .meal-cell {
+    padding-bottom: 2.6rem;
+  }
+  .week-board .meal-cell .pen-button,
+  .week-board .board-actions,
+  .week-board .meal-actions:has(.board-plan),
+  .week-board .meal-cell .eyebrow > a[href*="stift="] {
     position: absolute;
-    top: 0.1rem;
-    right: 0;
-    height: 1.6rem;
+    right: 0.25rem;
+    bottom: 0.3rem;
     margin: 0;
+  }
+  .week-board .board-actions,
+  .week-board .meal-actions:has(.board-plan) {
+    display: flex;
+    gap: 0.1rem;
+  }
+  /* An open place: the dice before the "+". */
+  .week-board .meal-actions:has(.board-plan) {
+    flex-direction: row-reverse;
+  }
+  .week-board .board-sign,
+  .week-board .board-ask,
+  .week-board .meal-cell .pen-button,
+  .week-board .meal-cell .eyebrow > a[href*="stift="] {
+    display: flex;
+    width: 2.35rem;
+    height: 2.35rem;
+    min-height: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 999px;
+  }
+  .week-board .board-sign:not(.bg-accent-soft),
+  .week-board .board-ask {
+    background: transparent;
+    color: var(--color-muted);
+    text-decoration: none;
+  }
+  .week-board .board-sign:hover,
+  .week-board .board-ask:hover {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
   }
 
   /*

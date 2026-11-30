@@ -406,7 +406,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
       <Link
         href="/woche/statistik"
         transitionTypes={[FORWARD]}
-        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:hidden"
+        className="link inline-flex min-h-11 items-center gap-1.5 max-sm:px-3 lg:px-3"
         aria-label="Statistik"
         title="Statistik"
       >
@@ -534,7 +534,8 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                 </PdfLink>
               )}
               {/* On the board the week's other ways out are in one "Mehr", so that the row has
-                  as few controls as it can (30 November 2026): seven pills stood in it. */}
+                  as few controls as it can (30 November 2026): seven pills stood in it.
+                  Statistik stays in the row, as its sign: there is room for it. */}
               <div className="hidden lg:block">
                 <SheetButton label="Mehr" title="Mehr zur Woche">
                   <Link
@@ -544,10 +545,6 @@ export default async function WeekPage(props: PageProps<"/woche">) {
                   >
                     <CalendarIcon />
                     Alle Wochen
-                  </Link>
-                  <Link href="/woche/statistik" transitionTypes={[FORWARD]} className="pen-row">
-                    <ChartIcon />
-                    Statistik
                   </Link>
                   {slots.length + extras.length > 0 && (
                     <PdfLink
@@ -1359,8 +1356,9 @@ function MealCell({
             <p className="mt-1 text-sm text-muted lg:sr-only">{whyText(shown.reasons)}</p>
           )}
           {/* One row, also on a phone: "Lieber was anderes" took a second one. On the board
-              its pen holds the same, and the cell is its name alone (29 November 2026). */}
-          <div className="mt-2 flex items-center gap-2 lg:hidden">
+              three signs at the cell's foot, their words their label and title: "Übernehmen",
+              "Was anderes" and "Ändern" (30 November 2026; a pen with a panel was tried). */}
+          <div className="board-actions mt-2 flex items-center gap-2 lg:gap-1">
             <form action={planRecipe} data-does="plan">
               {where}
               <input type="hidden" name="recipe" value={shown.recipe.id} />
@@ -1369,40 +1367,37 @@ function MealCell({
                   times on an empty week, and "Speichern" was no longer the one (D9, audit, 24
                   November 2026). Still apart from the grey "Was anderes". */}
               <SubmitButton
-                className="btn btn-small bg-accent-soft text-accent"
+                className="btn btn-small board-sign bg-accent-soft text-accent"
                 label={`${what}: ${shown.recipe.title} einplanen`}
+                title="Übernehmen"
               >
-                Gute Idee!
+                <span className="lg:hidden">Gute Idee!</span>
+                <span className="hidden lg:contents">
+                  <TickIcon />
+                </span>
               </SubmitButton>
             </form>
             {/* An idea offered unasked is the first answer; the next one is the second. */}
-            <Link href={ask(proposal ? draw + 1 : 1)} scroll={false} className="btn btn-small">
-              Was anderes
-            </Link>
-          </div>
-          <div className="hidden lg:block">
-            <MealPen slot={`${date}.${meal}.vorschlag`} what={what}>
-              <form action={planRecipe}>
-                {where}
-                <input type="hidden" name="recipe" value={shown.recipe.id} />
-                <input type="hidden" name="mode" value="replace" />
-                <SubmitButton
-                  className="pen-row text-accent"
-                  label={`${what}: ${shown.recipe.title} einplanen`}
-                >
-                  <TickIcon />
-                  Gute Idee!
-                </SubmitButton>
-              </form>
-              <Link href={ask(proposal ? draw + 1 : 1)} scroll={false} className="pen-row">
+            <Link
+              href={ask(proposal ? draw + 1 : 1)}
+              scroll={false}
+              className="btn btn-small board-sign"
+              aria-label="Was anderes"
+              title="Was anderes"
+            >
+              <span className="lg:hidden">Was anderes</span>
+              <span className="hidden lg:contents">
                 <DiceIcon />
-                Was anderes
-              </Link>
-              <Link href={choose("replace")} className="pen-row">
-                <BookIcon />
-                Selbst wählen
-              </Link>
-            </MealPen>
+              </span>
+            </Link>
+            <Link
+              href={choose("replace")}
+              className="btn btn-small board-sign hidden lg:flex"
+              aria-label={`${what} planen`}
+              title="Ändern"
+            >
+              <PenIcon />
+            </Link>
           </div>
         </div>
       )}
@@ -1484,8 +1479,8 @@ function MealCell({
             </>
           ) : (
             <>
-              {/* On the board an open place is a quiet "+": the words of every open place
-                  made the week too full to read (29 November 2026). */}
+              {/* On the board an open place has a quiet "+" and the dice at its foot: the words
+                  of every open place made the week too full to read (29 November 2026). */}
               <Link
                 href={choose("replace")}
                 className={shown ? "link text-sm" : "btn btn-small board-plan"}
@@ -1503,15 +1498,18 @@ function MealCell({
                   </>
                 )}
               </Link>
-              {/* On the board "Vervollständigen" asks for the whole week. */}
               {canAsk && !shown && (
                 <Link
                   href={ask(0)}
                   scroll={false}
-                  className="link text-sm lg:hidden"
+                  className="link text-sm board-ask"
                   aria-label={`${what}: Was könnten wir kochen?`}
+                  title="Was könnten wir kochen?"
                 >
-                  Was könnten wir kochen?
+                  <span className="lg:hidden">Was könnten wir kochen?</span>
+                  <span className="hidden lg:contents">
+                    <DiceIcon />
+                  </span>
                 </Link>
               )}
             </>

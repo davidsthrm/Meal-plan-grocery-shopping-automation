@@ -432,9 +432,9 @@ week on a phone" below).
 - The whole week fits the screen below the header at 1024 by 768 and at 1280 by 800. For
   that the parts above it are compacted on the board: the greeting without the day above it
   (today's column says it), the week's count under it and "Heute" beside both, without the
-  weekend; then one row of six controls: the views, the week's capsule, "Vervollständigen",
-  "Mehr" (a panel at its button with "Alle Wochen", "Statistik" and "Drucken"), "Woche
-  leeren" as its eraser and "Speichern". Seven pills stood in it, the busiest line of the
+  weekend; then one row: the views, the week's capsule, "Statistik" as its sign,
+  "Vervollständigen", "Mehr" (a panel at its button with "Alle Wochen" and "Drucken"),
+  "Woche leeren" as its eraser and "Speichern". On a phone "Statistik" stays in "Mehr". Seven pills stood in it, the busiest line of the
   screen, and at 1024 px "Speichern" broke onto a row of its own (29 and 30 November 2026).
   "Woche leeren" is not in "Mehr": it rubs the sheet out before it sends, and a sheet closes
   on a form sent from it. A narrow column for "Heute" beside
@@ -447,16 +447,17 @@ week on a phone" below).
   Lunch and dinner are named once, in Monday's column at the board's left edge; elsewhere
   the line keeps its place, so that a row's dishes stand level. A planned meal shows its
   dish in three lines at most (`.dish-name`), its kind as its edge (no dot beside the dish:
-  the same colour twice), what goes with it ("Dazu: …") and its pen in its corner, always
-  shown (hidden until pointed at for a moment on 30 November 2026, and wanted back); the
-  persons only where they are not the
-  household's ("5 Pers."; `.usual-servings`). A free place is a quiet "+" that plans it;
-  "Was könnten wir kochen?" is not on the board, where "Vervollständigen" asks for the week.
-  A suggestion is its name in lighter ink above its dashed rule, with a pen in its corner;
-  a click on it opens a panel with "Gute Idee!", "Was anderes" and "Selbst wählen". Its
-  reasons are said to a screen reader and in its title. Before, a free place said "Planen"
-  and "Was könnten wir kochen?", and a suggestion carried a tick and the dice under it and
-  a book in its corner.
+  the same colour twice) and what goes with it ("Dazu: …"); the persons only where they
+  are not the household's ("5 Pers."; `.usual-servings`). "Was könnten wir kochen?" is not
+  said in words on the board. A suggestion is its name in lighter ink above its dashed
+  rule; its reasons are said to a screen reader and in its title.
+- A cell's signs stand at its foot, on the right, round and without words, their words
+  their labels and titles (30 November 2026): a planned meal's pen, always shown; a
+  suggestion's "Übernehmen" (a tick on the green's pastel), "Was anderes" (the dice) and
+  "Ändern" (the pen, to the chooser); an open place's dice (a suggestion for it) and "+"
+  (the chooser). Every cell keeps its foot free for them, so the signs of a row stand
+  level. Before, the pen stood in the cell's top corner over long names, a suggestion's
+  choices were in a panel opened by its pen, and an open place had its "+" alone.
 - While planning, a click or a tap anywhere on a planned meal opens its pen's panel at the
   meal, and so does a right-click; its dish's name still leads to the recipe. The persons
   are stepped in the panel there, as on a phone. A saved plan is the same board to read,

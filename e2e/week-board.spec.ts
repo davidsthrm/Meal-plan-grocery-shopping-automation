@@ -184,7 +184,7 @@ test("at an iPad's 810px the week is the list it was", async ({ page }) => {
   expect(Math.abs(monday.x - tuesday.x)).toBeLessThan(2);
 });
 
-test("the board's cells are quiet: an open place is a +, a suggestion's pen plans it", async ({
+test("the board's cells are quiet, their signs at the foot: a suggestion is taken there", async ({
   page,
 }) => {
   // Asked about Monday's lunch: its suggestion is a name, nothing more.
@@ -209,15 +209,32 @@ test("the board's cells are quiet: an open place is a +, a suggestion's pen plan
   await expect(free!).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
   await expect(free!).not.toContainText("Mittag", { useInnerText: true });
 
-  // A click beside its name opens its panel, which plans it.
+  // An open place has the dice too, at its foot beside the "+".
+  await expect(free!.getByRole("link", { name: /Was könnten wir kochen\?$/ })).toBeVisible();
+
+  // The suggestion's three signs at the foot of its cell, on the right: "Übernehmen", "Was
+  // anderes" and "Ändern" (30 November 2026).
+  const take = lunch.getByRole("button", { name: /einplanen$/ });
+  for (const sign of [
+    take,
+    lunch.getByRole("link", { name: "Was anderes" }),
+    lunch.getByRole("link", { name: "Montag Mittag planen" }),
+  ]) {
+    await expect(sign).toBeVisible();
+  }
   const cell = (await lunch.boundingBox())!;
-  await lunch.click({ position: { x: cell.width - 12, y: cell.height - 10 } });
-  const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
-  await expect(panel.getByRole("link", { name: "Was anderes" })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Selbst wählen" })).toBeVisible();
-  await panel.getByRole("button", { name: /einplanen$/ }).click();
+  const sign = (await take.boundingBox())!;
+  expect(sign.y + sign.height).toBeGreaterThan(cell.y + cell.height - 50);
+  expect(sign.x).toBeGreaterThan(cell.x + cell.width / 3);
+  await take.click();
   await expect(lunch.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
-  // Planned for as many as the household is, the board does not say how many.
-  await expect(lunch.getByRole("button", { name: "Montag Mittag bearbeiten" })).toBeVisible();
+  // Planned for as many as the household is, the board does not say how many. Its pen stands
+  // at the foot of the cell, on the right.
+  const pen = lunch.getByRole("button", { name: "Montag Mittag bearbeiten" });
+  await expect(pen).toBeVisible();
+  const planned = (await lunch.boundingBox())!;
+  const penBox = (await pen.boundingBox())!;
+  expect(penBox.y + penBox.height).toBeGreaterThan(planned.y + planned.height - 50);
+  expect(penBox.x + penBox.width).toBeGreaterThan(planned.x + planned.width - 50);
   await expect(lunch).not.toContainText("Pers.", { useInnerText: true });
 });

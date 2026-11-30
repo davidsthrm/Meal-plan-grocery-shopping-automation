@@ -25,20 +25,13 @@ export async function plan(page: Page, name: string, recipe: string) {
  * is that one.
  */
 /**
- * Opens the recipe chooser for an open meal: its "planen" link, or on the board (from 64rem)
- * where a suggestion stands in it, "Selbst wählen" in the suggestion's pen. The board's cells
- * show a suggestion as its name alone (29 November 2026).
+ * Opens the recipe chooser for an open meal: its "planen" link ("Selbst wählen" beside a
+ * suggestion, the "+" of an open place, the pen sign "Ändern" of a suggestion on the board).
  */
 export async function choose(page: Page, name: string) {
   const cell = meal(page, name);
   await expect(cell).toBeVisible();
-  const board = page.viewportSize()!.width >= 1024;
-  if (board && (await cell.getByRole("group", { name: "Vorschlag" }).count()) > 0) {
-    const pen = await openPen(page, name);
-    await pen.getByRole("link", { name: "Selbst wählen" }).click();
-  } else {
-    await cell.getByRole("link", { name: `${name} planen` }).click();
-  }
+  await cell.getByRole("link", { name: `${name} planen` }).click();
 }
 
 /** An open meal: its "planen" link, or a suggestion standing in it. */

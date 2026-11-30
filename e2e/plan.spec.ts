@@ -34,14 +34,10 @@ test("an empty week waits to be asked: a suggestion comes on request", async ({ 
   await page.goto(`/woche?w=${WEEK}&frage=${WEEK}.lunch&v=0`);
   await expect(monday.getByRole("group", { name: "Vorschlag" })).toBeVisible();
   const first = await monday.getByRole("link").first().innerText();
-  // On the board (from 64rem) the suggestion's pen holds what the row under it holds on a
-  // list: the cell is its name alone (29 November 2026).
-  const choices = async () =>
-    page.viewportSize()!.width >= 1024 ? openPen(page, "Montag Mittag") : monday;
-  await (await choices()).getByRole("link", { name: "Was anderes" }).click();
+  await monday.getByRole("link", { name: "Was anderes" }).click();
   await expect(monday.getByRole("link").first()).not.toHaveText(first);
 
-  await (await choices()).getByRole("button", { name: /einplanen/ }).click();
+  await monday.getByRole("button", { name: /einplanen/ }).click();
   await expect(monday).toContainText("4 Personen");
   await expect(monday.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
 
@@ -85,9 +81,7 @@ test("what someone wants to cook is suggested first, until it is planned", async
   await expect(monday).toContainText("Forelle Müllerin");
   await expect(monday).toContainText("Auf der Wunschliste");
 
-  // On the board the suggestion's pen holds "Gute Idee!".
-  const take = page.viewportSize()!.width >= 1024 ? await openPen(page, "Montag Mittag") : monday;
-  await take.getByRole("button", { name: /einplanen/ }).click();
+  await monday.getByRole("button", { name: /einplanen/ }).click();
   await expect(monday).toContainText("4 Personen");
   // Planned, the wish is fulfilled.
   await expect(page.getByRole("region", { name: "Möchte ich kochen" })).toHaveCount(0);
