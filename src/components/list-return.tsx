@@ -8,14 +8,25 @@ import {
   canStepBack,
   LIST_RETURN_KEY,
   readLeftList,
+  withRecipeShown,
   type LeftList,
 } from "@/lib/list-return";
+import { arrivedByStep, pagesInHistory } from "./back-closes";
 
 function read(): LeftList | null {
   try {
     return readLeftList(sessionStorage.getItem(LIST_RETURN_KEY));
   } catch {
     return null;
+  }
+}
+
+function write(left: LeftList | null): void {
+  try {
+    if (left) sessionStorage.setItem(LIST_RETURN_KEY, JSON.stringify(left));
+    else sessionStorage.removeItem(LIST_RETURN_KEY);
+  } catch {
+    // Without storage the way back opens the list afresh, as a link does.
   }
 }
 
@@ -35,35 +46,36 @@ const shelvesOf = () => [
  */
 export function ListMemory() {
   useEffect(() => {
-    const saved = read();
-    if (saved && cameBack(saved, here(), history.length)) {
-      requestAnimationFrame(() => {
+    // A frame later: stepped to, the page is drawn before the step is known (`arrivedByStep`).
+    requestAnimationFrame(() => {
+      const saved = read();
+      if (saved && cameBack(saved, here(), arrivedByStep())) {
         shelvesOf().forEach((shelf, at) => {
           shelf.scrollLeft = saved.shelves[at] ?? 0;
         });
         if (Math.abs(window.scrollY - saved.scrollY) > 40) window.scrollTo(0, saved.scrollY);
-      });
-    } else if (location.hash.length > 1) {
-      // Opened afresh with an anchor ("#tag-2026-10-15"): the router looked for it while the
-      // page's placeholder was shown, found nothing and stayed at the top.
-      const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      if (target) requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
-    }
+        return;
+      }
+      // Opened afresh: what was remembered is of an earlier visit.
+      if (saved?.path === here()) write(null);
+      // With an anchor ("#tag-2026-10-15"): the router looked for it while the page's
+      // placeholder was shown, found nothing and stayed at the top.
+      if (location.hash.length <= 1) return;
+      document
+        .getElementById(decodeURIComponent(location.hash.slice(1)))
+        ?.scrollIntoView({ block: "start" });
+    });
 
     const remember = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.("a[href^='/rezepte/']");
       if (!link) return;
-      const left: LeftList = {
+      write({
         path: here(),
-        historyLength: history.length,
+        recipe: new URL((link as HTMLAnchorElement).href).pathname,
+        pages: null,
         scrollY: Math.round(window.scrollY),
         shelves: shelvesOf().map((shelf) => Math.round(shelf.scrollLeft)),
-      };
-      try {
-        sessionStorage.setItem(LIST_RETURN_KEY, JSON.stringify(left));
-      } catch {
-        // Without storage the way back opens the list afresh, as a link does.
-      }
+      });
     };
     document.addEventListener("click", remember, true);
     return () => document.removeEventListener("click", remember, true);
@@ -86,13 +98,20 @@ export function BackToList({
   children: ReactNode;
 }) {
   const router = useRouter();
+  // The recipe is shown: where the history stands is what the way back is measured by.
+  useEffect(() => {
+    const left = read();
+    if (!left) return;
+    const shown = withRecipeShown(left, location.pathname, pagesInHistory(), arrivedByStep());
+    if (shown !== left) write(shown);
+  }, []);
   return (
     <Link
       href={href}
       className={className}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-        if (!canStepBack(read(), href, history.length)) return;
+        if (!canStepBack(read(), href, location.pathname, pagesInHistory())) return;
         event.preventDefault();
         // A step back in the history carries no transition: the page comes in from the left
         // by this mark instead, as it does by a link back.
