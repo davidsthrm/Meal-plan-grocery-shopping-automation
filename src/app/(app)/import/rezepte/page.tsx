@@ -8,8 +8,6 @@ import { RecipeBadge } from "@/components/recipe-card";
 import {
   activeChips,
   FilterBar,
-  FilterLayout,
-  FilterPanel,
   filterHref,
   panelGroups,
   WaysOut,
@@ -128,7 +126,6 @@ export default async function ShelfPage(props: PageProps<"/import/rezepte">) {
         count: found.filter((recipe) => lacks(recipe, lack)).length,
         on,
         href: withView({ ...view, lacks: on ? null : lack, page: 1 }),
-        picture: { kind: "none" },
       };
     }),
   };
@@ -195,154 +192,150 @@ export default async function ShelfPage(props: PageProps<"/import/rezepte">) {
       )}
 
       <div className="mt-5">
-        <FilterLayout
-          layout="aside"
-          panel={<FilterPanel layout="aside" groups={groups} total={shown.total} reset={reset} />}
-        >
-          <FilterBar
-            path="/import/rezepte"
-            filter={filter}
-            hidden={{ ...keep, ...filterParams({ ...filter, text: "" }) }}
-            layout="aside"
-            chips={chips}
-            reset={reset}
-          />
+        <FilterBar
+          path="/import/rezepte"
+          filter={filter}
+          hidden={{ ...keep, ...filterParams({ ...filter, text: "" }) }}
+          groups={groups}
+          total={shown.total}
+          chips={chips}
+          reset={reset}
+        />
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <p className="text-sm text-muted" role="status">
-              {shown.total === 1 ? "1 Rezept" : `${shown.total} Rezepte`}
-              {shown.pages > 1 && ` · Seite ${shown.page} von ${shown.pages}`}
-            </p>
-            {shown.rows.length > 0 && (
-              <label className="chip cursor-pointer">
-                <input type="checkbox" form={SELECTION} name="alle" value="1" className="sr-only" />
-                <span className="sm:hidden">Alle wählen</span>
-                <span className="max-sm:hidden">Alle auf dieser Seite</span>
-              </label>
-            )}
-          </div>
-
-          {/* On a phone the columns' headings are not shown: it is sorted here instead. */}
-          <nav aria-label="Sortieren" className="mt-2 flex items-center gap-1.5 sm:hidden">
-            {/* One row: the word for "sorted by" is the heading of the column it stands for. */}
-            {(["titel", "aufwand", "gekocht", "neu"] as const).map((sort) => (
-              <SortLink key={sort} sort={sort} view={view} href={withView} chip>
-                {sort === "gekocht" ? "Gekocht" : SORT_NAME[sort]}
-              </SortLink>
-            ))}
-          </nav>
-
-          {shown.rows.length === 0 ? (
-            <p className="mt-6 text-muted">
-              {recipes.length === 0 ? "Noch keine Rezepte." : "Kein Rezept passt dazu."}
-            </p>
-          ) : null}
-          {shown.rows.length === 0 && !view.lacks ? (
-            <WaysOut relax={list.relax} href={filterLink} />
-          ) : null}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <p className="text-sm text-muted" role="status">
+            {shown.total === 1 ? "1 Rezept" : `${shown.total} Rezepte`}
+            {shown.pages > 1 && ` · Seite ${shown.page} von ${shown.pages}`}
+          </p>
           {shown.rows.length > 0 && (
-            <div className="card mt-3 overflow-hidden">
-              <table className="w-full border-collapse text-left">
-                <thead className="hidden border-b border-line bg-paper sm:table-header-group">
-                  <tr className="text-sm text-muted">
-                    <th className="w-11">
-                      <span className="sr-only">Auswählen</span>
-                    </th>
-                    <Th>
-                      <SortLink sort="titel" view={view} href={withView}>
-                        Rezept
-                      </SortLink>
-                    </Th>
-                    <Th className="hidden xl:table-cell">
-                      <SortLink sort="buch" view={view} href={withView}>
-                        Kochbuch
-                      </SortLink>
-                    </Th>
-                    <Th className="hidden xl:table-cell">S.</Th>
-                    <Th className="hidden lg:table-cell">
-                      <SortLink sort="kategorie" view={view} href={withView}>
-                        Kategorie
-                      </SortLink>
-                    </Th>
-                    <Th className="hidden md:table-cell">
-                      <SortLink sort="art" view={view} href={withView}>
-                        Art
-                      </SortLink>
-                    </Th>
-                    <Th>
-                      <SortLink sort="aufwand" view={view} href={withView}>
-                        Aufwand
-                      </SortLink>
-                    </Th>
-                    <Th className="hidden xl:table-cell">
-                      <SortLink sort="portionen" view={view} href={withView}>
-                        Portionen
-                      </SortLink>
-                    </Th>
-                    <Th className="hidden xl:table-cell">Stichworte</Th>
-                    <Th className="hidden lg:table-cell">
-                      <SortLink sort="gekocht" view={view} href={withView}>
-                        Gekocht
-                      </SortLink>
-                    </Th>
-                    <Th>
-                      <span className="sr-only">Aktionen</span>
-                    </Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.rows.map((row) => (
-                    <ShelfRow
-                      key={row.recipe.id}
-                      row={row}
-                      now={now}
-                      tags={tags}
-                      category={
-                        categories.find((category) => category.key === row.recipe.category)?.name ??
-                        null
-                      }
-                      href={href}
-                      editor={
-                        tagging?.id === row.recipe.id ? (
-                          <TagEditor
-                            recipeId={row.recipe.id}
-                            chosen={row.recipe.tags}
-                            tagGroups={tagGroups}
-                            target="regal"
-                            back={query}
-                            cancel={href({}, `#r-${row.recipe.id}`)}
-                          />
-                        ) : null
-                      }
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <label className="chip cursor-pointer">
+              <input type="checkbox" form={SELECTION} name="alle" value="1" className="sr-only" />
+              <span className="sm:hidden">Alle wählen</span>
+              <span className="max-sm:hidden">Alle auf dieser Seite</span>
+            </label>
           )}
+        </div>
 
-          {shown.pages > 1 && (
-            <nav aria-label="Seiten" className="mt-4 flex items-center justify-between gap-3">
-              {shown.page > 1 ? (
-                <Link href={withView({ ...view, page: shown.page - 1 })} className="btn btn-small">
-                  ← Zurück
-                </Link>
-              ) : (
-                <span />
-              )}
-              <span className="text-sm text-muted">
-                Seite {shown.page} von {shown.pages}
-              </span>
-              {shown.page < shown.pages ? (
-                <Link href={withView({ ...view, page: shown.page + 1 })} className="btn btn-small">
-                  Weiter →
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-          )}
-        </FilterLayout>
+        {/* On a phone the columns' headings are not shown: it is sorted here instead. */}
+        <nav aria-label="Sortieren" className="mt-2 flex items-center gap-1.5 sm:hidden">
+          {/* One row: the word for "sorted by" is the heading of the column it stands for. */}
+          {(["titel", "aufwand", "gekocht", "neu"] as const).map((sort) => (
+            <SortLink key={sort} sort={sort} view={view} href={withView} chip>
+              {sort === "gekocht" ? "Gekocht" : SORT_NAME[sort]}
+            </SortLink>
+          ))}
+        </nav>
+
+        {shown.rows.length === 0 ? (
+          <p className="mt-6 text-muted">
+            {recipes.length === 0 ? "Noch keine Rezepte." : "Kein Rezept passt dazu."}
+          </p>
+        ) : null}
+        {shown.rows.length === 0 && !view.lacks ? (
+          <WaysOut relax={list.relax} href={filterLink} />
+        ) : null}
+        {shown.rows.length > 0 && (
+          <div className="card mt-3 overflow-hidden">
+            <table className="w-full border-collapse text-left">
+              <thead className="hidden border-b border-line bg-paper sm:table-header-group">
+                <tr className="text-sm text-muted">
+                  <th className="w-11">
+                    <span className="sr-only">Auswählen</span>
+                  </th>
+                  <Th>
+                    <SortLink sort="titel" view={view} href={withView}>
+                      Rezept
+                    </SortLink>
+                  </Th>
+                  <Th className="hidden xl:table-cell">
+                    <SortLink sort="buch" view={view} href={withView}>
+                      Kochbuch
+                    </SortLink>
+                  </Th>
+                  <Th className="hidden xl:table-cell">S.</Th>
+                  <Th className="hidden lg:table-cell">
+                    <SortLink sort="kategorie" view={view} href={withView}>
+                      Kategorie
+                    </SortLink>
+                  </Th>
+                  <Th className="hidden md:table-cell">
+                    <SortLink sort="art" view={view} href={withView}>
+                      Art
+                    </SortLink>
+                  </Th>
+                  <Th>
+                    <SortLink sort="aufwand" view={view} href={withView}>
+                      Aufwand
+                    </SortLink>
+                  </Th>
+                  <Th className="hidden xl:table-cell">
+                    <SortLink sort="portionen" view={view} href={withView}>
+                      Portionen
+                    </SortLink>
+                  </Th>
+                  <Th className="hidden xl:table-cell">Stichworte</Th>
+                  <Th className="hidden lg:table-cell">
+                    <SortLink sort="gekocht" view={view} href={withView}>
+                      Gekocht
+                    </SortLink>
+                  </Th>
+                  <Th>
+                    <span className="sr-only">Aktionen</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.rows.map((row) => (
+                  <ShelfRow
+                    key={row.recipe.id}
+                    row={row}
+                    now={now}
+                    tags={tags}
+                    category={
+                      categories.find((category) => category.key === row.recipe.category)?.name ??
+                      null
+                    }
+                    href={href}
+                    editor={
+                      tagging?.id === row.recipe.id ? (
+                        <TagEditor
+                          recipeId={row.recipe.id}
+                          chosen={row.recipe.tags}
+                          tagGroups={tagGroups}
+                          target="regal"
+                          back={query}
+                          cancel={href({}, `#r-${row.recipe.id}`)}
+                        />
+                      ) : null
+                    }
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {shown.pages > 1 && (
+          <nav aria-label="Seiten" className="mt-4 flex items-center justify-between gap-3">
+            {shown.page > 1 ? (
+              <Link href={withView({ ...view, page: shown.page - 1 })} className="btn btn-small">
+                ← Zurück
+              </Link>
+            ) : (
+              <span />
+            )}
+            <span className="text-sm text-muted">
+              Seite {shown.page} von {shown.pages}
+            </span>
+            {shown.page < shown.pages ? (
+              <Link href={withView({ ...view, page: shown.page + 1 })} className="btn btn-small">
+                Weiter →
+              </Link>
+            ) : (
+              <span />
+            )}
+          </nav>
+        )}
       </div>
 
       {shown.rows.length > 0 && (

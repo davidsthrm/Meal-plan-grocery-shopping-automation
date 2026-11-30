@@ -49,7 +49,7 @@ interface Props {
    * where. A result then has a button; otherwise it opens the recipe.
    */
   plan?: { action: (form: FormData) => Promise<void>; fields: Record<string, string> };
-  /** What stands beside the field: the button that opens the filters. Never a submit button. */
+  /** What stands beside the field: the filter and the page's own button. Never a submit button. */
   extra?: ReactNode;
 }
 
@@ -115,11 +115,12 @@ export function LiveSearch({
 
   return (
     <div>
-      <Form action={path} className="flex gap-2">
+      {/* From the tablet width on the filter's words may go on in a second line. */}
+      <Form action={path} className="flex gap-2 tablet:flex-wrap">
         {Object.entries(hidden).map(([name, value]) => (
           <input key={name} type="hidden" name={name} value={value} />
         ))}
-        <label className="relative flex-1">
+        <label className="relative flex-1 tablet:min-w-[13rem]">
           <span className="sr-only">Rezepte durchsuchen</span>
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted">
             <SearchIcon />
@@ -136,8 +137,8 @@ export function LiveSearch({
             aria-controls={list}
           />
         </label>
-        {/* On a phone the keyboard's search key sends it, and the row keeps room. */}
-        <button className="btn max-sm:sr-only">Suchen</button>
+        {/* Return or the keyboard's search key sends it, and the row keeps its room. */}
+        <button className="sr-only">Suchen</button>
         {extra}
       </Form>
 

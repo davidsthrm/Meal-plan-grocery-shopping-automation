@@ -2371,137 +2371,165 @@ summary,
 
   /* A row of cards to swipe through. It reaches to the edge of the screen on a phone. */
   /*
-   * The filters of a list of recipes (`FilterPanel`). On a phone a sheet from the foot of
-   * the screen, the browser's own popover, over the dimmed page; it rises as the other
-   * sheets do. From an iPad's width on, where the page asks for it (`.filter-aside`), the
-   * same panel stands beside the list and stays in view while the list scrolls.
+   * The filter of a list of recipes (`FilterChoices`): a few questions with one answer each
+   * (30 November 2026). From the tablet width on, words in the search row, each a short list
+   * at it (`.filter-word`); on a phone one sheet from the foot (`.filter-sheet`, in an
+   * `ActionSheet`). Both lists are plain lines to tick, no pills and no pictograms: the
+   * panel of eleven groups and about 60 pills before it was "too much".
    */
-  .filter-panel {
-    inset: auto 0 0;
-    width: 100%;
-    max-width: 36rem;
-    /*
-     * A height of its own, not only a most: Safari on the iPhone gave the list between head
-     * and foot no height at all in a sheet only limited by a maximum, and the sheet showed
-     * "Filter" and its button with nothing between them.
-     */
-    height: 86dvh;
-    max-height: 86dvh;
-    margin: 0 auto;
-    padding: 0;
-    overflow: hidden;
-    border: 0;
-    border-radius: 1.25rem 1.25rem 0 0;
-    background: var(--color-surface);
-    color: var(--color-ink);
-    box-shadow: 0 -12px 30px -14px rgb(35 33 29 / 0.35);
-    transition:
-      transform 300ms var(--ease-drawer),
-      overlay 300ms allow-discrete,
-      display 300ms allow-discrete;
-  }
-  .filter-panel:popover-open {
-    display: flex;
-    flex-direction: column;
-    transform: translateY(0);
-  }
-  @starting-style {
-    .filter-panel:popover-open {
-      transform: translateY(100%);
-    }
-  }
-  .filter-panel:not(:popover-open) {
-    transform: translateY(100%);
-    transition-duration: 200ms;
-  }
-  .filter-panel::backdrop {
-    background: rgb(35 33 29 / 0.38);
-    transition:
-      opacity 300ms ease-out,
-      overlay 300ms allow-discrete,
-      display 300ms allow-discrete;
-  }
-  .filter-panel:popover-open::backdrop {
-    opacity: 1;
-  }
-  @starting-style {
-    .filter-panel:popover-open::backdrop {
-      opacity: 0;
-    }
-  }
-  .filter-panel:not(:popover-open)::backdrop {
-    opacity: 0;
-  }
-  /* Wider than a phone, the sheet comes from the right edge, as tall as the screen. */
-  @media (width >= 40rem) {
-    .filter-panel {
-      inset: 0 0 0 auto;
-      width: 24rem;
-      max-height: none;
-      height: 100dvh;
-      border-radius: 1.25rem 0 0 1.25rem;
-      box-shadow: -12px 0 30px -14px rgb(35 33 29 / 0.35);
-    }
-    .filter-panel:not(:popover-open),
-    .filter-panel:popover-open {
-      transform: translateX(0);
-    }
-    @starting-style {
-      .filter-panel:popover-open {
-        transform: translateX(100%);
-      }
-    }
-    .filter-panel:not(:popover-open) {
-      transform: translateX(100%);
-    }
-  }
-  .filter-head {
+  .filter-word {
+    position: relative;
     flex: none;
-    padding: 0.5rem 1rem 0.25rem 1.1rem;
-    border-bottom: 1px solid var(--color-line);
   }
-  .filter-body {
-    /* As tall as what is in it, shrunk to the room there is: never to nothing. */
-    flex: 1 1 auto;
-    min-height: 0;
-    /* Up and down only: a list that scrolls one way scrolls the other too unless told. */
-    overflow-x: hidden;
+  .filter-word-head {
+    max-width: 15rem;
+    gap: 0.3rem;
+    padding: 0 0.75rem 0 0.95rem;
+  }
+  .filter-word-head > svg {
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.6;
+    transition: transform 160ms var(--ease-out);
+  }
+  .filter-word[open] > .filter-word-head > svg {
+    transform: rotate(180deg);
+  }
+  /* Placed by script to stay on the screen at either side; long lists scroll inside. */
+  .filter-menu {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    left: 0;
+    z-index: 30;
+    width: 18rem;
+    max-width: calc(100vw - 1.5rem);
+    max-height: min(26rem, 70dvh);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0.25rem 1.1rem 0.5rem;
+    padding: 0.2rem 0.9rem 0.3rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    box-shadow: 0 18px 40px -18px rgb(35 33 29 / 0.45);
   }
-  .filter-foot {
+  .filter-word:has(> .filter-menu .filter-fold) > .filter-menu {
+    width: 20rem;
+  }
+  /* A choice: its box, its name, and at the right how many recipes it leaves. */
+  .filter-line {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.5rem;
+    border-top: 1px dashed var(--color-rule);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .filter-line:first-child {
+    border-top: 0;
+  }
+  .filter-line[aria-pressed="true"] {
+    font-weight: 700;
+  }
+  .filter-line:active {
+    background: var(--color-accent-soft);
+  }
+  .filter-line:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    border-radius: 0.3rem;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .filter-line:hover .tickbox::before {
+      border-color: var(--color-ink);
+    }
+  }
+  .filter-line-count {
     flex: none;
-    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--color-line);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
   }
-  .filter-group + .filter-group {
+  .filter-none {
+    padding: 0.6rem 0;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+  }
+  /* A question as one line with its answer at the right, unfolding to its lines in place. */
+  .filter-fold {
     border-top: 1px solid var(--color-rule);
   }
-  .filter-group-head {
+  .filter-fold > summary {
     display: flex;
     min-height: 2.9rem;
     align-items: center;
-    gap: 0.5rem;
-    font-size: var(--text-sm);
+    gap: 0.75rem;
     font-weight: 700;
-    cursor: pointer;
-    list-style: none;
+  }
+  .filter-fold > .filter-lines {
+    padding-bottom: 0.3rem;
+  }
+  .filter-answer {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    font-weight: 500;
+  }
+  .filter-answer-on {
+    color: var(--color-accent);
+    font-weight: 700;
   }
   .filter-chevron {
     width: 0.55rem;
     height: 0.55rem;
-    margin-left: auto;
-    margin-right: 0.25rem;
+    flex: none;
+    margin: -0.2rem 0.25rem 0 0;
     border-right: 2px solid var(--color-muted);
     border-bottom: 2px solid var(--color-muted);
     transform: rotate(45deg);
     transition: transform 160ms var(--ease-out);
   }
-  .filter-group[open] > summary .filter-chevron {
+  .filter-fold[open] > summary .filter-chevron {
+    margin-top: 0.3rem;
     transform: rotate(225deg);
   }
-  /* How many are on: a small green number. */
+  /* "Weitere Filter" holds folds of its own, set in a little. */
+  .filter-further {
+    padding-left: 0.9rem;
+  }
+  .filter-further .filter-fold > summary {
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+  }
+  /* The phone's sheet: the switches, the questions, and its button always in view. */
+  .filter-sheet {
+    padding: 0 1.1rem 0.5rem;
+  }
+  .filter-sheet > .filter-lines {
+    padding-bottom: 0.2rem;
+  }
+  .filter-sheet > .filter-fold:first-child,
+  .filter-menu > .filter-fold:first-child {
+    border-top: 0;
+  }
+  .action-sheet:has(.filter-sheet-foot) {
+    padding-bottom: 0;
+  }
+  .filter-sheet-foot {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+  /* How many are on, on the phone's "Filter": a small green number. */
   .filter-on-count {
     display: inline-grid;
     min-width: 1.35rem;
@@ -2515,16 +2543,6 @@ summary,
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
-  /* A choice is never wider than the panel: a long name ends in "…", its count stays. */
-  .filter-panel .chip {
-    max-width: 100%;
-  }
-  .filter-panel .chip > .truncate {
-    min-width: 0;
-  }
-  .filter-panel .chip > .chip-count {
-    flex: none;
-  }
   /* How many recipes a choice leaves, quietly after its name. */
   .chip-count {
     margin-left: 0.1rem;
@@ -2537,13 +2555,6 @@ summary,
     color: inherit;
     opacity: 0.75;
   }
-  /* A choice nothing is behind: there, but not to tap. */
-  .chip-empty {
-    opacity: 0.42;
-  }
-  .chip-empty:active {
-    transform: none;
-  }
   .chip > svg {
     flex: none;
   }
@@ -2551,48 +2562,10 @@ summary,
     background: var(--color-accent-soft);
     color: var(--color-accent);
   }
-
-  /* Beside the list from an iPad's width on: the panel is part of the page, not a popover. */
-  @media (width >= 46rem) and (height >= 30rem) {
-    .filter-aside,
-    .filter-aside:popover-open,
-    .filter-aside:not(:popover-open) {
-      position: sticky;
-      top: 4.6rem;
-      inset: auto;
-      display: flex;
-      flex-direction: column;
-      width: auto;
-      max-width: none;
-      height: auto;
-      max-height: calc(100dvh - 5.6rem);
-      margin: 0;
-      overflow: hidden;
-      border: 1px solid var(--color-line);
-      border-radius: 0.9rem;
-      background: color-mix(in srgb, var(--color-surface) 70%, transparent);
-      box-shadow: none;
-      transform: none;
-      transition: none;
-    }
-    .filter-aside .filter-only-sheet {
-      display: none;
-    }
-    .filter-aside .filter-head {
-      padding-top: 0.6rem;
-    }
-    .filter-aside .filter-body {
-      padding-inline: 0.9rem;
-    }
-    .filter-aside .chip {
-      min-height: 2.6rem;
-      padding-inline: 0.75rem;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
-    .filter-panel,
-    .filter-panel::backdrop {
-      transition-duration: 0ms;
+    .filter-word-head > svg,
+    .filter-chevron {
+      transition: none;
     }
   }
 

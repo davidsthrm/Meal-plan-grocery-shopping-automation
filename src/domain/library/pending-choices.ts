@@ -1,7 +1,7 @@
 import { TAG_PARAM } from "./filter";
 
 /**
- * The choices of the filter tapped before the server has answered (`FilterPanel`). A tap
+ * The choices of the filter tapped before the server has answered (`FilterChoices`). A tap
  * shows at once, and the next one builds on those before it: every choice was a plain link
  * from the page as it was drawn, so a second chip tapped while the first was on its way
  * dropped the first (November 2026).
