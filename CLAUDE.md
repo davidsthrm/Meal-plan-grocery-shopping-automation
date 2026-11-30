@@ -43,8 +43,9 @@ only; another doc that needs it links to it.
 | Measure the second check pass with planted mistakes (calls the API)       | `npm run import:eval-verify`                    |
 | Run the complete import on photos without touching the database           | `npm run import:photo -- <photo> --book "..."`  |
 | The same for the five sample recipes                                      | `npm run import:photo -- --samples`             |
-| Browser tests against the separate test household (free)                  | `npm run e2e`                                   |
-| The same while `npm run dev` is already running                           | `E2E_PORT=3000 npm run e2e`                     |
+| Browser tests against the tests' own Supabase project (free)              | `npm run e2e`                                   |
+| The same on a server already running on that project (`npm run dev:test`) | `E2E_PORT=3000 npm run e2e`                     |
+| Apply new migrations to the tests' project                                | `npm run db:push:test`                          |
 | Browser test of the shop without a connection (builds for production)     | `npm run e2e:offline`                           |
 | Smoke test of production, as the test household                           | `npm run e2e:production`                        |
 | Create or remove that test household and its login                        | `npm run e2e:setup`, `npm run e2e:teardown`     |
@@ -66,8 +67,10 @@ only; another doc that needs it links to it.
 
 Docker is not required for tests. Migrations, seed and RLS run against an embedded Postgres
 (PGlite) in `supabase/tests/`. There is no local Supabase (Docker does not start on this
-machine): development and browser tests run against the hosted project, in a separate test
-household.
+machine): `npm run dev` shows the family's hosted project, and the browser tests run against
+a hosted project of their own, in another organization (`.env.e2e.local`), because every
+request of a test counts against the organization's log quota
+([docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#testing)).
 
 ## How we work
 
@@ -95,8 +98,10 @@ household.
 
 ## Rules that always hold
 
-- Never write test data into the real household. Tests use the test household "E2E-Test
-  (automatisch)", which row level security keeps apart.
+- Never write test data into the real household, and never run browser tests, probes or
+  scripts of tests against the family's project: they use the test household "E2E-Test
+  (automatisch)" of the tests' own project. The family's project has such a household too,
+  for previews and the smoke test of production only.
 - Never commit secrets or anything from `samples/` (private photos with GPS data).
 - Run browser tests through `npm run e2e`, never `npx playwright test`: only the script
   leaves out the paid upload test. Name a file by its path (`npm run e2e --

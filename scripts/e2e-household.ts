@@ -10,9 +10,16 @@ import { adminDb } from "./lib/db";
  * Row level security keeps it apart from the real household: the test login sees only the
  * test household, and nobody else sees that.
  *
- *   npm run e2e:setup       create it (safe to repeat) and store the login in .env.local
+ *   npm run e2e:setup       create it (safe to repeat) and store the login in .env.e2e.local
  *   npm run e2e:teardown    remove the household, its data, its photos and the login
+ *
+ * Both act on the Supabase project of the browser tests (`.env.e2e.local`). The family's
+ * project has such a household too, made the same way in October 2026: previews and the
+ * smoke test of production sign in as it, and its login stays in `.env.local`.
  */
+
+/** Where the tests' project and the test login are kept. */
+const ENV_FILE = ".env.e2e.local";
 
 const HOUSEHOLD_NAME = "E2E-Test (automatisch)";
 const EMAIL = "e2e-test@essensplan.example";
@@ -130,13 +137,23 @@ async function setup() {
     ).error,
   );
 
-  // The password lives only in .env.local. A new one is made if none is stored yet.
+  // The photos of imported recipes: a private bucket, read and written by the server alone.
+  const buckets = await db.storage.listBuckets();
+  fail("list buckets", buckets.error);
+  if (!buckets.data?.some((bucket) => bucket.name === "recipe-photos")) {
+    fail(
+      "create bucket",
+      (await db.storage.createBucket("recipe-photos", { public: false })).error,
+    );
+  }
+
+  // The password lives only in that file. A new one is made if none is stored yet.
   let password = process.env.E2E_PASSWORD;
   if (!password) {
     password = randomBytes(18).toString("base64url");
-    const env = readFileSync(".env.local", "utf8");
+    const env = readFileSync(ENV_FILE, "utf8");
     appendFileSync(
-      ".env.local",
+      ENV_FILE,
       `${env.endsWith("\n") ? "" : "\n"}\n# Login of the separate test household (npm run e2e:setup)\nE2E_EMAIL=${EMAIL}\nE2E_PASSWORD=${password}\n`,
     );
   }
@@ -157,7 +174,7 @@ async function setup() {
     ).error,
   );
   console.log(
-    `Test household ready: "${HOUSEHOLD_NAME}", login ${EMAIL} (password in .env.local).`,
+    `Test household ready: "${HOUSEHOLD_NAME}", login ${EMAIL} (password in ${ENV_FILE}).`,
   );
 }
 
@@ -179,7 +196,7 @@ async function teardown() {
   const user = await findUser();
   if (user) fail("remove test user", (await db.auth.admin.deleteUser(user.id)).error);
   console.log("Test household, its data, its photos and its login are removed.");
-  console.log("The E2E_EMAIL and E2E_PASSWORD lines in .env.local can be deleted.");
+  console.log(`The E2E_EMAIL and E2E_PASSWORD lines in ${ENV_FILE} can be deleted.`);
 }
 
 (process.argv.includes("--teardown") ? teardown() : setup()).catch((error) => {

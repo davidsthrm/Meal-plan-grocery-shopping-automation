@@ -33,10 +33,25 @@ that cost time before.
 
 - Unit tests (`npm test`) run without a network: migrations, seed and RLS against an
   embedded Postgres (PGlite) in `supabase/tests/`.
-- Browser tests (`npm run e2e`) run against the hosted project as the test household, on a
-  dev server of their own (port 3100). With `npm run dev` already running, use
-  `E2E_PORT=3000 npm run e2e`. `e2e/fixtures.ts` puts the test household into a known state
-  without calling a model; `e2e/teardown.ts` empties it after every run.
+- Browser tests (`npm run e2e`) run against a Supabase project of their own, in an
+  organization of its own, as its test household, on a dev server of their own (port 3100).
+  Its settings are in `.env.e2e.local` (`e2e/test-project.ts` refuses to run without the
+  file, or when it names the project of `.env.local`). Until 30 November 2026 the tests ran
+  against the family's project as a separate household: every request of a test is a line in
+  the project's logs, one day of tests made about 235,000 of them, and the organization
+  went over the free plan's log quota, with the family's app about to be restricted. Quotas
+  are counted per organization, so the tests moved out
+  ([DEPLOYMENT.md](DEPLOYMENT.md#the-tests-project) has the setup). `e2e/fixtures.ts` puts
+  the test household into a known state without calling a model; `e2e/teardown.ts` empties
+  it after every run.
+- A dev server that is already running is used only when its port is named, and it must show
+  the tests' project: `npm run dev:test`, then `E2E_PORT=3000 npm run e2e`. `npm run dev`
+  shows the family's project, where the tests' login does not exist.
+- A new migration reaches the tests' project with `npm run db:push:test`; the family's
+  project gets it on the merge into `main`.
+- The family's project keeps a test household of its own ("E2E-Test (automatisch)"), with
+  its login in `.env.local`: previews sign in as it, and so does the smoke test of
+  production (`npm run e2e:production`), which makes a few dozen requests.
 - The config of the browser tests is `e2e/playwright.config.ts`, of the unit tests
   `tests/vitest.config.mts`; the npm scripts name them.
 - The browser tests run in Chromium, on a phone (`phone`) and a desktop (`desktop`). Tests
@@ -89,13 +104,14 @@ files there hot-reloads the server mid-batch, and a half-edited state makes impo
 
 - Build in a separate `git worktree` outside the project folder, on a new branch from
   `origin/main`.
-- Symlink `.env.local`, `samples` and `supabase/.temp` into it; add `samples` to
+- Symlink `.env.local`, `.env.e2e.local`, `samples` and `supabase/.temp` into it; add `samples` to
   `.git/info/exclude` (the `samples/` ignore rule does not match a symlink). Remove these
   links by hand before removing the worktree.
 - `node_modules` must be a real install there (`npm ci`): unit tests and `tsc` work with a
   symlink, but Turbopack (`next dev`, so the browser tests) refuses it.
 - Apply an additive migration with `npx supabase db push --yes` before switching.
 - Switch the project folder to the new branch only when no batch is running (check the
-  `import_job` statuses), then confirm with `E2E_PORT=3000 npm run e2e`.
+  `import_job` statuses), then confirm with `npm run e2e` (the tests start a server of their
+  own, on the tests' project).
 - A change to how recipes are read is expected to reach the recipes already imported too,
   not only future imports (said for servings units, October 2026): plan a script for that.
