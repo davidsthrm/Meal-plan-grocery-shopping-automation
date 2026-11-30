@@ -512,6 +512,27 @@ specification of the receipt upload (not built yet).
   device shows its own tick over a page drawn before the server took it
   (`shownChecked`, `WeekNotes.readAt`). Every tick on a note, also "Einkauf erledigt", goes
   this way; the plain form is the fallback without scripts.
+- A purchase keeps what it covered: the plan's amount of the line when it was bought, as
+  the device showed it (`shopping_line_state.covers`, sent with every tick and decision and
+  with "Einkauf erledigt", read by the plain forms on the server). Where the plan needs more
+  of it afterwards, the line bought stays what was bought and the difference is a line of
+  its own, open on the same note (`withRests`): "250 g Champignons" under "Gekauft" and
+  "250 g Champignons" to buy, and a note that was done is no longer "Erledigt". Where the
+  plan needs less, the line bought says what was bought. A meal keeps when it was planned,
+  so a dinner that went from four persons to eight on Wednesday, or got "Mehr kochen", or
+  another meal on a day Monday's errand buys for, put its amounts on Monday's ticked lines:
+  "250 g Champignons" became "500 g", still ticked, the note stayed done with nothing open,
+  and the other 250 g stood on no note (review, 29 November 2026). The rest stands on that
+  note because that errand buys for the meal: what the plan adds to a note afterwards opens
+  the errand again, and only what was planned after its last tick goes to the next errand
+  ([When an errand is done](#when-an-errand-is-done-and-the-order-of-the-notes)); a change
+  of persons has no moment of its own. What cannot be taken from what was bought (bought by
+  the piece and needed in grams, bought without an amount) is open whole. An amount written
+  by hand stays as it is. The rest is ticked, removed or put on the shelf by itself (its key
+  is the line's with "+250g"), is at home where its line is, and has no arrow: its key names
+  no line on another note, and the line bought would go along. Purchases from before 30
+  November 2026 kept no amount and cover their line as it stands, so nothing of the weeks
+  gone by opens again.
 - A line bought, in full or in part, goes to the end, under "Gekauft" with how many, by the
   same shop sections and kinds of grocery as what is still open; the open lines keep their
   place. David, 22 November 2026: "when ticking entries they should drop to the very end of
