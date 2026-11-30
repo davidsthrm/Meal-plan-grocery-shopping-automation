@@ -1,5 +1,6 @@
 import { normalizeName } from "../catalog";
 import type { ProteinType, RecipeSummary } from "./summary";
+import { QUICK_MINUTES } from "./tags";
 
 /**
  * What the household can narrow the library down by. The filter lives in the address of the
@@ -133,8 +134,10 @@ export function matchesFilter(recipe: RecipeSummary, filter: RecipeFilter): bool
     if (!recipe.proteinType || !DIET_TYPES[filter.diet].includes(recipe.proteinType)) return false;
   }
   if (filter.maxMinutes !== null) {
-    // A recipe without a printed time is not known to be quick.
-    if (recipe.prepMinutes === null || recipe.prepMinutes > filter.maxMinutes) return false;
+    // The printed time, which the tag does not overrule. Without one the tag "Schnell" says
+    // half an hour; a recipe with neither is not known to be quick.
+    const minutes = recipe.prepMinutes ?? (recipe.tags.includes("schnell") ? QUICK_MINUTES : null);
+    if (minutes === null || minutes > filter.maxMinutes) return false;
   }
   return true;
 }

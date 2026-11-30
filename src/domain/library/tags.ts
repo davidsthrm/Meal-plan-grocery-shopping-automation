@@ -55,7 +55,8 @@ export const EFFORT_NAME: Record<Effort, string> = {
   aufwendig: "Braucht Zeit",
 };
 
-const QUICK_MINUTES = 30;
+/** "Schnell": on the table in about half an hour. */
+export const QUICK_MINUTES = 30;
 const EVERYDAY_MINUTES = 60;
 
 /**
