@@ -85,6 +85,11 @@ specification of the receipt upload (not built yet).
 - The household's word is shown, not the recipe's (Karotten for Möhren). Synonyms map to one
   catalog ingredient. One piece takes the singular when the catalog lists it among the other
   names: "1 Zitrone", and "1x Apfel" for "Äpfel" (it read "1x Äpfel" until November 2026).
+  A name the catalog does not know keeps the form it was printed in: no plural is guessed,
+  "Käse" would become "Käsen". What is bought often in pieces belongs in the catalog with
+  both forms instead: the Swabian Seele read "3x Seele" until Seelen (other name "Seele")
+  became bread of every household's catalog, from the bakery (30 November 2026, migration
+  `20261130000200_seelen.sql`, which also points the recipe lines that waited for it there).
 - For an ingredient bought in packs, a typed "2x" or a bare "2" means two packs. Only typed:
   in a recipe a number counts pieces, and "4 Riesengarnelen" are four prawns, a line of
   their own beside any grams other recipes need, not four packs of 225 g. A prawn's weight
