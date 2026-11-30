@@ -1,9 +1,10 @@
 import { normalizeName, type AisleGroup, type CatalogIndex } from "../catalog";
 import { addDays, type IsoDate } from "../dates";
 import { lineWindow, windowProblems } from "./change-day";
-import type { ViewLine } from "./present";
-import { tripsBetween, type ShoppingDay, type ShoppingTrip } from "./trips";
-import type { ShoppingLine } from "./types";
+import { canMoveTo } from "./decisions";
+import { isRest, type ViewLine } from "./present";
+import { noteId, tripsBetween, type ShoppingDay, type ShoppingTrip } from "./trips";
+import { daysOf, type ShoppingLine } from "./types";
 
 /**
  * "Haben wir schon": what the week needs and the household has at home, for the whole week
@@ -64,11 +65,45 @@ export function noteToBuyOn(
   index: CatalogIndex,
 ): ShoppingTrip {
   if (trip.date >= today) return trip;
+  return errandInTime(line, today, days, index) ?? { date: today, place: "supermarket" };
+}
+
+/**
+ * Where a line goes that the shop did not have ("Nicht bekommen" at "Einkauf erledigt"): the
+ * next errand after this one that sells it and is in time for its meal, by the rule of
+ * `noteToBuyOn`, and one the arrow could move it to (`canMoveTo`: from today on, at most a
+ * week after its note). Null where it stays on its note, not bought, as the bin leaves it:
+ * on the drugstore's note and for what the plan needs beyond a purchase, which have no
+ * arrow; where its meals are all past, as `placeRests` leaves a rest; and where no errand
+ * comes in time. Found by the review of 29 November 2026: what the shop did not have
+ * counted as bought, or waited on a note that was done.
+ */
+export function noteAfter(
+  line: ShoppingLine,
+  trip: ShoppingTrip,
+  today: IsoDate,
+  days: readonly ShoppingDay[],
+  index: CatalogIndex,
+): ShoppingTrip | null {
+  if (trip.place === "drugstore" || isRest(line.key)) return null;
+  const needed = daysOf(line.contributions);
+  if (needed.length > 0 && needed[needed.length - 1] < today) return null;
+  const from = trip.date < today ? today : addDays(trip.date, 1);
+  const next = errandInTime(line, from, days, index);
+  return next && canMoveTo(noteId(next), trip, today) ? next : null;
+}
+
+/** The first errand from `from` on that sells the line and is in time for its meal. */
+function errandInTime(
+  line: ShoppingLine,
+  from: IsoDate,
+  days: readonly ShoppingDay[],
+  index: CatalogIndex,
+): ShoppingTrip | undefined {
   const fresh = index.aisleGroupById.get(line.aisleGroupId)?.freshPlace ?? null;
-  const inTime = tripsBetween(days, today, addDays(today, 13)).find(
+  return tripsBetween(days, from, addDays(from, 13)).find(
     (next) =>
       (next.place === "supermarket" || next.place === fresh) &&
       windowProblems(lineWindow(line, index), next, "too-late").length === 0,
   );
-  return inTime ?? { date: today, place: "supermarket" };
 }

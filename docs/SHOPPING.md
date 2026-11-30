@@ -299,7 +299,7 @@ specification of the receipt upload (not built yet).
 
 - An errand is done when no line of its note is open and something on it was bought: each
   line is bought, in full or in part, or removed, by the last decision, or by "Einkauf
-  erledigt", which ticks what is still open. Its moment is the last purchase, never a line
+  erledigt" (next bullet). Its moment is the last purchase, never a line
   removed: a removal is a decision about the plan, and two lines taken off Monday's note
   while the week was planned made the errand done, so everything planned afterwards was
   bought "shortly before" on a note under "Erledigt", where nobody looked for the olives
@@ -312,6 +312,25 @@ specification of the receipt upload (not built yet).
   not: that errand has not bought it. The notes are worked out a second time with the
   errands that are done (`ErrandRules.doneAt`), and such a need goes to the next errand in
   time or is bought shortly before.
+- "Einkauf erledigt", on a note and in the view for the shop, shows while a line is open and
+  asks first, in the pen's sheet (`CompleteLines`): "3 Einträge sind noch offen", the open
+  lines by name (six at most, then "und 2 weitere"), "Alles gekauft" and "Nicht bekommen".
+  "Alles gekauft" ticks every open line, as the button did before. "Nicht bekommen" sends
+  each open line to the next errand after this one that sells it and is in time for its
+  meal, by the rule of "Doch kaufen" (`noteAfter`, the search of `noteToBuyOn`), with the
+  arrow's decision (`moved`) and so only where the arrow could move it (`canMoveTo`: from
+  today on, at most a week after the note). A line without an arrow (on the drugstore's
+  note, what the plan needs beyond a purchase), one whose meals are all past and one no
+  errand comes in time for stays on the note, not bought, as the bin leaves it. Where each
+  line would go is worked out with the page (`ActionLine.next`) and the decisions go
+  through the tick queue, so both answers work in the shop without a connection. The bar
+  says what was done ("3 Einträge zum nächsten Einkauf, 1 nicht gekauft"), and
+  "Widerrufen" opens every one of those lines again. Found by the review of 29 November
+  2026: the button ticked every open line without asking, so what the shop did not have
+  counted as bought unless each line was put aside first, and what was put aside waited on
+  a note that was done, each line to be moved by hand with the arrow, a day and a
+  confirmation. A note where nothing was bought and every open line went elsewhere is not
+  done, by the rule above: it was not shopped.
 - The notes still to do lie first, from today on in order of day and place, then one whose
   day is over with something still open. A note whose day is over and that has nothing on
   it is not shown: Monday's empty dm note said nothing on a Tuesday (October 2026). Nor is
@@ -593,7 +612,7 @@ The service worker, kept pages and forms without a connection: see [ARCHITECTURE
   shop (October 2026). Each decision can be taken back for five seconds from the bar
   at the foot ("Widerrufen"): also "Haben wir schon" ("Salz: haben wir schon", put back on
   the note), a swipe to the right ("Kartoffeln gekauft"), and
-  "Einkauf erledigt", which opens exactly the lines it ticked ("7 Einträge als gekauft");
+  "Einkauf erledigt", which opens exactly the lines it decided ("7 Einträge als gekauft");
   only the box is a quiet tick. A line put on the shelf was gone from the note, and "Einkauf
   erledigt" ticked a whole note for good (audit, 24 November 2026). On the note "Einkauf
   erledigt" is a plain button: "Jetzt einkaufen" is the one green one there. The bar rises when it first appears and then stays, the next
@@ -616,7 +635,8 @@ The service worker, kept pages and forms without a connection: see [ARCHITECTURE
   (`shopping_line_state.status`, `removed_reason`), and what the plan had stays beside what
   was bought (`planned`, `bought_name`, `bought_quantity`, `bought_unit`, `substituted`).
   Removed lines and discarded rests are the note's "Nicht gekaufte Einträge"
-  (`notBoughtOf`), with "Wieder aufnehmen". What was moved is not among them: it is still
+  (`notBoughtOf`), with "Wieder aufnehmen", and so is what "Nicht bekommen" could send to no
+  other errand. What was moved is not among them: it is still
   to buy, and its own note says where it went ("Eier → Di", `movedAway`). A finished note
   lies green among the others and says how much was not bought. A removed dm entry does
   not come along to the next dm note.

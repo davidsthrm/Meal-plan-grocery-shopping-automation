@@ -44,6 +44,8 @@ wieder mit Netz.
 
 - Was einer plant oder abhakt, sehen alle anderen gleich mit.
 - Was zu Hause ausgeht, kommt auf den **Merkzettel** (oben, der gelbe Zettel).
+- **„Einkauf erledigt“** fragt, wenn noch etwas offen ist: **„Alles gekauft“**, oder
+  **„Nicht bekommen“**, dann kommt, was fehlte, auf den nächsten Einkauf.
 - Ein neues Rezept aus dem Kochbuch fotografierst du unter **Rezepte** mit **„+ Rezept“**.
 - Am Handy fotografierst du ein Rezept. Geprüft, in ganzen Stapeln eingelesen und sortiert
   werden die Rezepte am iPad oder Laptop: unter **Rezepte**, **„+ Rezept“**.

@@ -6,6 +6,8 @@ import { onePane, sheet, tile } from "./helpers";
 const WEEK = "2027-03-01";
 const MONDAY = "Supermarkt, Montag, 1. März";
 const TUESDAY = "Supermarkt, Dienstag, 2. März";
+const FRIDAY = "Supermarkt, Freitag, 5. März";
+const DRUGSTORE = "dm, Samstag, 6. März";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -24,6 +26,9 @@ async function write(page: Page, ...lines: string[]) {
     await expect(sheet(page, MONDAY)).toContainText(line.replace(/^\d+ /, ""));
   }
 }
+
+/** What "Einkauf erledigt" asks while lines are open: "3 Einträge sind noch offen". */
+const asked = (page: Page) => page.getByRole("dialog", { name: /noch offen$/ });
 
 test("the Monday errand closes with what was not bought, and the eggs go to Tuesday", async ({
   page,
@@ -75,6 +80,7 @@ test("the Monday errand closes with what was not bought, and the eggs go to Tues
 
   // Everything else is in the trolley.
   await shop.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await asked(page).getByRole("button", { name: "Alles gekauft" }).click();
   await shop.getByRole("button", { name: "Fertig" }).first().click();
 
   // Read again from the server: done, with what was not bought, and where the eggs went.
@@ -230,4 +236,94 @@ test("Widerrufen stands clear of the shop view's button at its foot @webkit", as
   const barBox = (await bar.boundingBox())!;
   const footBox = (await foot.boundingBox())!;
   expect(barBox.y + barBox.height).toBeLessThanOrEqual(footBox.y);
+});
+
+test("Einkauf erledigt asks about what is open, and what the shop did not have goes to Friday", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await write(page, "Geschenkpapier", "Kerzen", "Servietten", "Luftballons");
+  await page.getByRole("link", { name: "Jetzt einkaufen" }).click();
+  const shop = page.getByRole("dialog", { name: /^Einkaufen/ });
+  const line = (name: string, pressed: boolean) =>
+    shop.getByRole("button", { name, exact: true, pressed });
+  const bar = (text: string) => page.getByRole("status").filter({ hasText: text });
+  const others = ["Kerzen", "Servietten", "Luftballons"];
+  await line("Geschenkpapier", false).click();
+  await expect(line("Geschenkpapier", true)).toHaveCount(1);
+
+  // Three lines are open: it asks, and names them. Closed, nothing has happened.
+  await shop.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await expect(asked(page)).toHaveAccessibleName("3 Einträge sind noch offen");
+  for (const name of others) await expect(asked(page)).toContainText(name);
+  await asked(page).getByRole("button", { name: "Abbrechen" }).click();
+  await expect(asked(page)).toHaveCount(0);
+  for (const name of others) await expect(line(name, false)).toHaveCount(1);
+
+  // "Alles gekauft" is what the button did: every open line bought, and the bar takes it back.
+  await shop.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await asked(page).getByRole("button", { name: "Alles gekauft" }).click();
+  for (const name of others) await expect(line(name, true)).toHaveCount(1);
+  await bar("3 Einträge als gekauft").getByRole("button", { name: "Widerrufen" }).click();
+  for (const name of others) await expect(line(name, false)).toHaveCount(1);
+
+  // "Nicht bekommen": each goes to the next errand that sells it, and back from the bar.
+  await shop.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await asked(page).getByRole("button", { name: "Nicht bekommen" }).click();
+  const row = (name: string) => shop.getByRole("listitem").filter({ hasText: name });
+  // Once the server has it, the row is under "Verschoben": `first` while both are there.
+  for (const name of others) await expect(row(name).first()).toContainText("→ Fr 5.");
+  await bar("3 Einträge zum nächsten Einkauf").getByRole("button", { name: "Widerrufen" }).click();
+  for (const name of others) {
+    await expect(line(name, false)).toHaveCount(1, { timeout: 20_000 });
+  }
+
+  // Once more, and the errand is done: the lines are on Friday's note.
+  await shop.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await asked(page).getByRole("button", { name: "Nicht bekommen" }).click();
+  for (const name of others) await expect(row(name).first()).toContainText("→ Fr 5.");
+  await shop.getByRole("button", { name: "Fertig" }).first().click();
+  const monday = sheet(page, MONDAY);
+  await expect(async () => {
+    await page.reload();
+    await expect(monday.getByRole("status")).toContainText("Erledigt", { timeout: 2000 });
+  }).toPass();
+  for (const name of others) {
+    await expect(monday.getByRole("region", { name: "Verschoben" })).toContainText(name);
+  }
+  await expect(monday.getByRole("region", { name: "Nicht gekaufte Einträge" })).toHaveCount(0);
+  // Nothing is open on it any more: no "Einkauf erledigt" to tap.
+  await expect(monday.getByRole("button", { name: "Einkauf erledigt" })).toHaveCount(0);
+  await page.getByRole("link", { name: "← Alle Zettel" }).click();
+  for (const name of others) await expect(tile(page, FRIDAY)).toContainText(name);
+});
+
+test("what cannot go to another errand stays on its note, not bought", async ({ page }) => {
+  // The drugstore's lines are not bought on a food note.
+  await page.goto(`/einkauf?w=${WEEK}&zettel=2027-03-06.drugstore`);
+  const dm = sheet(page, DRUGSTORE);
+  for (const what of ["Duschgel", "Klopapier"]) {
+    await page.getByLabel("Was").fill(what);
+    await page.getByRole("button", { name: "Hinzufügen" }).click();
+    await expect(dm).toContainText(what);
+  }
+  await page.getByRole("button", { name: "Duschgel: gekauft" }).click();
+  await dm.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await expect(asked(page)).toHaveAccessibleName("1 Eintrag ist noch offen");
+  await asked(page).getByRole("button", { name: "Nicht bekommen" }).click();
+  // The bar, not the stamp of the errand done, which says the same.
+  const bar = page
+    .getByRole("status")
+    .filter({ hasText: "1 Eintrag nicht gekauft" })
+    .filter({ has: page.getByRole("button", { name: "Widerrufen" }) });
+  await expect(bar).toBeVisible();
+  await expect(async () => {
+    await page.reload();
+    await expect(dm.getByRole("region", { name: "Nicht gekaufte Einträge" })).toContainText(
+      "Klopapier",
+      { timeout: 2000 },
+    );
+  }).toPass();
+  await expect(dm.getByRole("status")).toContainText("Erledigt");
 });

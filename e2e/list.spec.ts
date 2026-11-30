@@ -24,6 +24,12 @@ test.beforeEach(async ({ page }) => {
 const group = (page: Page, note: string, name: string) =>
   sheet(page, note).getByRole("region", { name, exact: true });
 const all = (page: Page) => page.getByRole("link", { name: "← Alle Zettel" });
+/** "Einkauf erledigt" asks while lines are open: everything was bought. */
+const allBought = (page: Page) =>
+  page
+    .getByRole("dialog", { name: /noch offen$/ })
+    .getByRole("button", { name: "Alles gekauft" })
+    .click();
 
 const MARKET = "Markt, Samstag, 27. Februar";
 const BUTCHER = "Metzger, Montag, 1. März";
@@ -89,8 +95,9 @@ test("the week becomes a note for every errand, to pick up and work through @web
   );
   await page.getByRole("button", { name: "Einkauf verlegen auf Freitag, 26. Februar" }).click();
   await expect(sheet(page, MARKET_ON_FRIDAY)).toContainText("2x Karotten");
-  // Done there: one tap ticks everything, and the note says so.
+  // Done there: "Alles gekauft" ticks everything, and the note says so.
   await page.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await allBought(page);
   // Beside it, the bar that takes "Einkauf erledigt" back.
   await expect(
     sheet(page, MARKET_ON_FRIDAY).getByRole("status").filter({ hasText: "Erledigt" }),
@@ -211,6 +218,7 @@ test("a meal planned after the shopping leaves the errand done @webkit", async (
   await tile(page, MONDAY).click();
   await expect(sheet(page, MONDAY)).toContainText("Sahne");
   await page.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await allBought(page);
   // Beside it, the bar that takes "Einkauf erledigt" back.
   await expect(
     sheet(page, MONDAY).getByRole("status").filter({ hasText: "Erledigt" }),
@@ -235,6 +243,7 @@ test("what the plan adds after a line is bought is open beside it @webkit", asyn
   const bought = (await cream.innerText()).match(/\d+ ml Sahne/)?.[0];
   expect(bought).toBeTruthy();
   await page.getByRole("button", { name: "Einkauf erledigt" }).click();
+  await allBought(page);
   const done = sheet(page, MONDAY).getByRole("status").filter({ hasText: "Erledigt" });
   await expect(done).toBeVisible({ timeout: 20_000 });
 
@@ -612,6 +621,7 @@ test("what is at home, and Einkauf erledigt, can be taken back from the bar @web
   const count = sheet(page, MONDAY).getByText(/^\d+ offen/);
   const open = Number((await count.textContent())!.match(/^(\d+)/)![1]);
   await done.click();
+  await allBought(page);
   await expect(count).toHaveText(`0 offen, ${open} gekauft`);
   await bar(`${open} Einträge als gekauft`).getByRole("button", { name: "Widerrufen" }).click();
   await expect(count).toHaveText(`${open} offen`);
