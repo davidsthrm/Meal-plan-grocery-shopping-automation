@@ -1,22 +1,12 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
-import {
-  CalendarIcon,
-  ChartIcon,
-  GoalIcon,
-  MoveIcon,
-  PrinterIcon,
-  TrashIcon,
-} from "@/components/icons";
+import { CalendarIcon, ChartIcon, GoalIcon, PlusIcon, PrinterIcon } from "@/components/icons";
 import { PdfLink } from "@/components/pdf-link";
 import { SheetHoles } from "@/components/sheet-holes";
-import { SubmitButton } from "@/components/submit-button";
 import {
   addDays,
   daysFromToday,
   hasWeekBefore,
   mondayOf,
-  weekDates,
   weekdayLong,
   weekdayShort,
   weekRange,
@@ -27,9 +17,10 @@ import { openingWeek } from "@/domain/planned";
 import {
   contentOf,
   cookedServings,
-  MEALS_WITHOUT_RECIPE,
+  LEFTOVER_DAYS,
+  openMealsAfter,
+  slotKey,
   weekStrip,
-  type Meal,
   type PlanSlot,
 } from "@/domain/plan";
 import { weekBalance } from "@/domain/recommend/balance";
@@ -42,19 +33,19 @@ import type { Household } from "@/server/auth";
 import { loadLibrary } from "@/server/library";
 import { loadExtras, loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
-import { clearSlot, markSlot } from "./actions";
-import { PenFold } from "./meal-pen";
+import { MealPen } from "./meal-pen";
+import { MealRows } from "./meal-rows";
 import { MealSection, MealUndoBar } from "./meal-undo";
-import { MoveMeal } from "./move-meal";
 import { SheetButton } from "./sheet-button";
 import { Balance, gridMeals, hasToday, SlotName, Today } from "./week-parts";
 
 /**
  * The week on a phone: what there is today, large, and the week as a plain list on the pad.
- * The week is planned on the iPad and the laptop; a phone reads it and changes today's meals,
- * as plans change at five in the afternoon when nobody sits at the iPad (decided on 25
- * November 2026, the screen picked from drafts on 29 November 2026). Nothing that only
- * planning needs is read: no suggestions, no wishes, no history.
+ * The week is mostly planned on the iPad, but a phone plans too, when the iPad is out of
+ * reach: a tap on a meal's pen opens the same sheet as on the iPad, an open meal's "+" the
+ * chooser (30 November 2026; the screen picked from drafts on 29 November). "Heute" only
+ * reads. Nothing that only the iPad's planning shows is read: no suggestions, no wishes, no
+ * history.
  */
 export async function PhoneWeek({
   household,
@@ -76,13 +67,16 @@ export async function PhoneWeek({
   ]);
   const thisWeek = openingWeek(now, runningSlots);
   const week = weekShown(asked, thisWeek, household.firstWeek);
-  const [library, slots, extras] = await Promise.all([
-    libraryRead,
-    week === running
+  const weekOf = (monday: IsoDate) =>
+    monday === running
       ? runningSlots
-      : week === addDays(running, 7)
+      : monday === addDays(running, 7)
         ? followingSlots
-        : loadWeek(db, week),
+        : loadWeek(db, monday);
+  const [library, slots, nextSlots, extras] = await Promise.all([
+    libraryRead,
+    weekOf(week),
+    weekOf(addDays(week, 7)),
     loadExtras(db, week),
   ]);
   const recipeOf = new Map(library.recipes.map((recipe) => [recipe.id, recipe]));
@@ -91,73 +85,14 @@ export async function PhoneWeek({
   // opens on, once something is planned for today or the weekend.
   const showToday = (week === running || week === thisWeek) && hasToday(runningSlots, now);
 
-  const moves = gridMeals(runningSlots, recipeOf);
-  // Today's meal changed in place: what it is instead, another day, or nothing.
-  const change = (meal: Meal, slot: PlanSlot | undefined, name: ReactNode, held: ReactNode) => {
-    const what = `${weekdayLong(now)} ${MEAL_NAME[meal]}`;
-    const where = (
-      <>
-        <input type="hidden" name="week" value={running} />
-        <input type="hidden" name="date" value={now} />
-        <input type="hidden" name="meal" value={meal} />
-      </>
-    );
-    const leftovers = [...runningSlots, ...followingSlots]
+  // What a meal's pen needs, as on the iPad: the open meals after it for leftovers, where
+  // its leftovers are eaten, and every meal of the week for "Auf einen anderen Tag".
+  const moves = gridMeals(slots, recipeOf);
+  const taken = new Set([...slots, ...nextSlots].map((slot) => slotKey(slot.date, slot.meal)));
+  const leftoversOn = (slot: PlanSlot | null | undefined) =>
+    [...slots, ...nextSlots]
       .filter((other) => other.kind === "leftovers" && slot && other.ofSlotId === slot.id)
-      .map((on) => `${on.date}.${on.meal}`);
-    return (
-      <MealSection
-        label={what}
-        className="min-w-0"
-        week={running}
-        date={now}
-        meal={meal}
-        said={`${weekdayShort(now)} ${MEAL_NAME[meal]}`}
-        was={slot ? contentOf(slot) : null}
-        leftovers={leftovers}
-      >
-        {/* "Ändern" beside the meal's name, not beside its dish: today's dishes need the
-            whole width of a phone at their size. Drawn into the line, so that it does not
-            push the dish down. */}
-        <div className="-my-2 flex items-center justify-between gap-3">
-          {name}
-          <SheetButton label="Ändern" title={what} name={`${what} ändern`}>
-            {/* As on the page that plans a meal: coffee has none of these, and does not move. */}
-            {meal !== "coffee" &&
-              MEALS_WITHOUT_RECIPE.map((option) => (
-                <form key={option.label} action={markSlot}>
-                  {where}
-                  <input type="hidden" name="kind" value={option.kind} />
-                  <input type="hidden" name="label" value={option.label} />
-                  <SubmitButton className="pen-row">{option.label}</SubmitButton>
-                </form>
-              ))}
-            {slot && meal !== "coffee" && (
-              <PenFold icon={<MoveIcon />} label="Auf einen anderen Tag">
-                <MoveMeal
-                  week={running}
-                  date={now}
-                  meal={meal}
-                  days={weekDates(running)}
-                  meals={moves}
-                />
-              </PenFold>
-            )}
-            {slot && (
-              <form action={clearSlot} data-does="clear">
-                {where}
-                <SubmitButton className="pen-row text-danger">
-                  <TrashIcon />
-                  Entfernen
-                </SubmitButton>
-              </form>
-            )}
-          </SheetButton>
-        </div>
-        {held}
-      </MealSection>
-    );
-  };
+      .map((on) => ({ date: on.date, meal: on.meal }));
 
   const strip = new Map(weekStrip(week, slots, null).map((day) => [day.date, day.meals]));
   // In the running week the pad starts with today; the days that are over go to its foot.
@@ -169,45 +104,83 @@ export async function PhoneWeek({
         <span>{Number(date.slice(8))}.</span>
       </h2>
       <div className="min-w-0">
-        {(strip.get(date) ?? []).map(({ meal, slot }) => (
-          <div key={meal} className="week-line-meal">
-            <span className="week-line-label">{MEAL_WORD[meal]}</span>
-            {slot?.kind === "recipes" ? (
-              <div className="min-w-0">
-                {slot.items.map((item) => {
-                  const recipe = recipeOf.get(item.recipeId);
-                  // The recipe's page starts with as much as the meal cooks, as from the iPad.
-                  const cooked = cookedServings(
-                    item.servings,
-                    slot.extra,
-                    (recipe?.servings?.unit ?? null) === null,
-                  );
-                  return (
-                    <Link
-                      key={item.recipeId}
-                      href={`/rezepte/${item.recipeId}${fromPlan(week, date, cooked)}`}
-                      prefetch
-                      transitionTypes={[FORWARD]}
-                      className="week-line-dish"
-                    >
-                      <span
-                        aria-hidden
-                        className={`dot dot-first ${(recipe && recipeTone(recipe)?.className) || "kind-none"}`}
-                      />
-                      <span className="dish-name min-w-0">{recipe?.title ?? "Rezept"}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : slot ? (
-              <SlotName size="text-base" className="font-bold">
-                {slotText(slot)}
-              </SlotName>
-            ) : (
-              <p className="text-muted">offen</p>
-            )}
-          </div>
-        ))}
+        {(strip.get(date) ?? []).map(({ meal, slot }) => {
+          const what = `${weekdayLong(date)} ${MEAL_NAME[meal]}`;
+          return (
+            <MealSection
+              key={meal}
+              label={what}
+              className="week-line-meal"
+              week={week}
+              date={date}
+              meal={meal}
+              said={`${weekdayShort(date)} ${MEAL_NAME[meal]}`}
+              was={slot ? contentOf(slot) : null}
+              leftovers={leftoversOn(slot).map((on) => `${on.date}.${on.meal}`)}
+            >
+              <span className="week-line-label">{MEAL_WORD[meal]}</span>
+              {slot?.kind === "recipes" ? (
+                <div className="min-w-0">
+                  {slot.items.map((item) => {
+                    const recipe = recipeOf.get(item.recipeId);
+                    // The recipe's page starts with as much as the meal cooks, as from the iPad.
+                    const cooked = cookedServings(
+                      item.servings,
+                      slot.extra,
+                      (recipe?.servings?.unit ?? null) === null,
+                    );
+                    return (
+                      <Link
+                        key={item.recipeId}
+                        href={`/rezepte/${item.recipeId}${fromPlan(week, date, cooked)}`}
+                        prefetch
+                        transitionTypes={[FORWARD]}
+                        className="week-line-dish"
+                      >
+                        <span
+                          aria-hidden
+                          className={`dot dot-first ${(recipe && recipeTone(recipe)?.className) || "kind-none"}`}
+                        />
+                        <span className="dish-name min-w-0">{recipe?.title ?? "Rezept"}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : slot ? (
+                <SlotName size="text-base" className="font-bold">
+                  {slotText(slot)}
+                </SlotName>
+              ) : (
+                <p className="text-muted">offen</p>
+              )}
+              {slot ? (
+                <MealPen slot={slot.id} what={what}>
+                  <MealRows
+                    week={week}
+                    date={date}
+                    meal={meal}
+                    slot={slot}
+                    recipeOf={recipeOf}
+                    servings={household.defaultServings}
+                    later={openMealsAfter({ date, meal }, taken, addDays(date, LEFTOVER_DAYS))}
+                    leftoversOn={leftoversOn(slot)}
+                    moves={moves}
+                    what={what}
+                  />
+                </MealPen>
+              ) : (
+                <Link
+                  href={`/woche/auswahl?w=${week}&d=${date}&m=${meal}&modus=replace`}
+                  className="week-line-plan"
+                  aria-label={`${what} planen`}
+                  title="Planen"
+                >
+                  <PlusIcon />
+                </Link>
+              )}
+            </MealSection>
+          );
+        })}
       </div>
     </li>
   );
@@ -218,15 +191,7 @@ export async function PhoneWeek({
       <ListMemory />
       <MealUndoBar />
       {showToday && (
-        <Today
-          now={now}
-          week={week}
-          slots={runningSlots}
-          recipeOf={recipeOf}
-          dated
-          phone
-          change={change}
-        />
+        <Today now={now} week={week} slots={runningSlots} recipeOf={recipeOf} dated phone />
       )}
 
       <div className={`flex items-center justify-between gap-3 ${showToday ? "mt-7" : ""}`}>
@@ -268,9 +233,6 @@ export async function PhoneWeek({
               {extras.map((extra) => recipeOf.get(extra.recipeId)?.title ?? "Rezept").join(", ")}
             </p>
           )}
-          <p className="mx-3 mt-3 border-t border-line pt-3 text-sm text-muted">
-            Geplant wird am iPad oder Laptop.
-          </p>
         </SheetButton>
       </div>
 

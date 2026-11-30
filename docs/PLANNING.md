@@ -384,39 +384,41 @@ week on a phone" below).
 ## The week on a phone
 
 - On a phone (`onTablet()`, see [ARCHITECTURE.md](ARCHITECTURE.md#phone-ipad-and-laptop))
-  `/woche` is a page to read (`PhoneWeek`, `src/app/(app)/woche/phone-week.tsx`): the week
-  is planned on the iPad and the laptop (decided on 25 November 2026), the screen picked
-  from drafts on 29 November 2026. It reads the week, the running week and the next one
-  (for the leftovers of today's meal), the week's extras and the library's titles, nothing
-  that only planning needs: no suggestions, wishes, history or season. The planning's
+  `/woche` reads first (`PhoneWeek`, `src/app/(app)/woche/phone-week.tsx`), the screen
+  picked from drafts on 29 November 2026. The week is mostly planned on the iPad, but a
+  phone plans too, when the iPad is out of reach (30 November 2026; from 25 to 30 November
+  a phone only read the week and changed today's meals). It reads the week, the week after
+  it (for leftovers), the week's extras and the library's titles, nothing that only the
+  iPad's planning shows: no suggestions, wishes, history or season. The planning's
   parameters in the address (`?stift=`, `?frage=`, `?mehr=`, `?rezept=`, `?t=extra`) do
-  nothing there, and the pages that plan a meal or its foods (`/woche/auswahl`,
-  `/woche/lebensmittel`) say "Das geht am iPad oder Laptop." with "← Wochenplan".
+  nothing there; the pages that plan a meal or its foods (`/woche/auswahl`,
+  `/woche/lebensmittel`) are the same as on the iPad.
 - "Heute" comes first, by the same rule as on the iPad (`Today`, with `phone`): the date
   small beside it, each meal by its short name (Mittag, Kaffee, Abend) and today's dishes
-  large (26px, bold), the weekend under them as on the iPad. No greeting and no stamp.
+  large (26px, bold), the weekend under them as on the iPad. No greeting and no stamp. It
+  only reads: "Ändern" stood beside today's meals until 30 November 2026, two large buttons
+  on the first screen; the meals change in the week's list below.
 - Then the week's head: "Wochenplan" small with the week's range as the page's heading, and
   "Mehr" at its right end. "Mehr zur Woche" holds the week's count, "Ziele der Woche",
   "Statistik", "Alle Wochen", "Drucken" (the plan's PDF, shared from the installed app as on
-  the iPad), one line naming what is under "Außerdem", to read, and at its foot "Geplant
-  wird am iPad oder Laptop." ([DESIGN.md](DESIGN.md#controls-and-sizes)).
+  the iPad), and one line naming what is under "Außerdem", to read
+  ([DESIGN.md](DESIGN.md#controls-and-sizes)).
 - The week is a plain list on the pad: a day's short name and date beside its meals, each
   meal a line with its name small and its dishes bold with their kind's dot, a dish with a
   recipe a link to it, 44px tall, a meal without one its words, an open one "offen";
-  Sunday's coffee only when something is planned for it (`weekStrip`). No pens, steppers or
-  persons. In the running week it starts with today, as the iPad's sheet does. Under the
-  pad "← Vorige Woche" and "Nächste Woche →".
-- Today's meals, and only those, have "Ändern": plans change at five in the afternoon, when
-  nobody sits at the iPad, and the shopping notes are worked out from the plan, so the
-  change reaches them at once (decided on 25 November 2026). It opens the pen's sheet with
-  what the meal is instead, one tap each (`MEALS_WITHOUT_RECIPE` through `markSlot`, as on
-  the chooser, "Reste" with its rules there), "Auf einen anderen Tag" (`MoveMeal`, see
-  "Moving a meal") and "Entfernen" with its "Widerrufen". An open meal of today has the
-  first group only; Sunday's coffee only "Entfernen", as the chooser has no meal without a
-  recipe for it and coffee does not move. No dish is chosen on a phone and no other day is
-  changed. The change leads back to the running week, as every change of a meal leads to its
-  week: on a Saturday, when the page opens on the coming week, the running one shows after
-  it.
+  Sunday's coffee only when something is planned for it (`weekStrip`). At the end of its
+  line a planned meal has its pen, an open one a quiet "+" that opens the chooser. In the
+  running week it starts with today, as the iPad's sheet does. Under the pad "← Vorige
+  Woche" and "Nächste Woche →".
+- A meal's pen opens the same sheet as on the iPad, from the foot of the screen (`MealRows`,
+  `src/app/(app)/woche/meal-rows.tsx`, shared with the iPad and the laptop): the persons,
+  "Rezept ansehen", "Kochen" (the cooking view for as many as the meal cooks), "Anderes
+  Gericht", "Etwas dazu", "Lebensmittel", the extra portions or "Mehr kochen für Reste",
+  "Auf einen anderen Tag" and "Entfernen" with its "Widerrufen". What a meal is instead of a
+  recipe (Vesper, Reste and the others) is chosen under "Anderes Gericht", as on the iPad.
+  "Rezept ansehen" and "Kochen" keep the meal open: back from the recipe ("← Wochenplan" or
+  the browser's back), the week opens with the same sheet again, not Rezepte
+  (`data-keep-open`, 30 November 2026).
 
 ## The week as a board
 

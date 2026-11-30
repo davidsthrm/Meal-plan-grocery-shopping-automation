@@ -11,13 +11,10 @@ import {
   CalendarIcon,
   ChartIcon,
   DiceIcon,
-  ListIcon,
-  MoveIcon,
   PenIcon,
   PersonIcon,
   PlusIcon,
   PrinterIcon,
-  StackIcon,
   TickIcon,
   TrashIcon,
   WishIcon,
@@ -98,9 +95,10 @@ import { isSaved, loadExtras, loadHistory, loadWeek } from "@/server/planning/we
 import { createSessionClient } from "@/server/supabase/server";
 import { onTablet } from "@/server/tablet";
 import { CookMore, ExtraPortions } from "./cook-more";
-import { MealPen, PenFold } from "./meal-pen";
+import { MealPen } from "./meal-pen";
+import { MealRows } from "./meal-rows";
 import { MealSection, MealUndoBar } from "./meal-undo";
-import { MoveMeal, type GridMeal } from "./move-meal";
+import type { GridMeal } from "./move-meal";
 import { PhoneWeek } from "./phone-week";
 import { Balance, gridMeals, hasToday, KindTitle, SlotName, Today } from "./week-parts";
 import { SheetButton } from "./sheet-button";
@@ -1203,92 +1201,19 @@ function MealCell({
   // What the row of signs held, each a row of the pen's sheet. The persons are on the line
   // from the tablet width on.
   const penRows = slot && (
-    <>
-      {slot.kind === "recipes" && (
-        <div className="pen-row-block tablet:max-lg:hidden">
-          <PersonIcon />
-          <ul className="min-w-0 flex-1 space-y-2">
-            {slot.items.map((item) => {
-              const recipe = recipeOf.get(item.recipeId);
-              return (
-                <li key={item.recipeId} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">
-                    {slot.items.length > 1
-                      ? (recipe?.title ?? "Rezept")
-                      : recipe?.servings?.unit
-                        ? "Menge"
-                        : "Personen"}
-                  </span>
-                  <ServingsStepper
-                    action={changeServings}
-                    fields={{ week, date, meal, recipe: item.recipeId }}
-                    servings={item.servings}
-                    unit={recipe?.servings?.unit ?? null}
-                    title={recipe?.title ?? "dem Rezept"}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-      <Link href={choose("replace")} className="pen-row">
-        <BookIcon />
-        Anderes Gericht
-      </Link>
-      {slot.kind === "recipes" && (
-        <Link href={choose("add")} className="pen-row">
-          <PlusIcon />
-          Etwas dazu
-        </Link>
-      )}
-      {(slot.kind === "free_text" ||
-        (slot.kind === "recipes" && (slot.foods?.length ?? 0) > 0)) && (
-        <Link href={`/woche/lebensmittel?w=${week}&d=${date}&m=${meal}`} className="pen-row">
-          <ListIcon />
-          Lebensmittel
-        </Link>
-      )}
-      {slot.kind === "recipes" && (slot.extra ?? 0) > 0 && (
-        <div className="pen-row-block">
-          <StackIcon />
-          <ExtraPortions
-            week={week}
-            date={date}
-            meal={meal}
-            extra={slot.extra ?? 0}
-            leftoversOn={leftoversOn[0] ?? null}
-            what={what}
-            pen={null}
-            className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1"
-          />
-        </div>
-      )}
-      {canCookMore && (
-        <PenFold icon={<StackIcon />} label="Mehr kochen für Reste">
-          <CookMore
-            week={week}
-            date={date}
-            meal={meal}
-            servings={servings}
-            later={later}
-            pen={null}
-          />
-        </PenFold>
-      )}
-      {meal !== "coffee" && (
-        <PenFold icon={<MoveIcon />} label="Auf einen anderen Tag">
-          <MoveMeal week={week} date={date} meal={meal} days={weekDates(week)} meals={moves} />
-        </PenFold>
-      )}
-      <form action={clearSlot} data-does="clear">
-        {where}
-        <SubmitButton className="pen-row text-danger">
-          <TrashIcon />
-          Entfernen
-        </SubmitButton>
-      </form>
-    </>
+    <MealRows
+      week={week}
+      date={date}
+      meal={meal}
+      slot={slot}
+      recipeOf={recipeOf}
+      servings={servings}
+      later={later}
+      leftoversOn={leftoversOn}
+      moves={moves}
+      what={what}
+      personsClassName="tablet:max-lg:hidden"
+    />
   );
   return (
     <MealSection

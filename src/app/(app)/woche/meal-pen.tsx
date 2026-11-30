@@ -88,7 +88,10 @@ export function PenRows({ children }: { children: ReactNode }) {
     <div
       className="pen-rows"
       onClickCapture={(event: MouseEvent<HTMLDivElement>) => {
-        if ((event.target as Element).closest("a")) openMeal = null;
+        // The recipe and its cooking view keep the meal open: back from them, the sheet is
+        // there again (30 November 2026). Every other link leaves the meal.
+        const link = (event.target as Element).closest("a");
+        if (link && !link.hasAttribute("data-keep-open")) openMeal = null;
       }}
       onSubmit={(event: FormEvent<HTMLDivElement>) => {
         if ((event.target as Element).closest(".stepper")) return;
