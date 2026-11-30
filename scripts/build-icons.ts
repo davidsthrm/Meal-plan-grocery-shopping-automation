@@ -43,14 +43,16 @@ async function main(): Promise<void> {
   // Android keeps a circle of 80 % of the width: the plate and the cutlery fit inside it.
   await png(fullBleed(0.78), 512, "public/icon-maskable-512.png");
   await png(fullBleed(0.86), 180, "src/app/apple-icon.png");
-  for (const { width, height, ratio } of STARTUP_SCREENS) {
+  for (const { width, height, ratio, turns } of STARTUP_SCREENS) {
     await startup(width * ratio, height * ratio);
+    if (turns) await startup(height * ratio, width * ratio);
   }
 }
 
 /** The whole screen green, the plate and its cutlery in the middle, a third of its width. */
 async function startup(width: number, height: number): Promise<void> {
-  const side = Math.round(width / 3);
+  // Of the shorter side, so that an iPad held across shows the plate as large as upright.
+  const side = Math.round(Math.min(width, height) / 3);
   const mark = await sharp(Buffer.from(fullBleed(1)), { density: (72 * side) / 32 })
     .resize(side, side)
     .png()

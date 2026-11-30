@@ -91,9 +91,15 @@ decisions, code layout, routes, data access and tests of Essensplan.
   the root layout. `src/proxy.ts` lets the manifest, `sw.js` and `offline.html` through
   without a login: the phone fetches the manifest without cookies.
 - The installed app opens on the plate on the green: Android draws it from the manifest, an
-  iPhone needs a picture of exactly its screen (`STARTUP_SCREENS` in
+  iPhone and an iPad need a picture of exactly their screen (`STARTUP_SCREENS` in
   `src/lib/startup-screens.ts`, drawn into `public/startup/` by `npm run icons:build`,
-  named in `appleWebApp.startupImage`). Without one it opened on white.
+  named in `appleWebApp.startupImage`): upright for a phone, both ways for an iPad. They
+  show it only on a page that carries `apple-mobile-web-app-capable`, which the root layout
+  adds by hand (`metadata.other`): Next.js writes `mobile-web-app-capable` alone, and
+  without Apple's own tag the app opened on a black screen until the first page came, about
+  three seconds on a cold start, also after the icon was put on the home screen anew (30
+  November 2026). The picture is taken when the icon is put on the home screen: after a
+  change here, the icon has to be removed and added again.
 - The app starts at `/woche` (`start_url`); the proxy sends a signed-in "/" there before any
   page is rendered. The redirect through the page "/" cost 250 to 850 ms on every start
   (October 2026). The service worker enables navigation preload: the page is asked for
