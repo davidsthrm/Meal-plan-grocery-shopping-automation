@@ -17,6 +17,11 @@ export const metadata: Metadata = {
   description: "Wochenplan und Einkaufsliste für unseren Haushalt",
   // Private household app: keep it out of search engines.
   robots: { index: false, follow: false },
+  // An iPhone and an iPad show the start picture below only on a page that says so in
+  // Apple's own words. Next.js writes the newer `mobile-web-app-capable` alone, and the
+  // installed app opened on a black screen for as long as the first page took, also after
+  // the icon was put on the home screen anew (30 November 2026).
+  other: { "apple-mobile-web-app-capable": "yes" },
   // On the iPhone's home screen: its own name, without Safari's bars.
   appleWebApp: {
     capable: true,
