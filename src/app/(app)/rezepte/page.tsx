@@ -97,9 +97,10 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
   const nameOf = (key: string | null) => (key ? (categoryName.get(key) ?? null) : null);
 
   const browsing = isNoFilter(filter);
-  // Favourites and wishes are on "Favoriten": only a search by words finds them here.
-  const offered = toDiscover(recipes, filter);
-  const list = await listRecipes(db, household, library, offered, filter, {
+  // Favourites and wishes are on "Favoriten" and on no shelf here; a filter and the search
+  // find every recipe.
+  const offered = toDiscover(recipes);
+  const list = await listRecipes(db, household, library, recipes, filter, {
     season: true,
     longAgo: true,
   });
