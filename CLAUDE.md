@@ -39,6 +39,7 @@ only; another doc that needs it links to it.
 | Print the sample week list and compare with the handwritten one           | `npm run sample-week`                           |
 | Regenerate `supabase/seed.sql` from `supabase/seed/*.ts`                  | `npm run seed:build`                            |
 | Check the Supabase project in `.env.local`                                | `npm run db:check`                              |
+| A backup of the family's database (with `-- --photos`, the photos too)    | `npm run backup`                                |
 | Measure a model on the five sample recipe photos (calls the API)          | `npm run import:eval`                           |
 | Measure the second check pass with planted mistakes (calls the API)       | `npm run import:eval-verify`                    |
 | Run the complete import on photos without touching the database           | `npm run import:photo -- <photo> --book "..."`  |

@@ -151,25 +151,32 @@ Hobby cuts a function off after 300 seconds. The long requests and what keeps th
 would take one every day and keep 7 (Database → Backups); restoring one sets the whole
 database back to that moment, Auth included, and loses ticks and plans made since.
 
-Until then the only backup is a copy of your own (needs `pg_dump` 17, `brew install
-postgresql@17`, and the session pooler's connection string from Connect → Session pooler):
+Until then the only backup is a copy of your own, on the machine that runs it:
 
 ```sh
-pg_dump "$SESSION_POOLER_URL" --format=custom --no-owner --file essensplan-$(date +%F).dump
+npm run backup              # the database, as backup/essensplan-<date>.dump
+npm run backup -- --photos  # the photos as well, only those not copied yet
 ```
 
-Restore it into an empty Supabase project with
-`pg_restore --no-owner --dbname "$NEW_SESSION_POOLER_URL" essensplan-<date>.dump`.
+It needs `pg_dump` (`brew install postgresql@17`, or newer) and `BACKUP_DB_URL` in
+`.env.local`: the session pooler's connection string of the family's project (Connect →
+Session pooler). The dump holds the schemas that are the family's (`public`, `private`,
+`auth`, `storage`: the tables, the accounts and the photos' index); git ignores `backup/`.
+Run it once a week and before anything risky, and keep a copy off this machine: a backup
+beside the code it protects does not survive the laptop.
 
-**Photos.** Storage is not part of the database backup. The recipes do not need the photos
+To restore the household's data into an empty Supabase project, apply the migrations first
+(`supabase db push`), then
+`pg_restore --no-owner --data-only --schema=public --dbname "$NEW_SESSION_POOLER_URL" backup/essensplan-<date>.dump`.
+The accounts (`auth`) are in the dump as well, but a new project has that schema already:
+restoring them is done by hand, table by table, and has not been tried.
+
+**Photos.** Storage is not part of the database's dump. The recipes do not need the photos
 (ingredients and steps are stored as text), but the household would lose its page views.
-Copy the bucket now and then:
-
-```sh
-npx supabase storage cp -r ss:///recipe-photos ./backup/recipe-photos --linked --experimental
-```
-
-and copy it back with source and destination swapped.
+`npm run backup -- --photos` copies the bucket into `backup/recipe-photos/` through the
+storage API, skipping what is there already; the first run downloads all of it (about half
+a gigabyte in November 2026, which counts against the plan's egress). To put them back,
+upload the folder into the bucket of the same name.
 
 ## The tests' project
 
