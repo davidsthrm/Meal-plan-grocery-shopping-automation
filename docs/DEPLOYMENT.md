@@ -170,9 +170,9 @@ and copy it back with source and destination swapped.
 ## The tests' project
 
 The browser tests have a Supabase project of their own, on the free plan, in an organization
-of its own ("Essensplan Test"): usage is counted per organization, and a day of browser tests
-is a quarter of the free plan's monthly log quota (see
-[DEVELOPMENT.md](DEVELOPMENT.md#testing)). To set it up, or to make it anew:
+of its own ("Essensplan Test"): usage is counted per organization, and one day of browser
+tests made about 235,000 lines in the family's logs, which went over the free plan's quota
+(see [DEVELOPMENT.md](DEVELOPMENT.md#testing)). To set it up, or to make it anew:
 
 1. In the Supabase dashboard make an organization on the free plan and in it a project in
    Frankfurt (`eu-central-1`). Keep the database password.
