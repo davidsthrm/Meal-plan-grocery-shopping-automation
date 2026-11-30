@@ -275,6 +275,10 @@ decisions, code layout, routes, data access and tests of Essensplan.
   in November 2026; the move shows at once on the device anyway.
 - The week plan and the filters are plain forms and links: a server action per button, the
   filter in the address. They work before any script has loaded and need no client state.
+  The filter's words on an iPad and a laptop are `<details>` and open without a script too;
+  the phone's filter sheet is an `ActionSheet` and needs one (30 November 2026: on the
+  family's iPad a tap on "Filter" did nothing while it opened the browser's own popover,
+  which needs iPadOS 17).
 - Server actions of one browser tab run one after the other. Work that should run side by side
   (the import steps) goes through a route handler instead: `src/app/api/import/`.
 - `/api/suche` hands the signed-in browser the library as a search index
