@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, onePane, openPen, plan, weekMore } from "./helpers";
+import { choose, meal, onePane, openPen, openRecipe, plan, weekMore } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -141,7 +141,7 @@ test("today's dishes stand on the week the plan opens on, not on the week after"
 test("a recipe opened from the plan leads back to the plan", async ({ page }) => {
   await planMeal("Pilzrisotto", "2027-03-01", "lunch");
   await page.goto("/woche?w=2027-03-01");
-  await page.locator("#tag-2027-03-01").getByRole("link", { name: "Pilzrisotto" }).click();
+  await openRecipe(page, "Montag Mittag", "Pilzrisotto");
   await expect(page.getByRole("heading", { name: "Pilzrisotto" })).toBeVisible();
   // Not the library: the week it was opened from.
   await page.getByRole("link", { name: "← Wochenplan" }).click();
@@ -163,12 +163,15 @@ test("a week is rubbed out as a whole, after asking", async ({ page }) => {
 
   await page.getByRole("button", { name: "Ganze Woche leeren" }).click();
   await page.getByRole("button", { name: "Ja, leeren" }).click();
-  await expect(page.getByRole("link", { name: "Montag Mittag planen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Montag Mittag planen" })).toBeVisible();
   // The rubber is gone and the empty plan can be seen: it once stayed rubbed out.
   await expect(page.locator("#wochenblatt")).not.toHaveClass(/erasing/);
-  await expect(page.getByRole("link", { name: "Montag Mittag planen" })).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("button", { name: "Montag Mittag planen" })).toHaveCSS(
+    "opacity",
+    "1",
+  );
   await expect(page.locator("#wochenblatt > li").first()).toHaveCSS("opacity", "1");
-  await expect(page.getByRole("link", { name: "Mittwoch Abend planen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mittwoch Abend planen" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ganze Woche leeren" })).toHaveCount(0);
 });
 

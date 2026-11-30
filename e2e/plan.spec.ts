@@ -85,7 +85,7 @@ test("what someone wants to cook is suggested first, until it is planned", async
   await expect(monday).toContainText("Forelle Müllerin");
   await expect(monday).toContainText("Auf der Wunschliste");
 
-  await monday.getByRole("button", { name: /einplanen/ }).click();
+  await (await openPane(page, "Montag Mittag")).getByRole("button", { name: /einplanen/ }).click();
   await expect(monday).toContainText("4 Personen");
   // Planned, the wish is fulfilled.
   await expect(page.getByRole("region", { name: "Möchte ich kochen" })).toHaveCount(0);

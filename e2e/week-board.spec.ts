@@ -71,45 +71,56 @@ test("the whole week is in view without scrolling the page", async ({ page }) =>
   }
 });
 
-test("a click on a meal opens its pen's panel at the meal, and so does a right-click", async ({
+test("a click anywhere on a meal opens its pane beside the week, and so do a right-click and Enter", async ({
   page,
 }) => {
   await page.goto(`/woche?w=${WEEK}`);
   await plan(page, "Montag Mittag", "Pilzrisotto");
+  await plan(page, "Mittwoch Abend", "Kartoffelsuppe");
   const lunch = meal(page, "Montag Mittag");
-  const cell = (await lunch.boundingBox())!;
 
-  // Beside the dish, not on its name, which leads to the recipe.
-  await lunch.click({ position: { x: cell.width - 12, y: cell.height - 10 } });
-  const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
-  await expect(panel).toBeVisible();
-  const hangs = (await panel.boundingBox())!;
-  // At the meal, not across the screen, and not over it: where it fits neither below nor
-  // above, it stands beside it. Pushed up, it lay over the meal's name (29 November 2026).
-  expect(hangs.width).toBeLessThan(400);
-  const apart = Math.max(
-    hangs.x - (cell.x + cell.width),
-    cell.x - (hangs.x + hangs.width),
-    hangs.y - (cell.y + cell.height),
-    cell.y - (hangs.y + hangs.height),
-  );
-  expect(apart).toBeGreaterThanOrEqual(0);
-  expect(apart).toBeLessThan(12);
-  // On the board the persons are stepped in the panel.
-  await expect(panel.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Auf einen anderen Tag" })).toBeVisible();
+  // On the dish's name too: the recipe is a row of the pane. (The meal's button lies over its
+  // words, so the tap is aimed at where the name stands.)
+  const dish = (await lunch.getByText("Pilzrisotto").boundingBox())!;
+  await page.mouse.click(dish.x + dish.width / 2, dish.y + dish.height / 2);
+  const pane = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
+  await expect(pane).toBeVisible();
+  await expect(page).toHaveURL(/\/woche/);
+  // At the right edge, from the week's top; the week ends where it begins.
+  const side = (await pane.boundingBox())!;
+  expect(side.x + side.width).toBeGreaterThan(page.viewportSize()!.width - 2);
+  const sheet = page.locator(".week-sheet");
+  expect(Math.abs(side.y - (await sheet.boundingBox())!.y)).toBeLessThan(2);
+  await expect
+    .poll(async () => {
+      const box = (await sheet.boundingBox())!;
+      return box.x + box.width;
+    })
+    .toBeLessThanOrEqual(side.x);
+  for (const row of ["Mehr von Pilzrisotto", "Auf einen anderen Tag"]) {
+    await expect(pane.getByRole("button", { name: row })).toBeVisible();
+  }
+  await expect(pane.getByRole("link", { name: "Rezept ansehen" })).toBeVisible();
+
+  // The week beside it stays in use: another meal takes the pane.
+  await meal(page, "Mittwoch Abend").click();
+  await expect(page.getByRole("dialog", { name: "Mittwoch Abend", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await lunch.click({ button: "right", position: { x: cell.width - 12, y: cell.height - 10 } });
-  await expect(panel).toBeVisible();
+  await lunch.click({ button: "right" });
+  await expect(pane).toBeVisible();
   await closePen(page);
 
-  // By keyboard the pen opens it, and "Auf einen anderen Tag" in it moves the meal.
-  await lunch.getByRole("button", { name: "Montag Mittag bearbeiten" }).focus();
+  // By keyboard the meal is a button: Enter opens the pane, Escape gives the focus back.
+  const button = lunch.getByRole("button", { name: "Montag Mittag bearbeiten" });
+  await button.focus();
   await page.keyboard.press("Enter");
-  await expect(panel).toBeVisible();
-  await closePen(page);
+  await expect(pane).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pane).toHaveCount(0);
+  await expect(button).toBeFocused();
 });
 
 test("a meal dragged onto a free place moves there", async ({ page }) => {

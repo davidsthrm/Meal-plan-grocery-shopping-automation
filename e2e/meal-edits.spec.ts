@@ -108,7 +108,9 @@ test("quick taps on the extra portions all count", async ({ page }) => {
   await expect(lunch).toContainText("4 Extra-Portionen");
   const sheet = await openPen(page, "Montag Mittag");
   const more = sheet.getByRole("button", { name: "Montag Mittag: eine Extra-Portion mehr" });
-  // One after the other without waiting for the server: none of them is refused.
+  // One after the other without waiting for the server: none of them is refused. (Forced taps
+  // do not wait for the pane to have come in.)
+  await expect(more).toBeInViewport({ ratio: 1 });
   for (let tap = 0; tap < 3; tap++) await more.click({ force: true });
   await expect(sheet).toContainText("7 Extra-Portionen");
   await expect(sheet.locator('[aria-busy="true"]')).toHaveCount(0);

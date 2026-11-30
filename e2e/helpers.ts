@@ -44,6 +44,8 @@ export const open = (page: Page, name: string) =>
 
 /** The pane of an open meal on an iPad or a laptop, opened by a tap on the meal. */
 export async function openPane(page: Page, name: string): Promise<Locator> {
+  // Not one on its way out: a form sent from it closes it.
+  await expect(page.locator("dialog.going")).toHaveCount(0);
   const pane = page.getByRole("dialog", { name, exact: true });
   if (!(await pane.isVisible())) {
     await meal(page, name)
@@ -60,6 +62,8 @@ export async function openPane(page: Page, name: string): Promise<Locator> {
  * already, it is that one.
  */
 export async function openPen(page: Page, name: string): Promise<Locator> {
+  // Not one on its way out: a form sent from it closes it.
+  await expect(page.locator("dialog.going")).toHaveCount(0);
   const pen = page.getByRole("dialog", { name, exact: true });
   if (!(await pen.isVisible())) {
     await meal(page, name)
@@ -75,6 +79,19 @@ export async function closePen(page: Page) {
   const open = page.getByRole("dialog");
   if (await open.isVisible()) await page.keyboard.press("Escape");
   await expect(open).toHaveCount(0);
+}
+
+/**
+ * Opens the recipe of a planned meal: its dish on a phone's week, "Rezept ansehen" in its pane
+ * on an iPad or a laptop, where the dish is no link.
+ */
+export async function openRecipe(page: Page, name: string, recipe: string) {
+  if (onPhone(page)) return meal(page, name).getByRole("link", { name: recipe }).click();
+  await (
+    await openPen(page, name)
+  )
+    .getByRole("link", { name: new RegExp(`^(Rezept ansehen|${recipe})$`) })
+    .click();
 }
 
 /** Where a planned meal's persons are stepped: in its pen's sheet or pane. */

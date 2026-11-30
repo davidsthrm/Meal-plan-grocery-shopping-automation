@@ -132,7 +132,7 @@ test("a meal planned as text gets its recipe from an upload started there", asyn
 
   // Approved, the recipe stands on the meal instead of the text.
   await page.waitForURL("**/woche?w=2027-03-01**");
-  await expect(lunch.getByRole("link", { name: "Topinambursuppe" })).toBeVisible();
+  await expect(lunch).toContainText("Topinambursuppe");
   await expect(lunch).not.toContainText("Noch kein Rezept dazu");
   // The batch has done what it was uploaded for.
   await page.goto(`/import/${waiting.batchId}`);
