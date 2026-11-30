@@ -210,9 +210,8 @@ The paper metaphors in motion:
   line from the tablet width on, and the sheet leaves it out.
 - A phone's screen has one "Mehr" for what it does not show, at the right end of its head
   beside the heading (`SheetButton`, `btn btn-small`). It opens the pen's sheet
-  (`ActionSheet`, its rows `.pen-row`, each a sign and its words) and ends with one muted
-  line under a hairline that says where the rest is: "Geplant wird am iPad oder Laptop." on
-  the week. Picked from drafts on 29 November 2026: the phone's pages were long with what
+  (`ActionSheet`, its rows `.pen-row`, each a sign and its words). Picked from drafts on 29
+  November 2026: the phone's pages were long with what
   only the iPad and the laptop need, and a row of signs without words said little on a
   phone.
 - Every control gives a little the moment a finger lands on it (`:active`, a scale of 0.96),

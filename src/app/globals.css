@@ -515,8 +515,9 @@ summary,
   /*
    * The week on a phone (`PhoneWeek`): a plain list on the pad, each day its short name and
    * date beside its meals, each meal a line with its name small and its dishes bold, a dashed
-   * rule between a day's meals. No pens, no steppers, no persons: the week is planned on the
-   * iPad and the laptop (picked from drafts on 29 November 2026).
+   * rule between a day's meals (picked from drafts on 29 November 2026). At its end a planned
+   * meal's pen, whose sheet holds what the iPad's does, or an open meal's "+": a phone plans
+   * too, when the iPad is out of reach (30 November 2026).
    */
   .week-line {
     display: grid;
@@ -539,9 +540,23 @@ summary,
   }
   .week-line-meal {
     display: grid;
-    grid-template-columns: 3.3rem minmax(0, 1fr);
+    grid-template-columns: 3.3rem minmax(0, 1fr) 2.75rem;
     align-items: center;
     min-height: 2.75rem;
+  }
+  .week-line-plan {
+    display: flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    color: var(--color-muted);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .week-line-plan:active {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
   }
   .week-line-meal + .week-line-meal {
     border-top: 1px dashed var(--color-rule);
