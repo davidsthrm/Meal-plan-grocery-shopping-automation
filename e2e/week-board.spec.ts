@@ -222,10 +222,11 @@ test("the board's cells are quiet, their signs at the foot: a suggestion is take
   ]) {
     await expect(sign).toBeVisible();
   }
+  // The last of them at the cell's bottom right.
   const cell = (await lunch.boundingBox())!;
-  const sign = (await take.boundingBox())!;
-  expect(sign.y + sign.height).toBeGreaterThan(cell.y + cell.height - 50);
-  expect(sign.x).toBeGreaterThan(cell.x + cell.width / 3);
+  const last = (await lunch.getByRole("link", { name: "Montag Mittag planen" }).boundingBox())!;
+  expect(last.y + last.height).toBeGreaterThan(cell.y + cell.height - 50);
+  expect(last.x + last.width).toBeGreaterThan(cell.x + cell.width - 20);
   await take.click();
   await expect(lunch.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
   // Planned for as many as the household is, the board does not say how many. Its pen stands
