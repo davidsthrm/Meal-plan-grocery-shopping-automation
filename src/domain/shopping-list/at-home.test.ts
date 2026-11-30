@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupAtHome, noteToBuyOn, type AtHomeLine } from "./at-home";
+import { groupAtHome, noteAfter, noteToBuyOn, type AtHomeLine } from "./at-home";
 import { resolveLine } from "./present";
 import { testIndex } from "./test-catalog";
 import { DEFAULT_SHOPPING_DAYS, withDrugstore } from "./trips";
@@ -104,5 +104,71 @@ describe("noteToBuyOn", () => {
     // Friday is in time for a meal on Saturday.
     const forSaturday = forDinner(salt, "2026-10-17");
     expect(noteToBuyOn(forSaturday, MONDAY, WEDNESDAY, days, testIndex)).toEqual(FRIDAY);
+  });
+});
+
+describe("noteAfter", () => {
+  const days = withDrugstore(DEFAULT_SHOPPING_DAYS, 6);
+  const salt = atHome("salz", "Salz", "gewuerze").line.line;
+  const carrots = atHome("karotten", "Karotten", "obst").line.line;
+  const SATURDAY = { date: "2026-10-17", place: "market" as const };
+  const forDinner = (line: ShoppingLine, date: string): ShoppingLine => ({
+    ...line,
+    contributions: [
+      {
+        source: {
+          type: "recipe",
+          slotId: date,
+          date,
+          meal: "dinner",
+          recipeId: "suppe",
+          recipeTitle: "Suppe",
+        },
+        amount: null,
+        originalText: line.label,
+        optional: false,
+      },
+    ],
+  });
+
+  it("goes to the next errand after this one that sells it", () => {
+    expect(noteAfter(salt, MONDAY, MONDAY.date, days, testIndex)).toEqual(FRIDAY);
+    // Carrots at Friday's supermarket: it sells everything, and comes before the market.
+    expect(noteAfter(carrots, MONDAY, MONDAY.date, days, testIndex)).toEqual(FRIDAY);
+    expect(noteAfter(carrots, FRIDAY, FRIDAY.date, days, testIndex)).toEqual(SATURDAY);
+    // Salt is not sold at the market: Monday's supermarket, a week on.
+    expect(noteAfter(salt, FRIDAY, FRIDAY.date, days, testIndex)).toEqual({
+      date: "2026-10-19",
+      place: "supermarket",
+    });
+  });
+
+  it("goes from today on where its own errand's day is over", () => {
+    expect(noteAfter(salt, MONDAY, WEDNESDAY, days, testIndex)).toEqual(FRIDAY);
+  });
+
+  it("stays where no errand comes in time for its meal", () => {
+    expect(noteAfter(forDinner(salt, WEDNESDAY), MONDAY, MONDAY.date, days, testIndex)).toBe(null);
+    expect(noteAfter(forDinner(salt, "2026-10-17"), MONDAY, MONDAY.date, days, testIndex)).toEqual(
+      FRIDAY,
+    );
+  });
+
+  it("stays where its meals are all past", () => {
+    expect(noteAfter(forDinner(salt, "2026-10-11"), MONDAY, MONDAY.date, days, testIndex)).toBe(
+      null,
+    );
+  });
+
+  it("stays where the arrow could not move it there", () => {
+    // A note a week gone: Friday is more than a week after it (`canMoveTo`).
+    const gone = { date: "2026-10-05", place: "supermarket" as const };
+    expect(noteAfter(salt, gone, "2026-10-13", days, testIndex)).toBe(null);
+    // The drugstore's note, and what the plan needs beyond a purchase, have no arrow.
+    const dm = { date: "2026-10-17", place: "drugstore" as const };
+    expect(noteAfter(salt, dm, dm.date, days, testIndex)).toBe(null);
+    expect(noteAfter({ ...salt, key: "salz+250g" }, MONDAY, MONDAY.date, days, testIndex)).toBe(
+      null,
+    );
   });
 });
