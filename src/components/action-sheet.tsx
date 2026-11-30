@@ -34,13 +34,20 @@ const TABLET = "(width >= 46rem) and (height >= 30rem)";
  * Given an `anchor`, from the tablet width on it is a panel that hangs at the anchor
  * instead, below it where it fits, else above it, never past the screen's edges, as the menu
  * of a row places itself: a sheet across the whole width of an iPad or a laptop was far from
- * the pen that opened it (decided on 25 November 2026). A tap beside it, Escape or a step
+ * the button that opened it (decided on 25 November 2026). A tap beside it, Escape or a step
  * back closes it either way; inside it, Tab goes from row to row and stays there.
+ *
+ * As a `pane`, from the tablet width on it stands at the right edge of the screen instead,
+ * from the top of its `anchor` down (higher where its rows need it), or from the screen's top
+ * once the page is scrolled past it, and the page beside it stays in use: the week makes room for it (`.week-sheet`), so
+ * that the meal it is about stays in sight, and another meal tapped takes its place in it
+ * (30 November 2026). Escape, "Fertig" or a step back closes it.
  */
 export function ActionSheet({
   title,
   closeLabel = "Abbrechen",
   anchor,
+  pane = false,
   still = false,
   onClose,
   children,
@@ -48,6 +55,8 @@ export function ActionSheet({
   title: string;
   closeLabel?: string;
   anchor?: HTMLElement | null;
+  /** Down the right edge from the tablet width on, beside the page, not over it. */
+  pane?: boolean;
   /** Opened again as it was, after the page came back: without its entrance. */
   still?: boolean;
   onClose: () => void;
@@ -77,10 +86,23 @@ export function ActionSheet({
   useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (!element.open) element.showModal();
+    const beside = pane && window.matchMedia(TABLET).matches;
+    if (beside) element.dataset.pane = "";
+    if (!element.open) {
+      if (beside) element.show();
+      else element.showModal();
+    }
     if (!anchor) return;
     const wide = window.matchMedia(TABLET);
     const place = () => {
+      if (beside) {
+        // From the week's top, or higher where its rows need the room, never past the
+        // screen's top: below the week's top a laptop's screen left it 480px.
+        const rows = (element.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+        const top = Math.min(anchor.getBoundingClientRect().top, window.innerHeight - rows - 1);
+        element.style.top = `${Math.max(0, top)}px`;
+        return;
+      }
       if (!wide.matches) {
         delete element.dataset.atAnchor;
         element.style.top = element.style.left = element.style.transformOrigin = "";
@@ -92,18 +114,6 @@ export function ActionSheet({
       const width = element.offsetWidth;
       const height = element.offsetHeight;
       const fitsBelow = at.bottom + 4 + height <= innerHeight - 8;
-      // Where it fits neither below nor above, it stands beside the anchor: a meal on the
-      // week's board is tall, and the panel pushed up to the screen's top lay over the meal's
-      // name and the header (29 November 2026).
-      if (!fitsBelow && at.top - 4 - height < 8) {
-        const right = at.right + 4 + width <= innerWidth - 12;
-        if (right || at.left - 4 - width >= 12) {
-          element.style.top = `${Math.max(8, Math.min(at.top, innerHeight - 8 - height))}px`;
-          element.style.left = `${right ? at.right + 4 : at.left - 4 - width}px`;
-          element.style.transformOrigin = right ? "top left" : "top right";
-          return;
-        }
-      }
       const below = fitsBelow || innerHeight - at.bottom >= at.top;
       const top = below ? at.bottom + 4 : at.top - 4 - height;
       element.style.top = `${Math.max(8, Math.min(top, innerHeight - 8 - height))}px`;
@@ -115,6 +125,7 @@ export function ActionSheet({
     // Placed again when its rows unfold, the page scrolls under it or the screen turns.
     const grows = new ResizeObserver(place);
     grows.observe(element);
+    if (element.firstElementChild) grows.observe(element.firstElementChild);
     window.addEventListener("scroll", place, { passive: true });
     window.addEventListener("resize", place);
     wide.addEventListener("change", place);
@@ -124,9 +135,21 @@ export function ActionSheet({
       window.removeEventListener("resize", place);
       wide.removeEventListener("change", place);
     };
-  }, [anchor]);
+  }, [anchor, pane]);
 
-  // Pulled down by its top, it follows the finger. Not the panel at its anchor.
+  // Beside the page nothing is dimmed to tap, and Escape is the page's: it closes the pane.
+  useEffect(() => {
+    if (!pane) return;
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || dialog.current?.dataset.pane === undefined) return;
+      event.preventDefault();
+      close();
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [pane, close]);
+
+  // Pulled down by its top, it follows the finger. Not the panel at its anchor, nor the pane.
   useEffect(() => {
     const handle = grip.current;
     const element = dialog.current;
@@ -135,7 +158,7 @@ export function ActionSheet({
     let last = { y: 0, t: 0 };
     const down = (event: PointerEvent) => {
       if ((event.target as Element).closest("button")) return;
-      if (element.dataset.atAnchor !== undefined) return;
+      if (element.dataset.atAnchor !== undefined || element.dataset.pane !== undefined) return;
       start = { y: event.clientY, t: event.timeStamp, id: event.pointerId };
       last = { y: event.clientY, t: event.timeStamp };
       handle.setPointerCapture(event.pointerId);

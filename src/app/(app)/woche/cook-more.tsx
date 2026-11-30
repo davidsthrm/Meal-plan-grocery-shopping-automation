@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useFormStatus } from "react-dom";
 import { SubmitButton } from "@/components/submit-button";
 import { weekdayShort, type IsoDate } from "@/domain/dates";
@@ -9,27 +8,13 @@ import { shownServings } from "@/domain/servings-step";
 import { MEAL_NAME } from "@/lib/plan-text";
 import { changeExtraPortions, cookMoreOfMeal } from "./actions";
 
-/**
- * The fields that say which meal of which week a form is about, and the pen of a saved meal
- * that stays open after the change.
- */
-function Where({
-  week,
-  date,
-  meal,
-  pen,
-}: {
-  week: IsoDate;
-  date: IsoDate;
-  meal: Meal;
-  pen: string | null;
-}) {
+/** The fields that say which meal of which week a form is about. */
+function Where({ week, date, meal }: { week: IsoDate; date: IsoDate; meal: Meal }) {
   return (
     <>
       <input type="hidden" name="week" value={week} />
       <input type="hidden" name="date" value={date} />
       <input type="hidden" name="meal" value={meal} />
-      {pen && <input type="hidden" name="stift" value={pen} />}
     </>
   );
 }
@@ -41,11 +26,10 @@ const mealText = (slot: { date: IsoDate; meal: Meal }) =>
 /**
  * "Mehr kochen": a meal cooked with extra portions for leftovers. The portions are bought
  * with it, and the leftovers are planned for a later meal that is still open, which the
- * household picks. The button in the meal's row of actions opens this under the row
- * (`?mehr=<date>.<meal>`), the way "Was könnten wir kochen?" opens a suggestion: the
- * household found it squeezed into the row of signs. Under a dashed rule, its two fields in
- * one row: as a tinted card with an edge it was a box in the sheet, and its padding stacked
- * the fields and pushed "Übernehmen" under the strip (audit, 24 November 2026).
+ * household picks. A row of the meal's pen opens it under the row: the household found it
+ * squeezed into the row of signs. Under a dashed rule, its two fields in one row: as a
+ * tinted card with an edge it was a box in the sheet, and its padding stacked the fields and
+ * pushed "Übernehmen" under the strip (audit, 24 November 2026).
  */
 export function CookMore({
   week,
@@ -53,8 +37,6 @@ export function CookMore({
   meal,
   servings,
   later,
-  close,
-  pen,
 }: {
   week: IsoDate;
   date: IsoDate;
@@ -63,17 +45,13 @@ export function CookMore({
   servings: number;
   /** The open meals the leftovers can be eaten at, in order. */
   later: { date: IsoDate; meal: Meal }[];
-  /** Where "Abbrechen" leads: the week, at this day. None in the pen's sheet, which closes. */
-  close?: string;
-  /** The pen of a saved meal, "<date>.<meal>", that stays open. */
-  pen: string | null;
 }) {
   return (
     <form
       action={cookMoreOfMeal}
       className="mt-2 border-t-[1.5px] border-dashed border-accent/45 pt-2.5"
     >
-      <Where week={week} date={date} meal={meal} pen={pen} />
+      <Where week={week} date={date} meal={meal} />
       <div className="mt-2 flex items-end gap-3">
         <label className="w-28 flex-none">
           <span className="label">Extra-Portionen</span>
@@ -99,13 +77,8 @@ export function CookMore({
           </select>
         </label>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="mt-3">
         <SubmitButton className="btn btn-primary btn-small">Übernehmen</SubmitButton>
-        {close && (
-          <Link href={close} scroll={false} className="link min-h-11">
-            Abbrechen
-          </Link>
-        )}
       </div>
     </form>
   );
@@ -119,8 +92,8 @@ const MOST_EXTRA = 20;
 /**
  * The extra portions of a meal cooked for leftovers, apart from its persons: "2 Extra-
  * Portionen", with minus and plus, and beside them for which meal they are. Zero cooks the
- * meal as planned again. Over the suggestion's dashed rule, without a box: on a dashed note
- * it was a box in the sheet (audit, 24 November 2026).
+ * meal as planned again. A row of the meal's pen, without a box: on a dashed note it was a
+ * box in the sheet (audit, 24 November 2026).
  *
  * One form, as the persons' stepper (`ServingsStepper`): each tap sends the number it leads
  * to and shows it at once. A form per sign, with a number worked out on the server, refused
@@ -134,8 +107,7 @@ export function ExtraPortions({
   extra,
   leftoversOn,
   what,
-  pen,
-  className = "mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-b-[1.5px] border-dashed border-accent/45 pb-2",
+  className,
 }: {
   week: IsoDate;
   date: IsoDate;
@@ -144,15 +116,13 @@ export function ExtraPortions({
   /** The meal the leftovers are planned for, where one is. */
   leftoversOn: { date: IsoDate; meal: Meal } | null;
   what: string;
-  /** The pen of a saved meal, "<date>.<meal>", that stays open. */
-  pen: string | null;
-  /** Its place: over a dashed rule under the meal, or a row of the pen's sheet. */
-  className?: string;
+  /** Its place in a row of the pen's sheet. */
+  className: string;
 }) {
   return (
     <div className={className}>
       <form action={changeExtraPortions} className="stepper">
-        <Where week={week} date={date} meal={meal} pen={pen} />
+        <Where week={week} date={date} meal={meal} />
         <ExtraSteps extra={extra} what={what} />
       </form>
       <p className="text-xs text-muted">

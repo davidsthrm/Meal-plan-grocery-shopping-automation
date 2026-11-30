@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
+import { openPen } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetLibrary();
@@ -57,12 +58,14 @@ test("back from a recipe, the week plan stands at the meal it was left at", asyn
   await page.goto(`/woche?w=${week}`);
   await page.getByRole("button", { name: "Plan vervollständigen" }).click();
   // Fourteen meals are written at once.
-  await expect(page.getByRole("link", { name: /Was könnten wir kochen/ })).toHaveCount(0, {
+  const sunday = page.getByRole("region", { name: "Sonntag Abend", exact: true });
+  await expect(sunday.getByRole("button", { name: "Sonntag Abend bearbeiten" })).toBeVisible({
     timeout: 15_000,
   });
-  const sunday = page.getByRole("region", { name: "Sonntag Abend", exact: true });
-  const link = sunday.locator("a[href^='/rezepte/']").first();
-  await link.scrollIntoViewIfNeeded();
+  await sunday.scrollIntoViewIfNeeded();
+  // The recipe is a row of the meal's pane, which stays open for the way back.
+  const pane = await openPen(page, "Sonntag Abend");
+  const link = pane.getByRole("link", { name: "Rezept ansehen" });
   const before = await scrollY(page);
   expect(before).toBeGreaterThan(400);
   const href = await link.getAttribute("href");
@@ -72,6 +75,7 @@ test("back from a recipe, the week plan stands at the meal it was left at", asyn
   // "← Wochenplan" steps back, to the place on the plan.
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(page).toHaveURL(new RegExp(`/woche\\?w=${week}$`));
+  await expect(page.getByRole("dialog", { name: "Sonntag Abend" })).toBeVisible();
   await expect.poll(() => scrollY(page)).toBeGreaterThan(before - 60);
   expect(Math.abs((await scrollY(page)) - before)).toBeLessThan(60);
 

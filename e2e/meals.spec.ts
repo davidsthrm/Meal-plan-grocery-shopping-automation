@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { choose, closePen, meal, onePane, persons, weekMore } from "./helpers";
+import { choose, closePen, meal, onePane, openPen, openRecipe, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -26,8 +26,10 @@ test("the first visit on a device asks what a week should contain", async ({ pag
   await page.getByLabel("Fleisch höchstens").selectOption("1");
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page).toHaveURL(/\/woche$/);
-  // On a phone the week's count is behind "Mehr".
-  const balance = (await weekMore(page)).getByRole("list", { name: "Ausgewogenheit der Woche" });
+  // On a phone the week's count is behind "Mehr"; elsewhere it stands on the week.
+  const balance = (onPhone(page) ? await weekMore(page) : page).getByRole("list", {
+    name: "Ausgewogenheit der Woche",
+  });
   await expect(balance.getByRole("listitem").filter({ hasText: "Fisch" })).toContainText("mind. 2");
   await expect(balance.getByRole("listitem").filter({ hasText: "Fleisch" })).toContainText(
     "max. 1",
@@ -36,7 +38,9 @@ test("the first visit on a device asks what a week should contain", async ({ pag
   // Asked once: the plan opens directly from now on, and the goals stay reachable.
   await page.goto("/woche");
   await expect(page).toHaveURL(/\/woche$/);
-  await (await weekMore(page)).getByRole("link", { name: "Ziele ändern" }).click();
+  await (onPhone(page) ? await weekMore(page) : page)
+    .getByRole("link", { name: "Ziele ändern" })
+    .click();
   await expect(page.getByLabel("Fisch mindestens")).toHaveValue("2");
 });
 
@@ -59,7 +63,7 @@ test("the goals can be left as they are", async ({ page }) => {
   await page.getByRole("button", { name: "So lassen" }).click();
   await expect(page).toHaveURL(/\/woche$/);
   await expect(
-    (await weekMore(page))
+    (onPhone(page) ? await weekMore(page) : page)
       .getByRole("list", { name: "Ausgewogenheit der Woche" })
       .getByRole("listitem")
       .first(),
@@ -117,13 +121,10 @@ test("a week can need recipes that belong to none of its meals", async ({ page }
 
   // The meals of the week are untouched by it.
   await page.getByRole("link", { name: "Mahlzeiten" }).click();
-  // Fifteen open places; on the board one with a suggestion has its pen in place of "planen".
-  const board = page.viewportSize()!.width >= 1024;
-  const places = page.getByRole("link", { name: / planen$/ });
-  const offered = page.getByRole("group", { name: "Vorschlag" });
-  await expect
-    .poll(async () => (await places.count()) + (board ? await offered.count() : 0))
-    .toBe(15);
+  // Fifteen open places, each a meal to tap, with a suggestion or without.
+  await expect(page.getByRole(onPhone(page) ? "link" : "button", { name: / planen$/ })).toHaveCount(
+    15,
+  );
 });
 
 test("a cold supper gets the things to buy for it", async ({ page }) => {
@@ -194,7 +195,7 @@ test("a meal with a recipe takes bread to go with it, which the bakery's note bu
   await expect(sunday.locator('[aria-busy="true"]')).toHaveCount(0);
   await closePen(page);
   // The recipe's page starts with as much as the meal cooks.
-  await sunday.getByRole("link", { name: "Pilzrisotto" }).click();
+  await openRecipe(page, "Sonntag Mittag", "Pilzrisotto");
   await expect(page.getByRole("group", { name: "Menge" })).toContainText("5 Personen");
   await page.goBack();
 
@@ -215,9 +216,7 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
   await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
-  await expect(
-    meal(page, "Dienstag Abend").getByRole("link", { name: "Pilzrisotto" }),
-  ).toBeVisible();
+  await expect(meal(page, "Dienstag Abend")).toContainText("Pilzrisotto");
   await expect(meal(page, "Dienstag Abend")).toContainText("4 Personen");
 
   // This one it does not have: it stays as typed, and can be made a recipe from there.
@@ -226,7 +225,11 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
   await page.getByRole("button", { name: "Eintragen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(meal(page, "Mittwoch Abend")).toContainText("Pestonudeln");
-  await page.getByRole("link", { name: "Mittwoch Abend: Rezept hinzufügen" }).click();
+  await (
+    await openPen(page, "Mittwoch Abend")
+  )
+    .getByRole("link", { name: "Mittwoch Abend: Rezept hinzufügen" })
+    .click();
   // Photo, pasted text or typed: chosen here.
   await page.getByRole("link", { name: /^Eintippen/ }).click();
 
@@ -244,9 +247,9 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
   await page.getByRole("button", { name: "Speichern und einplanen" }).click();
 
   const wednesday = meal(page, "Mittwoch Abend");
-  await expect(wednesday.getByRole("link", { name: "Pestonudeln" })).toBeVisible();
+  await expect(wednesday).toContainText("Pestonudeln");
   await expect(wednesday).toContainText("4 Personen");
-  await wednesday.getByRole("link", { name: "Pestonudeln" }).click();
+  await openRecipe(page, "Mittwoch Abend", "Pestonudeln");
   await expect(page.getByRole("heading", { name: "Pestonudeln" })).toBeVisible();
   await expect(page.getByText("500 g")).toBeVisible();
   await expect(page.getByText("Spaghetti")).toBeVisible();

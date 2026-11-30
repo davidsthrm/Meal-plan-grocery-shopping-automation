@@ -71,45 +71,59 @@ test("the whole week is in view without scrolling the page", async ({ page }) =>
   }
 });
 
-test("a click on a meal opens its pen's panel at the meal, and so does a right-click", async ({
+test("a click anywhere on a meal opens its pane beside the week, and so do a right-click and Enter", async ({
   page,
 }) => {
   await page.goto(`/woche?w=${WEEK}`);
   await plan(page, "Montag Mittag", "Pilzrisotto");
+  await plan(page, "Mittwoch Abend", "Kartoffelsuppe");
   const lunch = meal(page, "Montag Mittag");
-  const cell = (await lunch.boundingBox())!;
 
-  // Beside the dish, not on its name, which leads to the recipe.
-  await lunch.click({ position: { x: cell.width - 12, y: cell.height - 10 } });
-  const panel = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
-  await expect(panel).toBeVisible();
-  const hangs = (await panel.boundingBox())!;
-  // At the meal, not across the screen, and not over it: where it fits neither below nor
-  // above, it stands beside it. Pushed up, it lay over the meal's name (29 November 2026).
-  expect(hangs.width).toBeLessThan(400);
-  const apart = Math.max(
-    hangs.x - (cell.x + cell.width),
-    cell.x - (hangs.x + hangs.width),
-    hangs.y - (cell.y + cell.height),
-    cell.y - (hangs.y + hangs.height),
-  );
-  expect(apart).toBeGreaterThanOrEqual(0);
-  expect(apart).toBeLessThan(12);
-  // On the board the persons are stepped in the panel.
-  await expect(panel.getByRole("button", { name: "Mehr von Pilzrisotto" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Auf einen anderen Tag" })).toBeVisible();
+  // On the dish's name too: the recipe is a row of the pane. (The meal's button lies over its
+  // words, so the tap is aimed at where the name stands.)
+  const dish = (await lunch.getByText("Pilzrisotto").boundingBox())!;
+  await page.mouse.click(dish.x + dish.width / 2, dish.y + dish.height / 2);
+  const pane = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
+  await expect(pane).toBeVisible();
+  await expect(page).toHaveURL(/\/woche/);
+  // At the right edge, from the week's top (higher where its rows need it) to the screen's
+  // foot; the week ends where it begins.
+  const side = (await pane.boundingBox())!;
+  const screen = page.viewportSize()!;
+  expect(side.x + side.width).toBeGreaterThan(screen.width - 2);
+  expect(Math.abs(side.y + side.height - screen.height)).toBeLessThan(2);
+  const sheet = page.locator(".week-sheet");
+  expect(side.y).toBeLessThanOrEqual((await sheet.boundingBox())!.y + 2);
+  await expect
+    .poll(async () => {
+      const box = (await sheet.boundingBox())!;
+      return box.x + box.width;
+    })
+    .toBeLessThanOrEqual(side.x);
+  for (const row of ["Mehr von Pilzrisotto", "Auf einen anderen Tag"]) {
+    await expect(pane.getByRole("button", { name: row })).toBeVisible();
+  }
+  await expect(pane.getByRole("link", { name: "Rezept ansehen" })).toBeVisible();
+
+  // The week beside it stays in use: another meal takes the pane.
+  await meal(page, "Mittwoch Abend").click();
+  await expect(page.getByRole("dialog", { name: "Mittwoch Abend", exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
   await page.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
-  await lunch.click({ button: "right", position: { x: cell.width - 12, y: cell.height - 10 } });
-  await expect(panel).toBeVisible();
+  await lunch.click({ button: "right" });
+  await expect(pane).toBeVisible();
   await closePen(page);
 
-  // By keyboard the pen opens it, and "Auf einen anderen Tag" in it moves the meal.
-  await lunch.getByRole("button", { name: "Montag Mittag bearbeiten" }).focus();
+  // By keyboard the meal is a button: Enter opens the pane, Escape gives the focus back.
+  const button = lunch.getByRole("button", { name: "Montag Mittag bearbeiten" });
+  await button.focus();
   await page.keyboard.press("Enter");
-  await expect(panel).toBeVisible();
-  await closePen(page);
+  await expect(pane).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pane).toHaveCount(0);
+  await expect(button).toBeFocused();
 });
 
 test("a meal dragged onto a free place moves there", async ({ page }) => {
@@ -184,7 +198,7 @@ test("at an iPad's 810px the week is the list it was", async ({ page }) => {
   expect(Math.abs(monday.x - tuesday.x)).toBeLessThan(2);
 });
 
-test("the board's cells are quiet, their signs at the foot: a suggestion is taken there", async ({
+test("the board's cells hold no buttons: a tap on a meal opens its pane, and the week makes room", async ({
   page,
 }) => {
   // Asked about Monday's lunch: its suggestion is a name, nothing more.
@@ -192,50 +206,53 @@ test("the board's cells are quiet, their signs at the foot: a suggestion is take
   const lunch = meal(page, "Montag Mittag");
   await expect(lunch.getByRole("group", { name: "Vorschlag" })).toBeVisible();
   await expect(lunch).not.toContainText("Gute Idee!", { useInnerText: true });
-  // An open place says nothing but its "+", and the meal's name stands once, on Monday. Which
-  // places of an empty week offer a suggestion unasked depends on the library, so the first
-  // lunch after Monday without one is taken.
+  await expect(lunch.getByRole("link")).toHaveCount(0);
+  // An open place says nothing but its quiet "+", and the meal's name stands once, on
+  // Monday. Which places of an empty week offer a suggestion unasked depends on the library,
+  // so the first lunch after Monday without one is taken.
   let free: Locator | undefined;
   for (const day of DAYS.slice(1)) {
     const cell = meal(page, `${day} Mittag`);
     if ((await cell.getByRole("group", { name: "Vorschlag" }).count()) === 0) {
       free = cell;
-      await expect(cell.getByRole("link", { name: `${day} Mittag planen` })).toBeVisible();
+      await expect(cell.getByRole("button", { name: `${day} Mittag planen` })).toBeVisible();
       break;
     }
   }
   expect(free, "a lunch without a suggestion").toBeDefined();
+  await expect(free!.getByRole("link")).toHaveCount(0);
   await expect(free!).not.toContainText("Planen", { useInnerText: true });
   await expect(free!).not.toContainText("Was könnten wir kochen?", { useInnerText: true });
   await expect(free!).not.toContainText("Mittag", { useInnerText: true });
 
-  // An open place has the dice too, at its foot beside the "+".
-  await expect(free!.getByRole("link", { name: /Was könnten wir kochen\?$/ })).toBeVisible();
-
-  // The suggestion's three signs at the foot of its cell, on the right: "Übernehmen", "Was
-  // anderes" and "Ändern" (30 November 2026).
-  const take = lunch.getByRole("button", { name: /einplanen$/ });
-  for (const sign of [
-    take,
-    lunch.getByRole("link", { name: "Was anderes" }),
-    lunch.getByRole("link", { name: "Montag Mittag planen" }),
-  ]) {
-    await expect(sign).toBeVisible();
+  // A tap anywhere on the suggestion opens its pane down the right edge, with what was the
+  // cell's signs; the week stands beside it, the meal in sight (30 November 2026).
+  const board = page.locator(".week-board");
+  const before = (await board.boundingBox())!;
+  await lunch.click({ position: { x: 20, y: 12 } });
+  const pane = page.getByRole("dialog", { name: "Montag Mittag" });
+  await expect(pane).toBeVisible();
+  for (const row of ["Was anderes", "Rezept ansehen", "Selbst wählen"]) {
+    await expect(pane.getByRole("link", { name: row })).toBeVisible();
   }
-  // The last of them at the cell's bottom right.
+  const side = (await pane.boundingBox())!;
+  expect(side.x + side.width).toBeGreaterThan(page.viewportSize()!.width - 2);
+  await expect
+    .poll(async () => {
+      const now = (await board.boundingBox())!;
+      return now.x + now.width;
+    })
+    .toBeLessThanOrEqual(side.x);
   const cell = (await lunch.boundingBox())!;
-  const last = (await lunch.getByRole("link", { name: "Montag Mittag planen" }).boundingBox())!;
-  expect(last.y + last.height).toBeGreaterThan(cell.y + cell.height - 50);
-  expect(last.x + last.width).toBeGreaterThan(cell.x + cell.width - 20);
-  await take.click();
+  expect(cell.x + cell.width).toBeLessThanOrEqual(side.x);
+  expect(cell.y).toBeGreaterThanOrEqual(0);
+
+  // Taken, the pane goes and the week has its width back.
+  await pane.getByRole("button", { name: /einplanen$/ }).click();
+  await expect(pane).toHaveCount(0);
   await expect(lunch.getByRole("group", { name: "Vorschlag" })).toHaveCount(0);
-  // Planned for as many as the household is, the board does not say how many. Its pen stands
-  // at the foot of the cell, on the right.
-  const pen = lunch.getByRole("button", { name: "Montag Mittag bearbeiten" });
-  await expect(pen).toBeVisible();
-  const planned = (await lunch.boundingBox())!;
-  const penBox = (await pen.boundingBox())!;
-  expect(penBox.y + penBox.height).toBeGreaterThan(planned.y + planned.height - 50);
-  expect(penBox.x + penBox.width).toBeGreaterThan(planned.x + planned.width - 50);
+  await expect.poll(async () => (await board.boundingBox())!.width).toBeCloseTo(before.width, 0);
+  // Planned for as many as the household is, the board does not say how many.
+  await expect(lunch.getByRole("button", { name: "Montag Mittag bearbeiten" })).toBeVisible();
   await expect(lunch).not.toContainText("Pers.", { useInnerText: true });
 });

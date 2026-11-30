@@ -20,28 +20,50 @@ export async function plan(page: Page, name: string, recipe: string) {
 }
 
 /**
- * The pen of a planned meal, opened: everything that is done with the meal is a row of what
- * it opens, a sheet on a phone and a panel at the pen on a wider screen. Opened already, it
- * is that one.
- */
-/**
- * Opens the recipe chooser for an open meal: its "planen" link ("Selbst wählen" beside a
- * suggestion, the "+" of an open place, the pen sign "Ändern" of a suggestion on the board).
+ * Opens the recipe chooser for an open meal. On a phone its "+" leads there; on an iPad and
+ * a laptop the meal is its pen as a whole ("… planen"), and its pane holds "Rezept wählen",
+ * or "Selbst wählen" beside a suggestion.
  */
 export async function choose(page: Page, name: string) {
   const cell = meal(page, name);
   await expect(cell).toBeVisible();
-  await cell.getByRole("link", { name: `${name} planen` }).click();
+  if (onPhone(page)) return cell.getByRole("link", { name: `${name} planen` }).click();
+  await (
+    await openPane(page, name)
+  )
+    .getByRole("link", { name: /^(Rezept|Selbst) wählen$/ })
+    .click();
 }
 
-/** An open meal: its "planen" link, or a suggestion standing in it. */
+/** An open meal: its "planen" link or pen, or a suggestion standing in it. */
 export const open = (page: Page, name: string) =>
   meal(page, name)
-    .getByRole("link", { name: `${name} planen` })
+    .getByRole(onPhone(page) ? "link" : "button", { name: `${name} planen` })
     .or(meal(page, name).getByRole("group", { name: "Vorschlag" }))
     .first();
 
+/** The pane of an open meal on an iPad or a laptop, opened by a tap on the meal. */
+export async function openPane(page: Page, name: string): Promise<Locator> {
+  // Not one on its way out: a form sent from it closes it.
+  await expect(page.locator("dialog.going")).toHaveCount(0);
+  const pane = page.getByRole("dialog", { name, exact: true });
+  if (!(await pane.isVisible())) {
+    await meal(page, name)
+      .getByRole("button", { name: `${name} planen` })
+      .click();
+  }
+  await expect(pane).toBeVisible();
+  return pane;
+}
+
+/**
+ * The pen of a planned meal, opened: everything that is done with the meal is a row of what
+ * it opens, a sheet on a phone and a pane down the right edge on a wider screen. Opened
+ * already, it is that one.
+ */
 export async function openPen(page: Page, name: string): Promise<Locator> {
+  // Not one on its way out: a form sent from it closes it.
+  await expect(page.locator("dialog.going")).toHaveCount(0);
   const pen = page.getByRole("dialog", { name, exact: true });
   if (!(await pen.isVisible())) {
     await meal(page, name)
@@ -60,18 +82,20 @@ export async function closePen(page: Page) {
 }
 
 /**
- * Where a planned meal's persons are stepped: on its line from the tablet width on, in its
- * pen's sheet on a phone.
+ * Opens the recipe of a planned meal: its dish on a phone's week, "Rezept ansehen" in its pane
+ * on an iPad or a laptop, where the dish is no link.
  */
-export async function persons(page: Page, name: string): Promise<Locator> {
-  // The app's own rule for the stepper on the line (the `tablet` variant in globals.css, up
-  // to `lg`: from 64rem on the week is a board, whose persons are in the pen's panel), not
-  // whether it shows yet: right after a page change the line may not be drawn.
-  const wide = await page.evaluate(
-    () => matchMedia("(width >= 46rem) and (height >= 30rem) and (width < 64rem)").matches,
-  );
-  return wide ? meal(page, name) : openPen(page, name);
+export async function openRecipe(page: Page, name: string, recipe: string) {
+  if (onPhone(page)) return meal(page, name).getByRole("link", { name: recipe }).click();
+  await (
+    await openPen(page, name)
+  )
+    .getByRole("link", { name: new RegExp(`^(Rezept ansehen|${recipe})$`) })
+    .click();
 }
+
+/** Where a planned meal's persons are stepped: in its pen's sheet or pane. */
+export const persons = (page: Page, name: string): Promise<Locator> => openPen(page, name);
 
 /**
  * Where the week's count and "Drucken" are: on the week from the tablet width on, in the

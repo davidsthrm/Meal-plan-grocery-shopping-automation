@@ -154,7 +154,7 @@ export async function PhoneWeek({
                 <p className="text-muted">offen</p>
               )}
               {slot ? (
-                <MealPen slot={slot.id} what={what}>
+                <MealPen id={slot.id} what={what}>
                   <MealRows
                     week={week}
                     date={date}
