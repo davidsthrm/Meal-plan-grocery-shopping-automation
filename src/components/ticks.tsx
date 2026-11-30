@@ -17,6 +17,7 @@ import {
   type ShownLine,
 } from "@/domain/shopping-list/ticked-last";
 import { shownDecision, shownTick, type Tick } from "@/domain/shopping-list/ticks";
+import type { Covers } from "@/domain/shopping-list/types";
 import { OWN_CHANGE } from "@/lib/live-refresh";
 import { indexedDbTickStore } from "@/lib/tick-store";
 import { syncText, TickQueue, type Answer, type Snapshot, type TickStore } from "@/lib/tick-sync";
@@ -41,13 +42,14 @@ async function send(ticks: readonly Tick[]): Promise<Answer> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      ticks: ticks.map(({ id, note, key, checked, decision, about, at }) => ({
+      ticks: ticks.map(({ id, note, key, checked, decision, about, covers, at }) => ({
         id,
         note,
         key,
         checked,
         decision,
         about,
+        covers,
         at,
       })),
     }),
@@ -125,6 +127,8 @@ export interface PageLine {
   key: string;
   checked: boolean;
   decision?: Decision;
+  /** What buying it covers: the plan's amount of the line as the page shows it. */
+  covers?: Covers;
 }
 
 const pageDecision = (line: PageLine): Decision =>
@@ -263,6 +267,7 @@ export function decide(
   decision: Decision,
   about?: { planned: PlannedLine; item: string; shop: string | null },
 ): Promise<{ refused: boolean }> {
+  const planned = about?.planned;
   return tickQueue().add({
     id: newId(),
     note: page.note,
@@ -270,6 +275,9 @@ export function decide(
     checked: isBought(decision),
     decision,
     about,
+    ...(planned && isBought(decision)
+      ? { covers: { quantity: planned.quantity, unit: planned.unit } }
+      : {}),
     at: Date.now(),
   });
 }
@@ -413,18 +421,19 @@ export function CompleteNote({
         event.preventDefault();
         const queue = tickQueue();
         const at = Date.now();
-        const open = lines.filter((_, index) => !shown[index]).map((line) => line.key);
-        for (const key of open) {
+        const open = lines.filter((_, index) => !shown[index]);
+        for (const { key, covers } of open) {
           void queue.add({
             id: newId(),
             note: page.note,
             key,
             checked: true,
             decision: { kind: "bought" },
+            covers,
             at,
           });
         }
-        onComplete(open);
+        onComplete(open.map((line) => line.key));
       }}
     >
       <input type="hidden" name="week" value={page.week} />

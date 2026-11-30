@@ -9,7 +9,9 @@ import { noteToBuyOn } from "@/domain/shopping-list/at-home";
 import { originsOf } from "@/domain/shopping-list/build";
 import { blocks, dayProblems, noteDays } from "@/domain/shopping-list/change-day";
 import { readDrugstoreEntry } from "@/domain/shopping-list/drugstore";
+import { isRest } from "@/domain/shopping-list/present";
 import { noteId, readNoteId, type ShoppingTrip } from "@/domain/shopping-list/trips";
+import { coversOf } from "@/domain/shopping-list/types";
 import { daysToOpen } from "@/domain/shopping-list/week-notes";
 import { parseQuantity } from "@/domain/quantity";
 import { isUnit } from "@/domain/units";
@@ -113,12 +115,24 @@ export async function addDrugstoreEntry(form: FormData): Promise<void> {
   backToList(input);
 }
 
-/** Ticks a line off, or takes the tick away. */
+/**
+ * Ticks a line off, or takes the tick away. A purchase covers the line as the plan has it
+ * now (`withRests`): a device sends that with its tick, this form without scripts reads it.
+ */
 export async function checkLine(form: FormData): Promise<void> {
   const input = read(line.extend({ checked: z.enum(["0", "1"]) }), form);
   const household = await requireHousehold();
-  await changeLine(await createSessionClient(), household, noteOf(input.note), input.key, {
-    checked: input.checked === "1",
+  const db = await createSessionClient();
+  const checked = input.checked === "1";
+  const view = checked
+    ? (await loadShoppingNotes(db, household, input.week)).notes
+        .find((entry) => entry.id === input.note)
+        ?.view.groups.flatMap((group) => group.lines)
+        .find((entry) => entry.line.key === input.key)
+    : undefined;
+  await changeLine(db, household, noteOf(input.note), input.key, {
+    checked,
+    covers: view && coversOf(view.line),
   });
   backToList(input);
 }
@@ -154,7 +168,9 @@ export async function buyAfterAll(form: FormData): Promise<void> {
     const { trip, line: view } = entry;
     await changeLine(db, household, trip, view.line.key, { atHome: false });
     const target = noteToBuyOn(view.line, trip, now, household.shoppingDays, index);
-    if (noteId(target) === noteId(trip)) continue;
+    // What the plan needs beyond a purchase stays with it: moved, it would take the part
+    // bought along (`withRests`).
+    if (noteId(target) === noteId(trip) || isRest(view.line.key)) continue;
     await moveLines(
       db,
       household,
@@ -234,7 +250,7 @@ export async function completeListNote(form: FormData): Promise<void> {
     const open = note.view.groups
       .flatMap((group) => group.lines)
       .filter((entry) => !entry.checked)
-      .map((entry) => entry.line.key);
+      .map((entry) => ({ key: entry.line.key, covers: coversOf(entry.line) }));
     await completeNote(db, household, note.trip, open);
   }
   backToList(input);

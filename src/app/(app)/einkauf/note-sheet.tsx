@@ -27,7 +27,8 @@ import { blocks, dayProblems, lineWindow, noteDays } from "@/domain/shopping-lis
 import { decisionOf, plannedOf } from "@/domain/shopping-list/decisions";
 import { DRUGSTORE_ITEMS, FOR_WHOM_MAX, QUANTITY_MAX } from "@/domain/shopping-list/drugstore";
 import { formatAmount, formatPurchase } from "@/domain/shopping-list/format";
-import type { ViewLine } from "@/domain/shopping-list/present";
+import { isRest, type ViewLine } from "@/domain/shopping-list/present";
+import { coversOf } from "@/domain/shopping-list/types";
 import {
   choiceOf,
   itemKey,
@@ -148,9 +149,12 @@ export function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
     purchase: view.purchase,
     units: [...new Set([...(view.purchase ? [view.purchase.unit] : []), ...AMOUNT_UNITS])],
     about: { planned: plannedOf(view, trip), item, shop: stands?.id ?? null },
+    covers: coversOf(view.line),
     suggested: suggested.map((choice) => choice.id),
     others: others.map((choice) => choice.id),
-    movable: trip.place !== "drugstore",
+    // What the plan needs beyond a purchase is not moved: its key names no line elsewhere,
+    // and the line it is the rest of would go along (`withRests`).
+    movable: trip.place !== "drugstore" && !isRest(view.line.key),
     window: lineWindow(view.line, index),
     hint: chosenShop(index, view),
   };
@@ -160,7 +164,12 @@ export function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
 export function pageLinesOf(view: NoteList["view"]): PageLine[] {
   return view.groups
     .flatMap((group) => group.lines)
-    .map((entry) => ({ key: entry.line.key, checked: entry.checked, decision: decisionOf(entry) }));
+    .map((entry) => ({
+      key: entry.line.key,
+      checked: entry.checked,
+      decision: decisionOf(entry),
+      covers: coversOf(entry.line),
+    }));
 }
 
 /** A note picked up: every line, to tick, to annotate, and to move to another note. */

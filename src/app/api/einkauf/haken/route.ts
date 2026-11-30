@@ -61,6 +61,13 @@ const aboutSchema = z.object({
   shop: z.string().max(64).nullable(),
 });
 
+// What a purchase covers: the line as the device showed it. Both null for one without an
+// amount. An app before this sends none.
+const coversSchema = z.object({
+  quantity: z.number().positive().max(100000).nullable(),
+  unit: z.string().refine(isUnit).nullable(),
+});
+
 const tickSchema = z.object({
   id: z.string().min(1).max(64),
   note,
@@ -68,6 +75,7 @@ const tickSchema = z.object({
   checked: z.boolean(),
   decision: decisionSchema.optional(),
   about: aboutSchema.optional(),
+  covers: coversSchema.optional(),
   // Milliseconds. Anything before this app existed is no tick of it.
   at: z
     .number()
@@ -91,11 +99,11 @@ export async function POST(request: Request): Promise<Response> {
       if (typeof id === "string") refused.push(id);
       return [];
     }
-    const { id, key, checked, at, about } = parsed.data;
+    const { id, key, checked, at, about, covers } = parsed.data;
     // A tick of the app before decisions: bought, or open again.
     const decision = (parsed.data.decision ??
       (checked ? { kind: "bought" } : { kind: "open" })) as Decision;
-    return [{ id, note: trip, key, decision, at: new Date(at), about }];
+    return [{ id, note: trip, key, decision, at: new Date(at), about, covers }];
   });
 
   const answer = await applyDecisions(await createSessionClient(), household, decisions);
