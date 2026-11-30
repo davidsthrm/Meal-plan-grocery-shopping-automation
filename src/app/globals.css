@@ -909,6 +909,8 @@ summary,
   :root {
     --tabbar-height: 0px;
     --screen-foot: env(safe-area-inset-bottom);
+    /* The width of a meal's pane on an iPad and a laptop (`.action-sheet[data-pane]`). */
+    --pane-width: 21rem;
   }
   /*
    * On a phone the four words are a strip of paper across the foot of the screen, where the
@@ -1458,7 +1460,7 @@ summary,
    * the edge runs down the meal. A suggestion of no kind has none set: the grey of none.
    */
   .meal-cell[class*="kind-"]::before,
-  .suggestion:has([data-does="plan"] [data-pending])::before,
+  .meal-cell:has(> [data-doing="plan"]) .suggestion::before,
   .meal-actions:has([data-does="place"] [data-pending])::after {
     content: "";
     position: absolute;
@@ -1471,7 +1473,7 @@ summary,
   }
   /*
    * A suggestion: a line with a dashed rule under it, so that it does not read as planned.
-   * A class and not utilities, so that the tap on "Gute Idee!" can take the rule away.
+   * A class and not utilities, so that "Übernehmen" can take the rule away.
    */
   .suggestion {
     margin-top: 0.25rem;
@@ -3380,38 +3382,33 @@ summary,
  * layers, as it has to win over the utilities on the same elements. Nothing travels, so less
  * motion changes nothing: a short fade at most, which less motion keeps.
  */
-/* "Gute Idee!": rule, reasons and buttons go; the title stands on a line as tall as a planned
-   meal's with its stepper, and the row below keeps its height. Edge: `.meal-cell`. */
-.suggestion:has([data-does="plan"] [data-pending]) {
+/* A form of the meal's pane goes with the pane, at once: the meal says what it did until the
+   page comes back (`data-doing` on its pen, `MealPen`). "Übernehmen": rule and reasons go,
+   the suggestion reads as planned. Edge: `.meal-cell`. */
+.meal-cell:has(> [data-doing="plan"]) .suggestion {
   border-color: transparent;
   padding: 0;
 }
-.suggestion:has([data-does="plan"] [data-pending]) > :not(.suggestion-title) {
+.meal-cell:has(> [data-doing="plan"]) .suggestion > :not(.suggestion-title) {
   display: none;
 }
-.suggestion:has([data-does="plan"] [data-pending]) > .suggestion-title {
-  display: flex;
-  min-height: calc(2.6rem + 4px);
-  align-items: center;
+.meal-cell:has(> [data-doing="plan"]) .suggestion .dish-name {
+  color: var(--color-ink);
 }
-.meal-cell:has(.suggestion [data-does="plan"] [data-pending]) > .meal-actions {
-  min-height: 2.75rem;
-  visibility: hidden;
-}
-/* "Leeren", and "Ersetzen" for what is replaced: what the meal holds pales and is struck out.
-   While it is emptied nothing else in it can be tapped. */
-.meal-cell:has([data-does="clear"] [data-pending]) {
+/* "Entfernen", and "Ersetzen" for what is replaced: what the meal holds pales and is struck
+   out. While it is emptied nothing else in it can be tapped. */
+.meal-cell:has(> [data-doing="clear"]) {
   pointer-events: none;
 }
-.meal-cell:has(:is([data-does="clear"], [data-does="place"]) [data-pending])
-  > :not(.eyebrow, .meal-actions),
-.meal-cell:has([data-does="clear"] [data-pending]) > .meal-actions > :not([data-does="clear"]),
-.meal-cell:has(:is([data-does="clear"], [data-does="place"]) [data-pending])::before {
+.meal-cell:has(> [data-doing="clear"]) > :not(.eyebrow, .pen-button, dialog),
+.meal-cell:has([data-does="place"] [data-pending]) > :not(.eyebrow, .meal-actions),
+.meal-cell:has(> [data-doing="clear"])::before,
+.meal-cell:has([data-does="place"] [data-pending])::before {
   opacity: 0.45;
   transition: opacity 150ms ease;
 }
-.meal-cell:has(:is([data-does="clear"], [data-does="place"]) [data-pending])
-  > :not(.eyebrow, .meal-actions) {
+.meal-cell:has(> [data-doing="clear"]) > :not(.eyebrow, .pen-button, dialog),
+.meal-cell:has([data-does="place"] [data-pending]) > :not(.eyebrow, .meal-actions) {
   text-decoration: line-through;
 }
 /* "Hier einplanen", "Ersetzen", "Dazu einplanen": the recipe's title stands where its button
@@ -3531,9 +3528,9 @@ summary,
   /*
    * Quiet cells (29 November 2026): the week on the board read as too full. Lunch and dinner
    * are named once, in Monday's column at the board's left edge; elsewhere the line keeps its
-   * place, so that the dishes of a row stand level. A suggestion is its name in lighter ink,
-   * its pen holds "Gute Idee!" and "Was anderes"; an open place is a quiet "+"; the persons
-   * are said only where they are not the household's.
+   * place, so that the dishes of a row stand level. A suggestion is its name in lighter ink;
+   * an open place is a quiet "+"; the persons are said only where they are not the
+   * household's. What changes a meal is in its pane (30 November 2026).
    */
   .week-board > .week-day:not([data-weekday="1"]) .meal-label {
     visibility: hidden;
@@ -3544,69 +3541,9 @@ summary,
   .week-board .usual-servings {
     display: none;
   }
-  .week-board .board-plan {
-    width: 2.35rem;
-    height: 2.35rem;
-    min-height: 0;
-    padding: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--color-muted);
-  }
-  .week-board .board-plan:hover {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
-  }
-  /*
-   * A cell's signs stand at its foot, on the right: a planned meal's pen, a suggestion's
-   * "Übernehmen", "Was anderes" and "Ändern", an open place's dice and "+" (30 November
-   * 2026). In its top corner the pen stood over long names ("Kartoffel-suppe" at 1024px).
-   * The foot is kept free for them in every cell, so the signs of a row stand level.
-   */
+  /* An open place is as tall as a planned one: its quiet "+" stands at its foot. */
   .week-board .meal-cell {
-    padding-bottom: 2.6rem;
-  }
-  .week-board .meal-cell .pen-button,
-  .week-board .board-actions,
-  .week-board .meal-actions:has(.board-plan),
-  .week-board .meal-cell .eyebrow > a[href*="stift="] {
-    position: absolute;
-    right: 0.25rem;
-    bottom: 0.3rem;
-    margin: 0;
-  }
-  .week-board .board-actions,
-  .week-board .meal-actions:has(.board-plan) {
-    display: flex;
-    gap: 0.1rem;
-  }
-  /* An open place: the dice before the "+". */
-  .week-board .meal-actions:has(.board-plan) {
-    flex-direction: row-reverse;
-  }
-  .week-board .board-sign,
-  .week-board .board-ask,
-  .week-board .meal-cell .pen-button,
-  .week-board .meal-cell .eyebrow > a[href*="stift="] {
-    display: flex;
-    width: 2.35rem;
-    height: 2.35rem;
-    min-height: 0;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    border-radius: 999px;
-  }
-  .week-board .board-sign:not(.bg-accent-soft),
-  .week-board .board-ask {
-    background: transparent;
-    color: var(--color-muted);
-    text-decoration: none;
-  }
-  .week-board .board-sign:hover,
-  .week-board .board-ask:hover {
-    background: var(--color-accent-soft);
-    color: var(--color-accent);
+    min-height: 5.5rem;
   }
 
   /*
@@ -4056,6 +3993,41 @@ summary,
     padding-top: 0.75rem;
     touch-action: auto;
   }
+  /*
+   * A meal's pane on an iPad and a laptop (`ActionSheet` as a `pane`): down the right edge,
+   * as tall as the screen, beside the week, which makes room for it (`.app-shell`), so that
+   * the meal stays in sight and the next one is a tap away (30 November 2026). It comes in
+   * from the right and goes back there.
+   */
+  .action-sheet[data-pane] {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 30;
+    width: var(--pane-width);
+    max-width: none;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    border: 1px solid var(--color-line);
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 1rem 0 0 0;
+    box-shadow: -18px 0 36px -30px rgb(35 33 29 / 0.4);
+  }
+  .action-sheet[data-pane][open] {
+    animation: pane-in 260ms var(--ease-drawer) both;
+  }
+  .action-sheet[data-pane].going {
+    animation: pane-out 200ms var(--ease-drawer) both;
+  }
+  .action-sheet[data-pane] .action-sheet-grip {
+    display: none;
+  }
+  .action-sheet[data-pane] .action-sheet-head {
+    padding: 1rem 1rem 0.75rem 1.25rem;
+    touch-action: auto;
+  }
   /* Opened again as it was after the page came back: no entrance. */
   .action-sheet[data-still][open],
   .action-sheet[data-still][open]::backdrop {
@@ -4144,6 +4116,48 @@ summary,
     }
     .move-place:not([data-own]):hover {
       background: rgb(35 33 29 / 0.09);
+    }
+  }
+
+  /*
+   * On an iPad and a laptop the meal is its pen as a whole (`MealPen`, `whole`): a button
+   * over the meal, with nothing to see but a quiet "+" on an open one. Pointed at, the meal
+   * is tinted; while its pane is open it is marked, so that the week shows which meal the
+   * pane is about.
+   */
+  .pen-whole {
+    position: absolute;
+    inset: 0.15rem;
+    z-index: 1;
+    width: auto;
+    height: auto;
+    align-items: flex-end;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0.4rem;
+    border-radius: 0.6rem;
+    color: color-mix(in oklab, var(--color-muted) 60%, transparent);
+    /* A tint over the meal that leaves its words as dark as they are. */
+    mix-blend-mode: multiply;
+  }
+  /* On the list of an iPad upright a meal has no padding above its name: the ring goes round it. */
+  @media (width < 64rem) {
+    .pen-whole {
+      inset: -0.4rem -0.5rem -0.4rem 0.4rem;
+    }
+  }
+  .pen-whole:active,
+  .pen-whole[aria-expanded="true"] {
+    background: color-mix(in oklab, var(--color-accent-soft) 55%, transparent);
+    box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--color-accent) 45%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pen-whole:hover {
+      background: rgb(35 33 29 / 0.035);
+      color: var(--color-accent);
+    }
+    .pen-whole[aria-expanded="true"]:hover {
+      background: color-mix(in oklab, var(--color-accent-soft) 55%, transparent);
     }
   }
 
@@ -4288,6 +4302,16 @@ summary,
     background: rgb(255 255 255 / 0.1);
   }
 }
+@keyframes pane-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes pane-out {
+  to {
+    transform: translateX(100%);
+  }
+}
 @keyframes menu-in {
   from {
     opacity: 0;
@@ -4303,11 +4327,33 @@ summary,
   .undo-bar:popover-open {
     transform: none;
   }
-  .action-sheet.going {
+  .action-sheet.going,
+  .action-sheet[data-pane].going {
     animation: fade-out 160ms ease both;
+  }
+  .action-sheet[data-pane][open] {
+    animation: fade-in 160ms ease both;
   }
   .action-sheet[data-still][open] {
     animation: none;
+  }
+}
+
+/*
+ * While a meal's pane is open, the week makes room for it: it ends where the pane begins,
+ * what is above it keeps its width, as a document beside its inspector on an iPad. On the
+ * board a day keeps 7.5rem, and the week scrolls sideways where seven do not fit beside the
+ * pane: narrower, dishes broke into syllables at 1180px (30 November 2026). As the pane
+ * goes, the week has its width back. Outside the layers, as it has to win over utilities.
+ */
+.week-page:has(.action-sheet[data-pane][open]:not(.going)) .week-sheet {
+  margin-right: max(0px, calc(var(--pane-width) + 1rem - (100vw - 100%) / 2));
+}
+@media (width >= 64rem) {
+  .week-page:has(.action-sheet[data-pane][open]:not(.going)) .week-board {
+    grid-template-columns: repeat(7, minmax(7.5rem, 1fr));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
 }
 

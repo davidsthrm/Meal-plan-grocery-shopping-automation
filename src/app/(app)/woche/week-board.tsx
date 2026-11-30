@@ -61,9 +61,9 @@ interface Drag {
  * follows the pointer from where it was grabbed (transform only), the places it can go to
  * are shown, and the one under the pointer says what a drop does. Dropped, it lands at once
  * and the server moves it (`moveSlot`); a refusal puts it back with the rule's sentence.
- * Escape, or a drop beside the places, puts it back. A click on a meal opens its pen, and so
- * does a right-click; the pen's "Auf einen anderen Tag" is the way by keyboard. Below 64rem
- * it is the list it was.
+ * Escape, or a drop beside the places, puts it back. A click on a meal opens its pane, the
+ * meal being its pen, and so does a right-click; the pane's "Auf einen anderen Tag" is the
+ * way by keyboard. Below 64rem it is the list it was.
  */
 export function WeekBoard({
   id,
@@ -266,7 +266,7 @@ export function WeekBoard({
     const down = (event: PointerEvent) => {
       if (!wide.matches || pending || drag || !event.isPrimary || event.button !== 0) return;
       const target = event.target as Element;
-      // Inside the pen's panel, or on a control of the meal other than its pen: theirs.
+      // Inside the meal's pane, or on a control of the meal other than its pen: theirs.
       if (target.closest("dialog, button:not(.pen-button), input, select, textarea, label, form")) {
         return;
       }
@@ -341,19 +341,13 @@ export function WeekBoard({
     const hold = (event: TouchEvent) => {
       if (drag) event.preventDefault();
     };
-    // The end of a drag is no tap. A tap on a meal, not on its dish or a control, opens its pen.
+    // The end of a drag is no tap: it does not open the meal's pane.
     const click = (event: MouseEvent) => {
       if (performance.now() < swallow) {
         event.preventDefault();
         event.stopPropagation();
         swallow = 0;
-        return;
       }
-      if (!wide.matches) return;
-      const target = event.target as Element;
-      if (target.closest("a, button, input, label, select, textarea, form, dialog")) return;
-      // A planned meal's pen, or a suggestion's.
-      target.closest(".meal-cell")?.querySelector<HTMLButtonElement>(".pen-button")?.click();
     };
     // A right-click on a meal opens its pen; a finger held on it shows no menu.
     const menu = (event: MouseEvent) => {

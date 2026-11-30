@@ -1,68 +1,110 @@
 "use client";
 
-import { useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useLayoutEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { ActionSheet, useCloseSheet } from "@/components/action-sheet";
 import { PenIcon } from "@/components/icons";
-import { BOARD } from "./week-board";
 
 /**
- * The meal whose pen is open, by its id. A change made in the sheet comes back as a new page,
- * which may draw the meal afresh: the sheet opens again as it was, so that the persons can
- * be stepped more than once. A meal keeps its id while it is changed or moved.
+ * The meal whose pen is open: its id, or its place where nothing is planned. A change made in
+ * the sheet comes back as a new page, which may draw the meal afresh: the sheet opens again
+ * as it was, so that the persons can be stepped more than once. A meal keeps its id while it
+ * is changed or moved.
  */
 let openMeal: string | null = null;
 
+/** Puts away the pane that is open, at once: another meal was tapped and takes its place. */
+let putAway: (() => void) | null = null;
+
 /**
- * The one pen of a planned meal and what it opens: everything the row of signs under the
- * meal held, each a row of its own. On a phone a sheet from the foot of the screen; from the
- * tablet width on a panel at the pen. While planning, a meal was its name, a stepper and a
- * row of five signs, about 150 points on a phone, and a week four screens long (decided on
- * 25 November 2026).
+ * The one pen of a meal and what it opens: everything that changes the meal, each a row of
+ * its own. On a phone a sheet from the foot of the screen, opened by a pen on the meal's
+ * line. On an iPad and a laptop the meal itself is the pen (`whole`): a tap anywhere on it
+ * opens a pane down the right edge, and the week makes room for it; the signs in the board's
+ * cells were too many and too small (30 November 2026). While planning, a meal was its
+ * name, a stepper and a row of five signs, about 150 points on a phone, and a week four
+ * screens long (decided on 25 November 2026).
  */
 export function MealPen({
-  slot,
+  id,
   what,
+  label = `${what} bearbeiten`,
+  whole = false,
+  sign = whole ? null : <PenIcon />,
   children,
 }: {
-  /** The meal's id. */
-  slot: string;
+  /** The meal's id, or "<date>.<meal>" where nothing is planned. */
+  id: string;
   /** The meal in words: "Montag Abend". */
   what: string;
+  /** What the pen is called: "Montag Abend bearbeiten", or "… planen" where it is open. */
+  label?: string;
+  /** The whole meal is the pen, as on an iPad or a laptop. */
+  whole?: boolean;
+  /** What it shows: a pen, the quiet "+" of an open meal, or nothing. */
+  sign?: ReactNode;
   children: ReactNode;
 }) {
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const [button, setButton] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState<"no" | "yes" | "again">(() =>
-    openMeal === slot ? "again" : "no",
+    openMeal === id ? "again" : "no",
   );
+  // What a form of the pane does ("plan", "clear"), until the page comes back with the meal
+  // changed: the pane is gone at once, and the meal answers the tap (`data-doing`).
+  const [sent, setSent] = useState<{ does: string; rows: ReactNode } | null>(null);
+  const doing = sent && sent.rows === children ? sent.does : undefined;
+
+  // While it is open, a pen tapped on another meal puts it away at once. The meal stays in
+  // sight beside the pane, which takes width from the week.
+  useLayoutEffect(() => {
+    if (open === "no") return;
+    const away = () => setOpen("no");
+    putAway = away;
+    if (whole) {
+      button
+        ?.closest("section")
+        ?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+    }
+    return () => {
+      if (putAway === away) putAway = null;
+    };
+  }, [open, whole, button]);
+
   return (
     <>
       <button
-        ref={setAnchor}
+        ref={setButton}
         type="button"
-        className="pen-button"
-        aria-label={`${what} bearbeiten`}
+        className={whole ? "pen-button pen-whole" : "pen-button"}
+        aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open !== "no"}
-        title="Bearbeiten"
+        data-doing={doing}
+        title={whole ? undefined : "Bearbeiten"}
         onClick={() => {
-          openMeal = slot;
-          setOpen("yes");
+          if (open !== "no") return;
+          const other = putAway;
+          other?.();
+          openMeal = id;
+          // In place of another one, the pane is simply there: it does not come in again.
+          setOpen(other ? "again" : "yes");
         }}
       >
-        <PenIcon />
+        {sign}
       </button>
       {open !== "no" && (
         <ActionSheet
           title={what}
           closeLabel="Fertig"
-          anchor={anchor && atMeal(anchor)}
+          pane={whole}
+          // The pane starts at the week's top: what is above it keeps its width.
+          anchor={whole ? button?.closest<HTMLElement>(".week-sheet") : undefined}
           still={open === "again"}
           onClose={() => {
             openMeal = null;
             setOpen("no");
           }}
         >
-          <PenRows>{children}</PenRows>
+          <PenRows onSent={(does) => setSent({ does, rows: children })}>{children}</PenRows>
         </ActionSheet>
       )}
     </>
@@ -70,19 +112,17 @@ export function MealPen({
 }
 
 /**
- * Where the panel hangs: at the pen, and on the board at the meal's whole place, which a
- * click anywhere on it opens.
- */
-function atMeal(pen: HTMLElement): HTMLElement {
-  if (!window.matchMedia(BOARD).matches) return pen;
-  return pen.closest<HTMLElement>("[data-slot]") ?? pen;
-}
-
-/**
  * The rows of the sheet. A step of the persons or of the extra portions leaves it open; any
  * other form is done with it, and a link leads away from it.
  */
-export function PenRows({ children }: { children: ReactNode }) {
+export function PenRows({
+  onSent,
+  children,
+}: {
+  /** A form that says what it does was sent (`data-does`). */
+  onSent?: (does: string) => void;
+  children: ReactNode;
+}) {
   const close = useCloseSheet();
   return (
     <div
@@ -94,7 +134,9 @@ export function PenRows({ children }: { children: ReactNode }) {
         if (link && !link.hasAttribute("data-keep-open")) openMeal = null;
       }}
       onSubmit={(event: FormEvent<HTMLDivElement>) => {
-        if ((event.target as Element).closest(".stepper")) return;
+        const form = event.target as HTMLElement;
+        if (form.closest(".stepper")) return;
+        if (form.dataset.does) onSent?.(form.dataset.does);
         openMeal = null;
         close();
       }}
