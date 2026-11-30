@@ -136,6 +136,11 @@ function ChoiceLines({ group }: { group: PanelGroup }) {
   );
 }
 
+/** The switches of "Auswahl" as lines, while any of them has recipes behind it or is on. */
+function Switches({ group }: { group: PanelGroup | null }) {
+  return group && offered(group.options).length > 0 ? <ChoiceLines group={group} /> : null;
+}
+
 /** A question as one line, its answer at the right, that unfolds to its choices in place. */
 function Fold({ group }: { group: PanelGroup }) {
   const on = useOn(group);
@@ -283,7 +288,7 @@ function More({ switches, rest }: { switches: PanelGroup | null; rest: readonly 
     <details className="filter-word" data-word="Mehr">
       <WordHead shown={on > 0 ? `Mehr · ${on}` : "Mehr"} on={on > 0} />
       <div className="filter-menu">
-        {switches && <ChoiceLines group={switches} />}
+        <Switches group={switches} />
         <Folds groups={rest} />
       </div>
     </details>
@@ -350,7 +355,7 @@ function Sheet({
   return (
     <>
       <div className="filter-sheet">
-        {switches && <ChoiceLines group={switches} />}
+        <Switches group={switches} />
         {first.map((group) => (
           <Fold key={group.key} group={group} />
         ))}

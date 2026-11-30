@@ -129,7 +129,8 @@ export function FilterBar({
               reset={reset}
               compact={Boolean(action)}
             />
-            {action}
+            {/* At the row's right end, also when the filter's words went on in a second line. */}
+            {action && <div className="flex flex-none tablet:ml-auto">{action}</div>}
           </>
         }
       />
