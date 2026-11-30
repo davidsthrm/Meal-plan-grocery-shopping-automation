@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
-import { onPhone, planAsExtra, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import {
+  cookFor,
+  onPhone,
+  planAsExtra,
+  planMeal,
+  resetHousehold,
+  resetLibrary,
+  signIn,
+} from "./fixtures";
 import { onePane, openPen, plan, sheet, tile } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
@@ -215,6 +223,38 @@ test("a meal planned after the shopping leaves the errand done @webkit", async (
   await expect(tile(page, MONDAY)).toContainText("Erledigt");
   await expect(tile(page, MONDAY)).toContainText("1 gekauft");
   await expect(tile(page, "Supermarkt, Freitag, 26. Februar")).toContainText("Sahne");
+});
+
+test("what the plan adds after a line is bought is open beside it @webkit", async ({ page }) => {
+  await planMeal("Kartoffelsuppe", "2027-03-01", "dinner");
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await tile(page, MONDAY).click();
+  const cream = sheet(page, MONDAY).locator("li.swipe-row").filter({ hasText: "Sahne" });
+  // The note's first load may take longer than an expectation waits by itself.
+  await expect(cream).toHaveCount(1, { timeout: 20_000 });
+  const bought = (await cream.innerText()).match(/\d+ ml Sahne/)?.[0];
+  expect(bought).toBeTruthy();
+  await page.getByRole("button", { name: "Einkauf erledigt" }).click();
+  const done = sheet(page, MONDAY).getByRole("status").filter({ hasText: "Erledigt" });
+  await expect(done).toBeVisible({ timeout: 20_000 });
+
+  // Back home the soup is cooked for eight instead of four. The cream that was bought stays
+  // what was bought, and as much again is open on the same note, which is no longer done: it
+  // stood on no note, the ticked line had simply doubled (review of 29 November 2026).
+  await cookFor(8);
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await expect(cream).toHaveCount(2);
+  await expect(cream.filter({ hasText: bought! })).toHaveCount(2);
+  await expect(done).toHaveCount(0);
+  await all(page).click();
+  await expect(tile(page, MONDAY)).not.toContainText("Erledigt");
+
+  // Cooked for fewer than was bought for: nothing opens, the line says what was bought.
+  await cookFor(2);
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await expect(cream).toHaveCount(1);
+  await expect(cream).toContainText(bought!);
+  await expect(done).toBeVisible();
 });
 
 test("the drugstore's note is written by hand: what, how many, for whom @webkit", async ({

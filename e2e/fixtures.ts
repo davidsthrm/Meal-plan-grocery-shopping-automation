@@ -830,6 +830,18 @@ export async function planMeal(
   if (item.error) throw new Error(`plan recipe: ${item.error.message}`);
 }
 
+/**
+ * Sets for how many every planned recipe of the test household is cooked, as a change of the
+ * persons after the meal was planned: the rows keep when they were planned.
+ */
+export async function cookFor(servings: number): Promise<void> {
+  const changed = await db
+    .from("plan_slot_item")
+    .update({ servings })
+    .eq("household_id", await testHousehold());
+  if (changed.error) throw new Error(`change servings: ${changed.error.message}`);
+}
+
 /** The recipes on the test household's meals as stored: each row's id and its servings. */
 export async function plannedItems(): Promise<{ id: string; servings: number }[]> {
   return check(
