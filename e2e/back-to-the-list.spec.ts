@@ -27,6 +27,24 @@ test("the way back from a recipe leads to the list as it was left", async ({ pag
   expect(Math.abs((await scrollY(page)) - before)).toBeLessThan(60);
 });
 
+test("the way back leads to the list as it was left for the second recipe too", async ({
+  page,
+}) => {
+  await page.goto("/rezepte?kategorie=hauptgericht");
+  const results = page.getByRole("region", { name: "Ergebnisse" });
+  for (const nth of [3, 9]) {
+    const card = results.locator("a[href^='/rezepte/']").nth(nth);
+    await card.scrollIntoViewIfNeeded();
+    const before = await scrollY(page);
+    await card.click();
+    await expect(page).toHaveURL(RECIPE_PAGE);
+    await page.getByRole("link", { name: "← Entdecken" }).click();
+    // A list opened afresh has lost its filter.
+    await expect(page).toHaveURL(/\/rezepte\?kategorie=hauptgericht$/);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(before - 60);
+  }
+});
+
 test("back from a recipe, the week plan stands at the meal it was left at", async ({ page }) => {
   // The week is completed on the iPad or the laptop.
   test.skip(onPhone(page), "an iPad or a laptop");
