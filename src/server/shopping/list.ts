@@ -23,6 +23,7 @@ import {
 import { entryText, guessKind } from "@/domain/shopping-list/free-entry";
 import { shopChoices, type PastChoice, type ShopChoice } from "@/domain/shopping-list/shop-choice";
 import { presentByAisle, type AisleView, type ViewLine } from "@/domain/shopping-list/present";
+import { placeRests } from "@/domain/shopping-list/rests";
 import { favouriteSupermarkets } from "@/domain/shopping-list/supermarkets";
 import {
   completion,
@@ -39,12 +40,14 @@ import {
   withMovedErrands,
   type ShoppingTrip,
 } from "@/domain/shopping-list/trips";
-import type { LineState, ManualEntry, ShoppingLine } from "@/domain/shopping-list/types";
+import type { Covers, LineState, ManualEntry, ShoppingLine } from "@/domain/shopping-list/types";
 import { isUnit, type Amount } from "@/domain/units";
 import { today } from "@/lib/today";
 import type { Household } from "../auth";
 import { allRows, loadCatalogIndex, must, type Db } from "../catalog";
 import { loadExtras, loadWeeks } from "../planning/week";
+import { withNewColumn } from "../new-column";
+import type { Json } from "../supabase/database.types";
 
 /**
  * The shopping notes of a week: one per errand, which is a place on a day. Their lines are
@@ -228,11 +231,25 @@ interface DecisionRow {
   removed_reason: string | null;
   checked_changed_at: string | null;
   decided_by: string | null;
+  covers: Json | null;
+}
+
+/**
+ * What a purchase covered (`LineState.covers`): null for a line bought without an amount,
+ * undefined where the purchase did not say, as none did before November 2026.
+ */
+function coveredOf(value: Json | null): Amount | null | undefined {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const { quantity, unit } = value;
+  return typeof quantity === "number" && typeof unit === "string" && isUnit(unit)
+    ? { quantity, unit }
+    : null;
 }
 
 /** What a stored decision says about a line. `restTo`: where the rest of a part went. */
 function stateOfDecision(row: DecisionRow, restTo: ShoppingTrip | null): LineState {
   const checked = row.checked_at !== null;
+  const covers = checked ? coveredOf(row.covers) : undefined;
   const amount =
     row.bought_quantity !== null && row.bought_unit !== null && isUnit(row.bought_unit)
       ? { quantity: row.bought_quantity, unit: row.bought_unit }
@@ -253,6 +270,7 @@ function stateOfDecision(row: DecisionRow, restTo: ShoppingTrip | null): LineSta
               : { kind: "discarded" as const },
         }
       : {}),
+    ...(covers !== undefined ? { covers } : {}),
     ...(row.checked_changed_at !== null ? { decidedAt: Date.parse(row.checked_changed_at) } : {}),
     decidedBy: row.decided_by ?? row.checked_by,
   };
@@ -349,12 +367,24 @@ export async function loadShoppingNotes(
           .order("created_at")
       : null,
     listIds.length > 0
-      ? db
-          .from("shopping_line_state")
-          .select(
-            "shopping_list_id, line_key, at_home, shop_id, note, checked_at, checked_by, moved_date, moved_place, quantity, unit, status, bought_name, bought_quantity, bought_unit, remainder, removed_reason, checked_changed_at, decided_by",
-          )
-          .in("shopping_list_id", listIds)
+      ? withNewColumn(
+          () =>
+            db
+              .from("shopping_line_state")
+              .select(
+                "shopping_list_id, line_key, at_home, shop_id, note, checked_at, checked_by, moved_date, moved_place, quantity, unit, status, bought_name, bought_quantity, bought_unit, remainder, removed_reason, checked_changed_at, decided_by, covers",
+              )
+              .in("shopping_list_id", listIds),
+          // Before 20261130000200_bought_covers.sql: no purchase says what it covers.
+          () =>
+            db
+              .from("shopping_line_state")
+              .select(
+                "shopping_list_id, line_key, at_home, shop_id, note, checked_at, checked_by, moved_date, moved_place, quantity, unit, status, bought_name, bought_quantity, bought_unit, remainder, removed_reason, checked_changed_at, decided_by",
+              )
+              .in("shopping_list_id", listIds),
+          (row) => ({ ...row, covers: null }),
+        )
       : null,
   ]);
   const typed = entryRows ? must(entryRows, "load typed entries") : [];
@@ -481,6 +511,10 @@ export async function loadShoppingNotes(
     if (finished) doneAt.set(noteId(trip), finished.at);
   }
   const lines = doneAt.size > 0 ? build(doneAt) : first;
+  // What the plan needs beyond a purchase is open on the errand that buys it (`placeRests`).
+  // Not while it is worked out which errands are done: a meal planned after an errand's
+  // last tick goes to the next one, and is no rest on that errand's note.
+  const shown = placeRests(lines, states, now, household.shoppingDays, index);
   const nameOf = new Map(
     must(memberRows, "load members").map((member) => [member.user_id, member.display_name]),
   );
@@ -492,9 +526,9 @@ export async function loadShoppingNotes(
     .filter((list) => list.opened_at !== null && inWeek(list.shopping_date))
     .map((list) => ({ date: list.shopping_date, place: list.place as Place }));
   const openedIds = new Set(opened.map(noteId));
-  const notes = notesOfWeek(lines, [...trips, ...opened], weekStart).map((trip): NoteList => {
+  const notes = notesOfWeek(shown, [...trips, ...opened], weekStart).map((trip): NoteList => {
     const id = noteId(trip);
-    const view = viewOf(trip, lines);
+    const view = viewOf(trip, shown);
     atHome.push(...view.atHome.map((line) => ({ trip, line })));
     const toBuy = view.groups.flatMap((group) => group.lines);
     const done = toBuy.filter((line) => line.checked).length;
@@ -701,16 +735,18 @@ export async function changeLine(
   trip: ShoppingTrip,
   lineKey: string,
   change:
-    | { checked: boolean }
+    /** `covers`: what the purchase covers, the line as the plan has it now. */
+    | { checked: boolean; covers?: Covers }
     | { atHome: boolean }
     | { note: string }
     | { amount: Amount | null }
     | { shopId: string | null },
 ): Promise<void> {
   if ("checked" in change) {
-    // A tick goes the one way every tick goes, so that the tick made last stays.
+    // A tick goes the one way every decision goes, so that the one made last stays.
     const listId = await ensureList(db, household.id, trip);
-    await tickLine(db, listId, lineKey, change.checked, new Date());
+    const decision: Decision = change.checked ? { kind: "bought" } : { kind: "open" };
+    await decideLine(db, listId, lineKey, decision, new Date(), undefined, change.covers);
     return;
   }
   const listId = await ensureList(db, household.id, trip);
@@ -832,38 +868,24 @@ export async function moveErrand(
   }
 }
 
-/** Ticks every line named: the errand is done, and whoever says so has done it. */
+/**
+ * Ticks every line named, each covering what it asks for now: the errand is done, and
+ * whoever says so has done it.
+ */
 export async function completeNote(
   db: Db,
   household: Pick<Household, "id">,
   trip: ShoppingTrip,
-  lineKeys: readonly string[],
+  lines: readonly { key: string; covers: Covers }[],
 ): Promise<void> {
-  if (lineKeys.length === 0) return;
+  if (lines.length === 0) return;
   const listId = await ensureList(db, household.id, trip);
   const now = new Date();
-  await Promise.all(lineKeys.map((key) => tickLine(db, listId, key, true, now)));
-}
-
-/**
- * Ticks a line or opens it again, unless a tick made later is stored (`tick_shopping_line`).
- * Every tick is stored this way: from the queue of a device, from the plain form, and by
- * "Einkauf erledigt". Whoever is signed in is the one who ticked.
- */
-async function tickLine(
-  db: Db,
-  listId: string,
-  key: string,
-  checked: boolean,
-  at: Date,
-): Promise<void> {
-  const stored = await db.rpc("tick_shopping_line", {
-    list_id: listId,
-    tick_key: key,
-    tick_checked: checked,
-    ticked_at: at.toISOString(),
-  });
-  if (stored.error) throw new Error(`tick line: ${stored.error.message}`);
+  await Promise.all(
+    lines.map(({ key, covers }) =>
+      decideLine(db, listId, key, { kind: "bought" }, now, undefined, covers),
+    ),
+  );
 }
 
 /** How many decisions are stored at once. */
@@ -878,10 +900,19 @@ export interface DecisionToApply {
   at: Date;
   /** The line as the device saw it, for the plan kept beside it and the shop history. */
   about?: { planned: PlannedLine; item: string; shop: string | null };
+  /** What a purchase covers, as the device showed the line. */
+  covers?: Covers;
 }
 
-/** A decision as `decide_shopping_line` reads it. */
-function decisionJson(decision: Decision, planned: PlannedLine | undefined) {
+/**
+ * A decision as `decide_shopping_line` reads it. A purchase keeps what it covers: what the
+ * plan needs beyond that later is open on the note (`withRests`).
+ */
+function decisionJson(
+  decision: Decision,
+  planned: PlannedLine | undefined,
+  covers: Covers | undefined,
+) {
   const bought =
     decision.kind === "bought" || decision.kind === "partial"
       ? {
@@ -897,6 +928,7 @@ function decisionJson(decision: Decision, planned: PlannedLine | undefined) {
     ...(decision.kind === "partial" ? { remainder: decision.remainder.kind } : {}),
     ...(decision.kind === "moved" && decision.shopId ? { shop_id: decision.shopId } : {}),
     ...(planned ? { planned } : {}),
+    ...(covers && isBought(decision) ? { covers } : {}),
   };
 }
 
@@ -907,11 +939,12 @@ async function decideLine(
   decision: Decision,
   at: Date,
   planned?: PlannedLine,
+  covers?: Covers,
 ): Promise<"applied" | "same" | "older"> {
   const stored = await db.rpc("decide_shopping_line", {
     list_id: listId,
     decided_key: key,
-    decision: decisionJson(decision, planned),
+    decision: decisionJson(decision, planned, covers),
     decided_at: at.toISOString(),
   });
   if (stored.error) throw new Error(`decide line: ${stored.error.message}`);
@@ -1014,7 +1047,15 @@ export async function applyDecisions(
       return;
     }
 
-    const answer = await decideLine(db, listId, key, decision, each.at, each.about?.planned);
+    const answer = await decideLine(
+      db,
+      listId,
+      key,
+      decision,
+      each.at,
+      each.about?.planned,
+      each.covers,
+    );
     if (answer === "older") {
       taken.push(each.id);
       return;

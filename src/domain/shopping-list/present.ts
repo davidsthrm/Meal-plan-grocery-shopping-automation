@@ -75,6 +75,77 @@ export function resolveLine(line: ShoppingLine, state: LineState = {}): ViewLine
 }
 
 /**
+ * A line bought stays what was bought, and what the plan needs beyond it is a line of its
+ * own, open on the same note: "250 g Champignons" ticked and "250 g Champignons" to buy,
+ * where Thursday's dinner went from four persons to eight after Monday's errand. A meal
+ * keeps when it was planned, so its amounts stay on the errand that bought for it, and the
+ * ticked line grew with them: the note stayed done, and the other 250 g stood on no note
+ * (review, 29 November 2026). What cannot be taken from what was bought (pieces bought,
+ * grams needed; bought without an amount) is open whole. Where the plan needs less, the
+ * line says what was bought. A line whose amount was written by hand keeps it, and one
+ * bought before purchases kept what they covered is bought as it stands. The rest has a
+ * key of its own (`restKey`): it is ticked, removed or at home by itself, and what the plan
+ * adds after it is bought is its rest in turn.
+ */
+export function withRests(
+  lines: readonly ShoppingLine[],
+  states: Readonly<Record<string, LineState>>,
+): ShoppingLine[] {
+  return lines.flatMap((line) => splitBought(line, states));
+}
+
+function splitBought(
+  line: ShoppingLine,
+  states: Readonly<Record<string, LineState>>,
+): ShoppingLine[] {
+  const state = states[line.key];
+  if (!state?.checked || state.covers === undefined || state.amount) return [line];
+  const { covers } = state;
+  const more = beyond(covers, line.purchase);
+  if (!more && sameAmount(covers, line.purchase)) return [line];
+  // The exact sums and packs are those of the whole plan: on these lines they would mislead.
+  const as = (key: string, purchase: Amount | null): ShoppingLine => ({
+    ...line,
+    key,
+    purchase,
+    label: labelFor(line.forms, line.label, purchase),
+    packs: null,
+    amounts: [],
+  });
+  const asBought = as(line.key, covers);
+  if (!more) return [asBought];
+  // At home or not as the line it is the rest of: a staple bought is not at home.
+  const rest = {
+    ...as(restKey(line.key, covers), more),
+    defaultAtHome: state.atHome ?? line.defaultAtHome,
+  };
+  return [asBought, ...splitBought(rest, states)];
+}
+
+/** What is needed beyond what was bought. The whole need where the two do not convert. */
+function beyond(covers: Amount | null, need: Amount | null): Amount | null {
+  if (!need) return null;
+  const had = covers ? convert(covers.quantity, covers.unit, need.unit) : null;
+  if (had === null) return need;
+  const more = Math.round((need.quantity - had) * 1000) / 1000;
+  return more > 0 ? { quantity: more, unit: need.unit } : null;
+}
+
+function sameAmount(a: Amount | null, b: Amount | null): boolean {
+  return a === null || b === null ? a === b : a.quantity === b.quantity && a.unit === b.unit;
+}
+
+/** The key of what is needed beyond a purchase: "ingwer@main+250g". */
+export function restKey(key: string, covers: Amount | null): string {
+  return `${key}+${covers ? `${covers.quantity}${covers.unit}` : ""}`;
+}
+
+/** Whether a line is what the plan needs beyond a purchase (`withRests`). */
+export function isRest(key: string): boolean {
+  return key.includes("+");
+}
+
+/**
  * What of a line bought in part was not bought: the planned amount less the bought one,
  * where both are in units that convert. Null where that cannot be said.
  */

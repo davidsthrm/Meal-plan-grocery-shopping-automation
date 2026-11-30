@@ -1,4 +1,5 @@
 import type { Decision, PlannedLine } from "./decisions";
+import type { Covers } from "./types";
 
 /**
  * Ticks made on a device, before and after the server has them. In the shop the phone may
@@ -31,6 +32,11 @@ export interface Tick {
    * buys what can be written.
    */
   about?: { planned: PlannedLine; item: string; shop: string | null };
+  /**
+   * For a purchase: the plan's amount of the line as the device showed it. What the plan
+   * needs beyond it later is still to buy (`withRests`), also where the tick arrives late.
+   */
+  covers?: Covers;
   /** When it was made, in milliseconds, by the device's clock. */
   at: number;
   /** When the server took it, by the device's clock. Null while it waits. */

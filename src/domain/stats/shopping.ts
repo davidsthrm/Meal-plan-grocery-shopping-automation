@@ -162,9 +162,12 @@ function fromKeyName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** The shop named in a line key: bread bought at the bakery for a cold supper. */
+/**
+ * The shop named in a line key: bread bought at the bakery for a cold supper. What the plan
+ * needed beyond a purchase ends in "+250g" (`restKey`).
+ */
 function shopOfKey(key: string): string | null {
-  const parts = key.split("#")[0].split("@");
+  const parts = key.split("#")[0].split("+")[0].split("@");
   return parts.length >= 3 ? parts[2] : null;
 }
 
