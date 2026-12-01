@@ -336,6 +336,13 @@ export function suggestWeek(
     Math.ceil((context.planned.size + slots.length) * FAVORITE_SHARE) -
     onPlan.filter(isPlainFavorite).length;
 
+  // Whether a recipe's kind is as often on the week as the household allows (`isFull`).
+  const atLimit = (recipe: RecipeSummary) => {
+    const group = isMeal(recipe) ? groupOf(recipe.proteinType) : null;
+    const line = balance.find((entry) => entry.group === group);
+    return line !== undefined && isFull(line);
+  };
+
   // Each slot draws its own order, or two slots with the same needs would get the same dish.
   const best = (slot: OpenSlot) => {
     const among = (pool: readonly RecipeSummary[]) =>
@@ -351,9 +358,13 @@ export function suggestWeek(
         },
         1,
       )[0] as Suggestion | undefined;
+    // Nothing of a kind at its limit while anything else suits the meal: as a score alone,
+    // a favourite in season outweighed the limit, and the week completed read "Fleisch 3,
+    // max. 2" (1 December 2026).
+    const within = pool(slot).filter((recipe) => !atLimit(recipe));
+    const suited = within.some((recipe) => !planned.has(recipe.id)) ? within : pool(slot);
     // Once the favourites have their share, the others; a favourite only where nothing else
     // suits the meal.
-    const suited = pool(slot);
     return favoritesLeft > 0
       ? among(suited)
       : (among(suited.filter((recipe) => !isPlainFavorite(recipe))) ?? among(suited));
