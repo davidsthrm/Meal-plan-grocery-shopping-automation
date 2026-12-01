@@ -339,6 +339,19 @@ week on a phone" below).
   They were two small tinted cards until the audit of 24 November 2026: a box inside a box,
   and beside a longer Saturday an empty tinted block. On the board the weekend is left out
   of the card: it stands in its own columns.
+- On that card the meal that comes next today has "Kochen" beside its dish, on the iPad and
+  on a phone (green words on the green's pastel: the screen's one green button stays
+  "Speichern"; under the dish where the card is too narrow for both): it opens the recipe's
+  page with its cooking view open (`#kochen`), for as many as the meal cooks, its extra
+  portions included (`fromPlan`, `cookedServings`), and "← Wochenplan" leads back. The meal
+  that comes next is lunch until two in the afternoon, then dinner, and none from nine in
+  the evening (`nextMealToday`): the app knows no times of meals, lunch is the cooked meal
+  and is on the table by two. Only for a meal of one recipe with steps (`soleRecipe`,
+  `mealToCook`): a meal of several recipes has no one view to cook from, a meal without a
+  recipe ("Vesper", "Reste", a meal away) none, and a recipe without steps has nothing to go
+  through. Sunday's coffee is passed over. Since 1 December 2026 (picked on 25 November):
+  from the card of today, cooking took a tap on the dish and another on "Kochen" further
+  down its page.
 - Every planned meal on the plan carries the kind of its first dish as a coloured edge, a
   stronger shade of the kind's pastel (`.meal-cell`), and a grey one where its dish has no
   kind or it has no recipe. A meal without a recipe has a picture where it has one
@@ -400,8 +413,9 @@ week on a phone" below).
 - "Heute" comes first, by the same rule as on the iPad (`Today`, with `phone`): the date
   small beside it, each meal by its short name (Mittag, Kaffee, Abend) and today's dishes
   large (26px, bold), the weekend under them as on the iPad. No greeting and no stamp. It
-  only reads: "Ändern" stood beside today's meals until 30 November 2026, two large buttons
-  on the first screen; the meals change in the week's list below.
+  changes nothing: "Ändern" stood beside today's meals until 30 November 2026, two large
+  buttons on the first screen; the meals change in the week's list below. Its one button is
+  "Kochen" for the meal that comes next (see "The plan on screen").
 - Then the week's head: "Wochenplan" small with the week's range as the page's heading, and
   "Mehr" at its right end. "Mehr zur Woche" holds the week's count, "Ziele der Woche",
   "Statistik", "Alle Wochen", "Drucken" (the plan's PDF, shared from the installed app as on
