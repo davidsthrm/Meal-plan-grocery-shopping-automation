@@ -299,6 +299,24 @@ specification of the receipt upload (not built yet).
   shelf lives are estimates. A decision the server
   refuses says so at the foot ("nicht gespeichert"), and another shop on the same note keeps
   the line on it while it is stored (`leavesNote`), not "→ Di".
+- A note not shopped by 21:00 on its day goes on to the next day by itself (`rollOn`,
+  `rollOnErrands`), every evening again until it is shopped: on 1 December 2026 Monday's
+  Aldi and Metzger notes stayed open, nothing bought, and had to be moved to Tuesday by
+  hand. It holds for every note with a day, supermarket, market, butcher, bakery and dm,
+  from 1 December 2026 on (`ROLL_ON_FROM`). Sunday is skipped, the shops are closed:
+  Saturday's note goes to Monday. Not looked at for days, a note lands on the first day
+  whose 21:00 has not passed, in the household's time (Europe/Berlin). A note nothing was
+  bought on moves whole, errand and lines, as "An einem anderen Tag einkaufen" moves it, so
+  that what the plan adds later is bought there too; no day is refused for what it would
+  be too late for. On a supermarket note each shop is looked at alone (its section, Aldi
+  or Dilgers Hof): a shop where nothing was bought sends its lines to the same place's
+  note of the next day, and the errand stays, it was shopped. A shop where something was
+  bought stays with what is open there, which "Einkauf erledigt" asks about, and so does
+  any other note where something was bought. A note with nothing open stays. The rest of
+  a line bought goes by its own rule (`placeRests`). It is done when Einkauf opens on the
+  week it opens on, for that week's notes, the running week's and the week before's,
+  before the page shows them, and the page reads them again: no job runs at 21:00. A
+  second run finds nothing left and writes nothing.
 
 ## When an errand is done, and the order of the notes
 
@@ -476,7 +494,9 @@ specification of the receipt upload (not built yet).
   (`DRUGSTORE_ITEMS`), "Für wen" the names of the household's members. Each line is sorted
   into a section of the shop, Körperpflege to Haushalt (`drugstoreSection`: the longest
   known word in what was written wins, anything else is "Sonstiges"). Its lines are not
-  moved to a food note, have no "Haben wir schon", and the note is not moved to another day.
+  moved to a food note, have no "Haben wir schon", and the note is not moved to another day
+  by hand; not shopped by 21:00 it goes on by itself, as every note does
+  ([Moving an errand](#moving-an-errand-to-another-day)).
 - Any note can be opened by hand for a place on a day of the week from today on ("Neuer
   Zettel" under the notes, `daysToOpen`, `openNote`): dm on a Wednesday, the bakery on a
   Thursday. It is stored as its list with `shopping_list.opened_at` and lies among the notes
@@ -484,7 +504,7 @@ specification of the receipt upload (not built yet).
   errand the plan is bought on: what is planned goes where it always goes, and a line can
   be moved there.
   What is still open on a dm note whose day is over comes along to the next one from today
-  on (`carriedOver`, `nextDrugstoreTrip`, eight weeks back at most), until it is ticked or
+  on, where that errand is now (`carriedOver`, `nextDrugstoreTrip`, eight weeks back at most), until it is ticked or
   removed, and stands only there (`bringAlong`), also where the note it came from lies in
   the same week. A tick on the note it came along to is stored there; an entry ticked on
   any earlier note stays behind.
