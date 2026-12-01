@@ -51,6 +51,17 @@ describe("filterRecipes", () => {
     expect(titles({ maxMinutes: 30 })).toEqual(["lachs", "steak"]);
   });
 
+  it("takes the tag Schnell for half an hour where no time is printed", () => {
+    const quick = summary("wraps", { title: "Wraps", prepMinutes: null, tags: ["schnell"] });
+    const slow = summary("braten", { title: "Braten", prepMinutes: 50, tags: ["schnell"] });
+    const ids = (maxMinutes: number) =>
+      filterRecipes([quick, slow], { ...NO_FILTER, maxMinutes }).map((recipe) => recipe.id);
+    expect(ids(20)).toEqual([]);
+    expect(ids(30)).toEqual(["wraps"]);
+    // A printed time is a fact the tag does not overrule.
+    expect(ids(45)).toEqual(["wraps"]);
+  });
+
   it("combines everything that is set", () => {
     expect(titles({ diet: "vegetarisch", book: "Speed Cooking" })).toEqual(["lasagne"]);
     expect(matchesFilter(salmon, { ...NO_FILTER, favorites: true, diet: "fleisch" })).toBe(false);

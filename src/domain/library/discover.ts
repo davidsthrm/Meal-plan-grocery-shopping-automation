@@ -86,16 +86,13 @@ export function isMarked(recipe: RecipeSummary): boolean {
 }
 
 /**
- * What "Entdecken" offers of the library for a filter: the recipes nobody has marked yet, on
- * the shelves, in the directory and in every list a filter or a tile of it makes. The marked
- * ones have "Favoriten". Words typed into the search find every recipe, so that a favourite
- * is found by its name.
+ * What the shelves, the tabs and the tiles of "Entdecken" bring up: the recipes nobody has
+ * marked yet. The marked ones have "Favoriten". A filter and the words typed into the search
+ * go through the whole library instead: a vegetarian favourite was not under "Vegetarisch",
+ * and a recipe that was only wished for could be filtered nowhere on a phone (review of 29
+ * November 2026).
  */
-export function toDiscover(
-  recipes: readonly RecipeSummary[],
-  filter: RecipeFilter,
-): RecipeSummary[] {
-  if (filter.text.trim() !== "") return [...recipes];
+export function toDiscover(recipes: readonly RecipeSummary[]): RecipeSummary[] {
   return recipes.filter((recipe) => !isMarked(recipe));
 }
 

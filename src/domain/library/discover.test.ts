@@ -12,7 +12,7 @@ import {
   withHistory,
 } from "./discover";
 import { rank } from "../rank";
-import { filterRecipes, NO_FILTER } from "./filter";
+import { filterRecipes } from "./filter";
 import { summary } from "./testing";
 
 const categories = [
@@ -163,18 +163,8 @@ describe("toDiscover", () => {
   ];
   const ids = (list: { id: string }[]) => list.map((recipe) => recipe.id);
 
-  it("leaves favourites and wishes to their own page while browsing and filtering", () => {
-    expect(ids(toDiscover(marked, NO_FILTER))).toEqual(["steak"]);
-    expect(ids(toDiscover(marked, { ...NO_FILTER, category: "hauptgericht" }))).toEqual(["steak"]);
-  });
-
-  it("finds a favourite by its name", () => {
-    expect(ids(toDiscover(marked, { ...NO_FILTER, text: "Lasagne" }))).toEqual([
-      "lasagne",
-      "lachs",
-      "steak",
-    ]);
-    expect(ids(toDiscover(marked, { ...NO_FILTER, text: "  " }))).toEqual(["steak"]);
+  it("leaves favourites and wishes to their own page: the shelves bring up the others", () => {
+    expect(ids(toDiscover(marked))).toEqual(["steak"]);
   });
 });
 
