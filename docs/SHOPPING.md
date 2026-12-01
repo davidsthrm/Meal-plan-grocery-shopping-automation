@@ -556,7 +556,7 @@ specification of the receipt upload (not built yet).
   last wins, by `shopping_line_state.checked_changed_at`; a tick sent twice changes nothing,
   and a time in the future counts as now. Two people ticking never undo each other. The
   device shows its own tick over a page drawn before the server took it
-  (`shownChecked`, `WeekNotes.readAt`). Every tick on a note, also "Einkauf erledigt", goes
+  (`shownDecision`, `WeekNotes.readAt`). Every tick on a note, also "Einkauf erledigt", goes
   this way; the plain form is the fallback without scripts.
 - A purchase keeps what it covered: the plan's amount of the line when it was bought, as
   the device showed it (`shopping_line_state.covers`, sent with every tick and decision and

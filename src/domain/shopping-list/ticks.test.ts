@@ -1,14 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  enqueue,
-  forget,
-  KEEP_SENT_MS,
-  settle,
-  shownChecked,
-  shownTick,
-  waiting,
-  type Tick,
-} from "./ticks";
+import { enqueue, forget, KEEP_SENT_MS, settle, shownTick, waiting, type Tick } from "./ticks";
 
 const NOTE = "2026-10-12.supermarket";
 
@@ -91,49 +82,6 @@ describe("settle", () => {
   });
 });
 
-describe("shownChecked", () => {
-  const line = { note: NOTE, key: "milch@main" };
-
-  it("shows the page where the device has no tick of its own", () => {
-    expect(shownChecked([], line, { checked: true, renderedAt: 10 })).toBe(true);
-  });
-
-  it("shows a waiting tick, however new the page", () => {
-    expect(
-      shownChecked([tick("a", "milch@main", true, 5)], line, { checked: false, renderedAt: 50 }),
-    ).toBe(true);
-    expect(
-      shownChecked([tick("a", "milch@main", false, 5)], line, { checked: true, renderedAt: 50 }),
-    ).toBe(false);
-  });
-
-  it("shows a sent tick on a page drawn before the server took it", () => {
-    // The page was kept for the shop at 10; the tick reached the server at 20.
-    expect(
-      shownChecked([tick("a", "milch@main", true, 5, 20)], line, {
-        checked: false,
-        renderedAt: 10,
-      }),
-    ).toBe(true);
-  });
-
-  it("shows the page once it was drawn after the server took the tick", () => {
-    // Someone else opened the line again afterwards: the page knows, the device does not.
-    expect(
-      shownChecked([tick("a", "milch@main", true, 5, 20)], line, {
-        checked: false,
-        renderedAt: 30,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not mix up lines", () => {
-    expect(
-      shownChecked([tick("a", "eier@main", true, 5)], line, { checked: false, renderedAt: 1 }),
-    ).toBe(false);
-  });
-});
-
 describe("shownTick", () => {
   const line = { note: NOTE, key: "milch@main" };
 
@@ -145,6 +93,10 @@ describe("shownTick", () => {
   it("is none where the page says it", () => {
     expect(shownTick([], line, 10)).toBeNull();
     expect(shownTick([tick("a", "milch@main", true, 5, 20)], line, 30)).toBeNull();
+  });
+
+  it("does not mix up lines", () => {
+    expect(shownTick([tick("a", "eier@main", true, 5)], line, 1)).toBeNull();
   });
 });
 

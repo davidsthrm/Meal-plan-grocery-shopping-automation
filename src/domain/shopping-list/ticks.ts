@@ -85,24 +85,6 @@ export function settle(
     .map((tick) => (taken.has(tick.id) && tick.sentAt === null ? { ...tick, sentAt: now } : tick));
 }
 
-/**
- * Whether a line shows as ticked. The page says what the server knew when it was drawn
- * (`renderedAt`, by the server's clock). The device's own tick says more where the page
- * cannot know it yet: while the tick waits, or when the page is older than the moment the
- * server took it, as a page kept for the shop without a connection is.
- */
-export function shownChecked(
-  ticks: readonly Tick[],
-  line: Pick<Tick, "note" | "key">,
-  page: { checked: boolean; renderedAt: number },
-): boolean {
-  const wanted = lineOf(line);
-  const own = ticks.find((tick) => lineOf(tick) === wanted);
-  if (!own) return page.checked;
-  if (own.sentAt === null || own.sentAt > page.renderedAt) return own.checked;
-  return page.checked;
-}
-
 /** The decision a tick stands for. */
 export function decisionOfTick(tick: Pick<Tick, "checked" | "decision">): Decision {
   return tick.decision ?? (tick.checked ? { kind: "bought" } : { kind: "open" });
@@ -110,7 +92,9 @@ export function decisionOfTick(tick: Pick<Tick, "checked" | "decision">): Decisi
 
 /**
  * The device's own tick on a line where it says more than the page: while it waits, or
- * when the page is older than the moment the server took it. Null where the page says it.
+ * when the page is older than the moment the server took it, as a page kept for the shop
+ * without a connection is. The page says what the server knew when it was drawn
+ * (`renderedAt`, by the server's clock). Null where the page says it.
  */
 export function shownTick(
   ticks: readonly Tick[],
@@ -123,8 +107,8 @@ export function shownTick(
 }
 
 /**
- * What a line shows as decided, as `shownChecked` says whether it is ticked: the device's
- * own decision where the page cannot know it yet, otherwise the page's.
+ * What a line shows as decided: the device's own decision where the page cannot know it
+ * yet (`shownTick`), otherwise the page's.
  */
 export function shownDecision(
   ticks: readonly Tick[],

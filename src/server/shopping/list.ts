@@ -99,7 +99,7 @@ export interface WeekNotes {
   history: Map<string, PastChoice[]>;
   /**
    * When the notes were read, in milliseconds, taken before the first read: a tick the
-   * server took after it may be missing from them (`shownChecked`).
+   * server took after it may be missing from them (`shownDecision`).
    */
   readAt: number;
 }
