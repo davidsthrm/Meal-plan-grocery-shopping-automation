@@ -214,7 +214,9 @@ export default async function SettingsPage(props: PageProps<"/einstellungen">) {
         <h2 id="wochenplan" className="eyebrow">
           Wochenplan
         </h2>
-        <div className="mt-2 grid items-start gap-4 sm:grid-cols-2">
+        {/* One column that may shrink on a phone: with larger text the persons' field and its
+            button made it, and the page, wider than the screen (1 December 2026). */}
+        <div className="mt-2 grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
           <Link
             id="ziele"
             href="/woche/ziele"
@@ -238,7 +240,7 @@ export default async function SettingsPage(props: PageProps<"/einstellungen">) {
             <h3 id="personen" className="text-lg font-bold tracking-tight">
               Personen
             </h3>
-            <form action={saveFamilySize} className="mt-3 flex items-end gap-2">
+            <form action={saveFamilySize} className="mt-3 flex flex-wrap items-end gap-2">
               <FamilySizeField size={household.defaultServings} />
               <SubmitButton>Speichern</SubmitButton>
             </form>
