@@ -433,6 +433,40 @@ describe("suggestWeek", () => {
     expect(picks.map((pick) => pick.suggestion.recipe.id)).not.toContain("fisch0");
   });
 
+  it("plans nothing of a kind that is at its limit while another dish suits the meal", () => {
+    // A favourite in season scored more than the limit took off (+5 against -4): "Plan
+    // vervollständigen" planned a third meat dish beside plain vegetarian ones, and the week
+    // read "Fleisch 3, max. 2" (1 December 2026).
+    const tempting = {
+      proteinType: "red_meat" as const,
+      isFavorite: true,
+      season: { points: 4, fits: true, foods: ["Kürbis"] },
+    };
+    const meat = Array.from({ length: 6 }, (_, i) => summary(`braten${i}`, tempting));
+    const plain = Array.from({ length: 6 }, (_, i) => summary(`gemuese${i}`));
+    // The meat never cooked, the vegetables five weeks ago: nothing for or against them.
+    const history = new Map(plain.map((recipe) => [recipe.id, "2026-09-07"]));
+    for (const seed of ["a", "b", "c", "d", "e"]) {
+      const picks = suggestWeek([...meat, ...plain], week.slice(8, 12), {
+        ...context({ seed, history }),
+        balance: after("red_meat", "red_meat", "vegetarian", "vegetarian", "vegetarian", "fish"),
+      });
+      expect(picks, seed).toHaveLength(4);
+      expect(groups(picks).red_meat, seed).toBeUndefined();
+    }
+  });
+
+  it("plans a kind at its limit where nothing else suits the meal", () => {
+    const meat = Array.from({ length: 3 }, (_, i) =>
+      summary(`braten${i}`, { proteinType: "red_meat" }),
+    );
+    const picks = suggestWeek(meat, week.slice(12), {
+      ...context(),
+      balance: after("red_meat", "red_meat"),
+    });
+    expect(picks).toHaveLength(2);
+  });
+
   it("keeps to the limits when only a few dishes suit a workday evening", () => {
     // As in a small cookbook: pasta and rice for lunch, and only a salad, two fish, three
     // poultry and three meat dishes light and quick enough for a Monday evening. Filled from

@@ -266,7 +266,10 @@ are in [SHOPPING.md](SHOPPING.md).
   five. The household took the pale ideas shown before for planned meals.
 - "Plan vervollständigen" plans every open meal that is still to come at once. Those
   suggestions are chosen one after the other as if the earlier ones were accepted
-  (`suggestWeek`), so that the completed week meets the targets. Nothing is suggested twice
+  (`suggestWeek`), so that the completed week meets the targets. A kind at its limit
+  ("max. 2") is passed over while anything else suits the meal: weighed only as minus four
+  points, a meat favourite in season (plus five) won, and a completed week read "Fleisch 3,
+  max. 2" (1 December 2026, found by a browser test that failed now and then). Nothing is suggested twice
   in a week. A wish goes to the first meal it suits. A meal that could run out, with fewer
   suitable recipes left than meals still open, is chosen for before the others: filled from
   Monday on, the lunches took the salad and the fish of a small cookbook, and Thursday
