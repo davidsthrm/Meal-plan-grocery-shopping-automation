@@ -184,3 +184,20 @@ test("the statistics' arrows stand beside the period's name @webkit", async ({ p
   expect(box!.y).toBeLessThan(title!.y + title!.height);
   expect(box!.y + box!.height).toBeGreaterThan(title!.y);
 });
+
+test("a phone of 390 pixels with larger text scrolls no page sideways @webkit", async ({
+  page,
+}) => {
+  // On such an iPhone the logo's name pushed the account past the screen's edge, and
+  // Entdecken's "Schweinemedaillons" and the persons' field on Einstellungen did the same:
+  // every page then moved sideways under the finger (1 December 2026). The root's size is
+  // that of the phone's text size two steps up.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/woche", "/einkauf", "/rezepte", "/einstellungen"]) {
+    await page.goto(path);
+    await page.evaluate(() => (document.documentElement.style.fontSize = "21px"));
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: path })
+      .toBeLessThanOrEqual(390);
+  }
+});
