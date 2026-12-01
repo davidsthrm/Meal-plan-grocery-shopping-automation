@@ -38,6 +38,7 @@ import { noteName, PLACE_NAME, whenText } from "@/lib/list-text";
 import { hasErrandFrom, pagesForTheShop } from "@/lib/offline-pages";
 import { printRules } from "@/lib/note-paper";
 import { momentNow, today } from "@/lib/today";
+import { TICKS_WAITING_COOKIE } from "@/lib/tick-sync";
 import { PANES_COOKIE } from "@/lib/wide-screen";
 import { requireHousehold } from "@/server/auth";
 import { loadShoppingNotes, rollOnErrands, type NoteList } from "@/server/shopping/list";
@@ -86,7 +87,10 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   // A note not shopped by the evening of its day goes on to the next day (`rollOn`), before
   // the page shows it: on the week the page opens on, which holds the running week's notes,
   // and the week before, whose notes may not have been looked at since their evening.
-  const opening = week === thisWeek || week === running;
+  // Not while ticks of this device wait for the server: made offline in the shop, they
+  // would stay on the note it moved away from.
+  const ticksWaiting = (await cookies()).get(TICKS_WAITING_COOKIE)?.value === "1";
+  const opening = (week === thisWeek || week === running) && !ticksWaiting;
   const before = addDays(running, -7);
   const [first, weekBefore] = await Promise.all([
     read(),

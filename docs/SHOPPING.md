@@ -316,7 +316,9 @@ specification of the receipt upload (not built yet).
   a line bought goes by its own rule (`placeRests`). It is done when Einkauf opens on the
   week it opens on, for that week's notes, the running week's and the week before's,
   before the page shows them, and the page reads them again: no job runs at 21:00. A
-  second run finds nothing left and writes nothing.
+  second run finds nothing left and writes nothing. Nothing moves on while the device has
+  ticks waiting for the server (`TICKS_WAITING_COOKIE`): made offline in the shop, they
+  would stay on the note it left.
 
 ## When an errand is done, and the order of the notes
 

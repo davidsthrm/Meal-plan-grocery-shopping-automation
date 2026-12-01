@@ -16,11 +16,18 @@ import {
   type Settled,
   type ShownLine,
 } from "@/domain/shopping-list/ticked-last";
-import { shownDecision, shownTick, type Tick } from "@/domain/shopping-list/ticks";
+import { shownDecision, shownTick, waiting, type Tick } from "@/domain/shopping-list/ticks";
 import type { Covers } from "@/domain/shopping-list/types";
 import { OWN_CHANGE } from "@/lib/live-refresh";
 import { indexedDbTickStore } from "@/lib/tick-store";
-import { syncText, TickQueue, type Answer, type Snapshot, type TickStore } from "@/lib/tick-sync";
+import {
+  syncText,
+  TICKS_WAITING_COOKIE,
+  TickQueue,
+  type Answer,
+  type Snapshot,
+  type TickStore,
+} from "@/lib/tick-sync";
 import { TickIcon } from "./icons";
 import { useOnline } from "./connection";
 
@@ -90,6 +97,13 @@ function tickQueue(): TickQueue {
     send,
   );
   shared = queue;
+  // Said to the server too, which then moves no note on before they have arrived.
+  queue.subscribe(() => {
+    document.cookie =
+      waiting(queue.get().ticks).length > 0
+        ? `${TICKS_WAITING_COOKIE}=1; path=/; max-age=${7 * 24 * 3600}; samesite=lax`
+        : `${TICKS_WAITING_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  });
   const retry = () => {
     if (document.visibilityState === "visible") void queue.flush();
   };
