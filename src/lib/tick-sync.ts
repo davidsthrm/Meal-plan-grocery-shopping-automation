@@ -7,6 +7,13 @@ import { BATCH, enqueue, forget, settle, waiting, type Tick } from "@/domain/sho
  * test alike.
  */
 
+/**
+ * Set while ticks of this device wait for the server, so that the server can see it before
+ * the page's scripts have read them: Einkauf then moves no note on to the next day
+ * (`rollOnErrands`), which would leave ticks made offline in the shop on the note it left.
+ */
+export const TICKS_WAITING_COOKIE = "haekchen-warten";
+
 /** Where the ticks are kept between two visits: IndexedDB in the browser. */
 export interface TickStore {
   read(): Promise<Tick[]>;

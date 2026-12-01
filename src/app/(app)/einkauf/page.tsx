@@ -23,6 +23,7 @@ import {
 } from "@/domain/dates";
 import { familyName } from "@/domain/family";
 import { groupAtHome, type AtHomeGroup } from "@/domain/shopping-list/at-home";
+import { ROLL_ON_FROM } from "@/domain/shopping-list/roll-on";
 import { marketsOfNote, namesText } from "@/domain/shopping-list/supermarkets";
 import { noteId } from "@/domain/shopping-list/trips";
 import {
@@ -37,9 +38,10 @@ import { noteName, PLACE_NAME, whenText } from "@/lib/list-text";
 import { hasErrandFrom, pagesForTheShop } from "@/lib/offline-pages";
 import { printRules } from "@/lib/note-paper";
 import { momentNow, today } from "@/lib/today";
+import { TICKS_WAITING_COOKIE } from "@/lib/tick-sync";
 import { PANES_COOKIE } from "@/lib/wide-screen";
 import { requireHousehold } from "@/server/auth";
-import { loadShoppingNotes, type NoteList } from "@/server/shopping/list";
+import { loadShoppingNotes, rollOnErrands, type NoteList } from "@/server/shopping/list";
 import { loadOwnRestock } from "@/server/shopping/restock";
 import { createSessionClient } from "@/server/supabase/server";
 import { buyAfterAll } from "./actions";
@@ -76,15 +78,39 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   // note picked up: on a wide screen the notes lie next to it.
   const readRunning = week === thisWeek && week !== running;
   const db = await createSessionClient();
+  const read = () =>
+    Promise.all([
+      loadShoppingNotes(db, household, week),
+      loadOwnRestock(now),
+      readRunning ? loadShoppingNotes(db, household, running).then((each) => each.notes) : [],
+    ] as const);
+  // A note not shopped by the evening of its day goes on to the next day (`rollOn`), before
+  // the page shows it: on the week the page opens on, which holds the running week's notes,
+  // and the week before, whose notes may not have been looked at since their evening.
+  // Not while ticks of this device wait for the server: made offline in the shop, they
+  // would stay on the note it moved away from.
+  const ticksWaiting = (await cookies()).get(TICKS_WAITING_COOKIE)?.value === "1";
+  const opening = (week === thisWeek || week === running) && !ticksWaiting;
+  const before = addDays(running, -7);
+  const [first, weekBefore] = await Promise.all([
+    read(),
+    opening && addDays(before, 6) >= ROLL_ON_FROM
+      ? loadShoppingNotes(db, household, before).then((each) => each.notes)
+      : [],
+  ]);
+  const rolled =
+    opening &&
+    (await rollOnErrands(
+      db,
+      household,
+      [...weekBefore, ...first[2], ...first[0].notes],
+      first[0].supermarkets,
+    ));
   const [
     { notes, atHome, index, members, supermarkets, readAt, choices, history },
     noted,
     runningNotes,
-  ] = await Promise.all([
-    loadShoppingNotes(db, household, week),
-    loadOwnRestock(now),
-    readRunning ? loadShoppingNotes(db, household, running).then((read) => read.notes) : [],
-  ]);
+  ] = rolled ? await read() : first;
   // The notes of the running week are kept on the device for the shop, and the next errand
   // with them when it lies in the week after. From Saturday on the week ahead keeps today's
   // notes of the running week with its own.
