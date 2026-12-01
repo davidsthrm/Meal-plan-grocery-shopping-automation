@@ -88,7 +88,7 @@ import {
 import { fromPlan } from "@/lib/origin";
 import { hourNow, today } from "@/lib/today";
 import { loadSelf, requireHousehold } from "@/server/auth";
-import { loadLibrary } from "@/server/library";
+import { loadLibrary, mealToCook } from "@/server/library";
 import { loadSeasonalFoods, withSeason } from "@/server/season";
 import { isSaved, loadExtras, loadHistory, loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
@@ -148,18 +148,21 @@ export default async function WeekPage(props: PageProps<"/woche">) {
   const draw = Math.max(0, Math.floor(Number(one(params.v)) || 0));
   const placingId = one(params.rezept) ?? null;
 
-  const [library, seasonal, slots, nextSlots, history, extras, saved, self] = await Promise.all([
-    libraryRead,
-    seasonalRead,
-    // The running week was read already.
-    week === running ? runningSlots : loadWeek(db, week),
-    // Leftovers of Sunday's dinner can be eaten in the next week.
-    loadWeek(db, addDays(week, 7)),
-    loadHistory(db, week),
-    loadExtras(db, week),
-    isSaved(db, week),
-    loadSelf(),
-  ]);
+  const [library, seasonal, slots, nextSlots, history, extras, saved, self, cooking] =
+    await Promise.all([
+      libraryRead,
+      seasonalRead,
+      // The running week was read already.
+      week === running ? runningSlots : loadWeek(db, week),
+      // Leftovers of Sunday's dinner can be eaten in the next week.
+      loadWeek(db, addDays(week, 7)),
+      loadHistory(db, week),
+      loadExtras(db, week),
+      isSaved(db, week),
+      loadSelf(),
+      // "Kochen" on the card "Heute", for the meal that comes next.
+      mealToCook(db, runningSlots, now, hourNow()),
+    ]);
   // Whoever opens the plan is greeted by the name they gave themselves, if they gave one.
   const greeting = firstName(self.name);
   const recipeOf = new Map(library.recipes.map((recipe) => [recipe.id, recipe]));
@@ -420,7 +423,14 @@ export default async function WeekPage(props: PageProps<"/woche">) {
             {title}
             {weekNav}
           </div>
-          <Today now={now} week={week} slots={runningSlots} recipeOf={recipeOf} dated={!greeting} />
+          <Today
+            now={now}
+            week={week}
+            slots={runningSlots}
+            recipeOf={recipeOf}
+            dated={!greeting}
+            cooking={cooking}
+          />
         </div>
       ) : (
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:contents">

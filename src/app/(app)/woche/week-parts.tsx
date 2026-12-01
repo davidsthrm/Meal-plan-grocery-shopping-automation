@@ -62,6 +62,7 @@ export function Today({
   dated,
   phone = false,
   change,
+  cooking = null,
 }: {
   now: IsoDate;
   /** The week the page shows, which the recipes named here lead back to. */
@@ -81,6 +82,8 @@ export function Today({
    * "Ändern" on a phone.
    */
   change?: (meal: Meal, slot: PlanSlot | undefined, name: ReactNode, held: ReactNode) => ReactNode;
+  /** Today's meal that comes next, where it is cooked from one recipe with steps. */
+  cooking?: Meal | null;
 }) {
   const monday = mondayOf(now);
   const weekend = todayAndWeekend(now).slice(1);
@@ -95,18 +98,45 @@ export function Today({
     const held =
       slot?.kind === "recipes" ? (
         <ul className="mt-0.5 space-y-1">
-          {slot.items.map((item) => (
-            <li key={item.recipeId}>
+          {slot.items.map((item) => {
+            const recipe = recipeOf.get(item.recipeId);
+            const title = (
               <KindTitle
-                recipe={recipeOf.get(item.recipeId)}
+                recipe={recipe}
                 id={item.recipeId}
                 week={week}
                 day={date}
                 size={size}
                 servings={{ planned: item.servings, extra: slot.extra }}
               />
-            </li>
-          ))}
+            );
+            if (date !== now || which !== cooking) return <li key={item.recipeId}>{title}</li>;
+            // The meal that comes next: its cooking view, for as many as it is planned for.
+            // Beside the dish, and under it where the card is too narrow for both. Green words
+            // on the green's pastel: the screen's one green button stays "Speichern".
+            const cooked = cookedServings(
+              item.servings,
+              slot.extra,
+              (recipe?.servings?.unit ?? null) === null,
+            );
+            return (
+              <li
+                key={item.recipeId}
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2"
+              >
+                <div className="min-w-0 flex-[1_1_9rem]">{title}</div>
+                <Link
+                  href={`/rezepte/${item.recipeId}${fromPlan(week, date, cooked)}#kochen`}
+                  prefetch
+                  transitionTypes={[FORWARD]}
+                  className="btn shrink-0 bg-accent-soft text-accent"
+                  aria-label={`${recipe?.title ?? "Rezept"} kochen`}
+                >
+                  Kochen
+                </Link>
+              </li>
+            );
+          })}
           {(slot.foods?.length ?? 0) > 0 && (
             <li className="text-sm">
               <span className="text-muted">Dazu: </span>
