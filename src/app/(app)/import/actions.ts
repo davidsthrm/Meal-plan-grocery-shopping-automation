@@ -6,7 +6,6 @@ import { isIsoDate, mondayOf } from "@/domain/dates";
 import { reviewInput, type ReviewErrors, type ReviewInput } from "@/domain/import/review-input";
 import type { Meal } from "@/domain/plan";
 import { requireHousehold } from "@/server/auth";
-import { must } from "@/server/catalog";
 import { addPages, createBatch, deleteBatch, type UploadTarget } from "@/server/import/batch";
 import { placeForMeal } from "@/server/import/for-meal";
 import { decideProposals, type ProposalDecision } from "@/server/import/proposals";
@@ -16,6 +15,7 @@ import {
   readPageAsRecipe,
   rereadWithNeighbour,
 } from "@/server/import/review";
+import { loadWaiting, reviewOrder } from "@/server/import/review-queue";
 import { createSessionClient } from "@/server/supabase/server";
 
 /** Upper bound for one batch, to keep a slip of the finger from uploading a whole camera roll. */
@@ -51,21 +51,14 @@ export async function startBatch(
   return { batchId, targets };
 }
 
-/** Where to go after a recipe is dealt with: the next one waiting, or back to the batch. */
+/**
+ * Where to go after a recipe is dealt with: the next one waiting, in the order this device
+ * chose (`reviewOrder`), or back to the batch.
+ */
 async function nextInQueue(batchId: string): Promise<string> {
   const db = await createSessionClient();
-  const waiting = must(
-    await db
-      .from("import_job")
-      .select("id")
-      .eq("status", "needs_review")
-      .not("recipe_id", "is", null)
-      .order("created_at")
-      .order("position")
-      .limit(1),
-    "load review queue",
-  );
-  return waiting[0] ? `/import/pruefen/${waiting[0].id}` : `/import/${batchId}`;
+  const [next] = await loadWaiting(db, await reviewOrder());
+  return next ? `/import/pruefen/${next.id}` : `/import/${batchId}`;
 }
 
 export async function submitReview(

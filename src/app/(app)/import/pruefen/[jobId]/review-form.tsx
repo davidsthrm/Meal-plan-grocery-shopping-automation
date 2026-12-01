@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { IngredientRows, rowsToLines, toRows } from "@/components/ingredient-rows";
 import { StepsField } from "@/components/steps-field";
 import { typedSteps } from "@/domain/import/steps";
@@ -27,13 +27,22 @@ interface Props {
   review: Review;
   /** How many recipes wait for review, this one included. */
   waiting: number;
+  /** Which recipes come first: the oldest, the newest, or a cookbook's. */
+  orderChoice: ReactNode;
   ingredientNames: string[];
   /** Normalised names and synonyms of the catalog, to tell at once whether a name is known. */
   knownNames: string[];
   units: string[];
 }
 
-export function ReviewForm({ review, waiting, ingredientNames, knownNames, units }: Props) {
+export function ReviewForm({
+  review,
+  waiting,
+  orderChoice,
+  ingredientNames,
+  knownNames,
+  units,
+}: Props) {
   const [title, setTitle] = useState(review.hasTitle ? review.title : "");
   const [sourceBook, setSourceBook] = useState(review.sourceBook);
   const [sourcePage, setSourcePage] = useState(review.sourcePage?.toString() ?? "");
@@ -94,14 +103,17 @@ export function ReviewForm({ review, waiting, ingredientNames, knownNames, units
 
   return (
     <div className="mx-auto max-w-6xl">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold">Rezept prüfen</h1>
-        <p className="text-muted">
-          {waiting === 1 ? "Das letzte in der Liste" : `Noch ${waiting} in der Liste`} ·{" "}
-          <Link href={`/import/${review.batchId}`} className="font-semibold text-accent">
-            zum Stapel
-          </Link>
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-muted">
+            {waiting === 1 ? "Das letzte in der Liste" : `Noch ${waiting} in der Liste`} ·{" "}
+            <Link href={`/import/${review.batchId}`} className="font-semibold text-accent">
+              zum Stapel
+            </Link>
+          </p>
+          {waiting > 1 && orderChoice}
+        </div>
       </div>
 
       {general.length > 0 && (
