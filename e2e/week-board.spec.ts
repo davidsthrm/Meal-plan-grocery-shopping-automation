@@ -88,10 +88,18 @@ test("a click anywhere on a meal opens its pane beside the week, and so do a rig
   await expect(page).toHaveURL(/\/woche/);
   // At the right edge, from the week's top (higher where its rows need it) to the screen's
   // foot; the week ends where it begins.
-  const side = (await pane.boundingBox())!;
+  // Measured once it has come in: in its first frames, after a meal was planned through the
+  // chooser, a box of another height stood there for about 130 ms (1 December 2026).
   const screen = page.viewportSize()!;
-  expect(side.x + side.width).toBeGreaterThan(screen.width - 2);
-  expect(Math.abs(side.y + side.height - screen.height)).toBeLessThan(2);
+  await expect
+    .poll(async () => {
+      const box = (await pane.boundingBox())!;
+      return (
+        Math.abs(box.y + box.height - screen.height) < 2 && box.x + box.width > screen.width - 2
+      );
+    })
+    .toBe(true);
+  const side = (await pane.boundingBox())!;
   const sheet = page.locator(".week-sheet");
   expect(side.y).toBeLessThanOrEqual((await sheet.boundingBox())!.y + 2);
   await expect
