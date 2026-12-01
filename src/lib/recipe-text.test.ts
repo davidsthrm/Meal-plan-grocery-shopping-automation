@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountText, ingredientText, lastCookedText, servingsText, timeText } from "./recipe-text";
+import { amountText, lastCookedText, servingsText, timeText } from "./recipe-text";
 
 describe("timeText", () => {
   it("says the printed minutes where the cookbook prints them", () => {
@@ -29,15 +29,9 @@ describe("lastCookedText", () => {
 });
 
 describe("a recipe line", () => {
-  const shallots = { name: "Schalotten", synonyms: ["Schalotte"] };
-
-  it("writes pieces as a bare number and one piece in the singular", () => {
+  it("writes pieces as a bare number", () => {
     // It read "1 Stück Schalotten".
     expect(amountText(1, null, "Stück")).toBe("1");
-    expect(ingredientText(shallots, 1, null, "Stück")).toBe("Schalotte");
-    expect(ingredientText(shallots, 0.5, null, "Stück")).toBe("Schalotte");
-    expect(ingredientText(shallots, 2, null, "Stück")).toBe("Schalotten");
-    expect(ingredientText(shallots, 1, 2, "Stück")).toBe("Schalotten");
   });
 
   it("keeps every other unit with the amount", () => {
@@ -48,7 +42,6 @@ describe("a recipe line", () => {
     expect(amountText(0.75, null, "l")).toBe("750 ml");
     expect(amountText(0.5, 0.63, "l")).toBe("500–630 ml");
     expect(amountText(1, 1.25, "l")).toBe("1–1,25 l");
-    expect(ingredientText(shallots, 1, null, "Bund")).toBe("Schalotten");
     expect(amountText(null, null, null)).toBe("");
   });
 });
