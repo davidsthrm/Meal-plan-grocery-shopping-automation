@@ -777,6 +777,8 @@ summary,
    */
   .cook-step {
     position: relative;
+    /* The times in a step lie above its button, and below the view's head and foot. */
+    isolation: isolate;
     display: flex;
     width: 100%;
     gap: 0.9rem;
@@ -835,17 +837,31 @@ summary,
     background: var(--color-accent);
     color: var(--color-accent-ink);
   }
-  /* Back and forward stay at the foot of the screen, clear of the iPhone's home bar. */
+  /*
+   * Back and forward stay at the foot of the screen, clear of the iPhone's home bar, with the
+   * running timers above them. The foot keeps the home bar's room itself: with the view's own
+   * padding there as well, the buttons stood 80 points above the screen's edge and the steps
+   * scrolled on beneath them (1 December 2026).
+   */
+  .cook-view {
+    padding-bottom: 0;
+  }
   .cook-foot {
     position: sticky;
     bottom: 0;
+    z-index: 2;
     display: flex;
+    flex-direction: column;
     gap: 0.6rem;
     padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--color-line);
-    background: color-mix(in srgb, var(--color-paper) 82%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(170%);
-    backdrop-filter: blur(18px) saturate(170%);
+    /* Solid paper: a step's words showing through the frosted foot read as lying on the
+       buttons. */
+    background: var(--color-paper);
+  }
+  .cook-moves {
+    display: flex;
+    gap: 0.6rem;
   }
   .cook-foot .btn {
     min-height: 3.4rem;
