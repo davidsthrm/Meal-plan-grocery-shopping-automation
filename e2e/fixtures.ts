@@ -741,6 +741,55 @@ export async function planHistory(weeks = 6): Promise<void> {
   }
 }
 
+/**
+ * One more recipe that waits to be checked, in a batch of its own made now, so after the
+ * one `resetImportData` makes: for the order of "Prüfen". It needs nothing decided but its
+ * check.
+ */
+export async function addWaitingRecipe(title: string, book: string): Promise<string> {
+  const household = await testHousehold();
+  const batch = check(
+    await db
+      .from("import_batch")
+      .insert({ household_id: household, source_book: book, grouped_at: new Date().toISOString() })
+      .select("id")
+      .single(),
+    "create batch",
+  );
+  const recipe = check(
+    await db
+      .from("recipe")
+      .insert({
+        household_id: household,
+        title,
+        source_book: book,
+        servings_min: 4,
+        servings_max: 4,
+        status: "needs_review",
+      })
+      .select("id")
+      .single(),
+    "create waiting recipe",
+  );
+  const job = check(
+    await db
+      .from("import_job")
+      .insert({
+        household_id: household,
+        batch_id: batch.id,
+        status: "needs_review",
+        page_ids: [],
+        photo_paths: [],
+        recipe_id: recipe.id,
+        issues: [],
+      })
+      .select("id")
+      .single(),
+    "create waiting job",
+  );
+  return job.id;
+}
+
 /** Batches as the import page lists them, without photos: only their sources matter. */
 export async function addBatches(
   batches: { book: string | null; edition?: string | null }[],
