@@ -492,9 +492,12 @@ summary,
    * last one. A word that still does not fit breaks anywhere, as the last resort. Plain
    * `hyphens: auto` broke "Gemüse-Lasa-gne" and "Currysah-ne" (audit, 24 November 2026).
    * A line of a shopping note breaks the same way: "Frühlingszwiebeln" did not, and pushed
-   * the line's signs out of their column on a phone (`.swipe-row`, same audit).
+   * the line's signs out of their column on a phone (`.swipe-row`, same audit). The recipe
+   * of the day on Entdecken too: "Schweinemedaillons" made the page wider than a phone with
+   * larger text, which then scrolled sideways (1 December 2026).
    */
   .dish-name,
+  .featured-title,
   .tick-text,
   .store-text {
     overflow-wrap: break-word;
@@ -1046,6 +1049,22 @@ summary,
     :root {
       --tabbar-height: calc(3rem + max(0px, env(safe-area-inset-bottom) - 0.5rem));
       --screen-foot: var(--tabbar-height);
+    }
+    /*
+     * The logo takes the room the Merkzettel and the account leave, and its name goes where
+     * that is too little for it: measured in the writing's size, which follows the phone's
+     * text size. A width in pixels (380) let the name push the account off a 390-pixel
+     * iPhone with larger text, and the whole page scrolled sideways (1 December 2026).
+     */
+    .brand {
+      flex: 1;
+      min-width: 0;
+      container-type: inline-size;
+    }
+    @container (width < 10rem) {
+      .brand-name {
+        display: none;
+      }
     }
     .app-header > .sections {
       position: fixed;
