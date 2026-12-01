@@ -284,10 +284,15 @@ The paper metaphors in motion:
   reaches over the whole row (`.cook-step-pick`) and the words lie above it (25 November
   2026).
 - A running timer is a pill as wide as its content, the step's number, the time left in
-  figures of one width and a cross (`.cook-timer`). The cooking view's timers stand in its
-  header beside the title from the `tablet` width on, under it on a phone, never as a band
-  across a laptop's screen. An ended one is the amber, solid, with "Aus" in place of the
-  cross and the whole pill one button.
+  figures of one width and a cross (`.cook-timer`). The cooking view's timers stand at its
+  foot, above "Zurück" and "Weiter", by the thumb; in the header, where they stood first,
+  each new one pushed the steps down (1 December 2026). An ended one is the amber, solid,
+  with "Aus" in place of the cross and the whole pill one button.
+- The cooking view's foot (`.cook-foot`) keeps the iPhone's home bar's room itself and lies
+  above the steps' times (`.cook-step` isolates them): with the view's own padding there as
+  well, the buttons stood 80 points above the screen's edge, the steps scrolled on beneath
+  them, and a time in a step was drawn over "Weiter" (1 December 2026). It is solid paper:
+  the steps showing through a frosted foot read as lying on the buttons.
 - What is done with the recipes ticked in "Alle Rezepte" is a bar at the foot of the screen
   that opens upwards (`.selection-bar`, `SelectionBar`), out of sight while nothing is
   ticked. It is put directly into the body: every page comes in with a transform (`page-in`),
