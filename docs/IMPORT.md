@@ -120,6 +120,15 @@ measurements. Checking the whole library is in
   ([ARCHITECTURE.md](ARCHITECTURE.md#phone-ipad-and-laptop)).
 - Review (`/import/pruefen`) shows photo and fields side by side. Everything typed is checked
   again on the server by `readReview`. Approving replaces the recipe's lines.
+- The waiting recipes come one after the other in an order the device keeps ("Reihenfolge"
+  beside the count, cookie `pruefen-reihenfolge`, `orderReview`): "Älteste zuerst", as
+  before, the oldest batch first and a batch in its pages' order; "Neueste zuerst", the
+  newest batch first, its pages still in their order; or one cookbook's recipes first, each
+  book named with how many wait from it, and then the others oldest first. Chosen, the first
+  recipe in it opens, and after each check the next one in it. Asked for on 29 November and
+  built on 1 December 2026: a cookbook is imported at a time, and the household wanted to
+  check a book's recipes, or the newest, without going through the older ones first. The
+  waiting recipes are read page by page (`allRows`).
 - Checking the whole library ("Prüfen" on the import page) and duplicates: see
   [RECIPES.md](RECIPES.md#looking-after-the-library-prüfen-and-duplicates).
 
