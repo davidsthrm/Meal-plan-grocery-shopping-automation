@@ -66,17 +66,6 @@ const LIKE_AT_LEAST = 3;
 /** A cookbook with fewer recipes nobody marked is no cookbook of the day. */
 const BOOK_AT_LEAST = 6;
 
-export const SEASONS = ["fruehling", "sommer", "herbst", "winter"] as const;
-export type Season = (typeof SEASONS)[number];
-
-/** The season a day belongs to, by the calendar: spring starts in March. */
-export function seasonOf(date: IsoDate): Season {
-  const month = Number(date.slice(5, 7));
-  if (month >= 3 && month <= 5) return "fruehling";
-  if (month >= 6 && month <= 8) return "sommer";
-  return month >= 9 && month <= 11 ? "herbst" : "winter";
-}
-
 /**
  * Whether the household has marked a recipe: a favourite, or one someone wants to cook. Those
  * have the page "Favoriten"; the shelves bring up the others.

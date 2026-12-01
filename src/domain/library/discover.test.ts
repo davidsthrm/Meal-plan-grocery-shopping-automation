@@ -6,7 +6,6 @@ import {
   discover,
   isMarked,
   recipeOfTheDay,
-  seasonOf,
   themes,
   toDiscover,
   withHistory,
@@ -165,16 +164,6 @@ describe("toDiscover", () => {
 
   it("leaves favourites and wishes to their own page: the shelves bring up the others", () => {
     expect(ids(toDiscover(marked))).toEqual(["steak"]);
-  });
-});
-
-describe("seasonOf", () => {
-  it("goes by the calendar", () => {
-    expect(seasonOf("2026-03-01")).toBe("fruehling");
-    expect(seasonOf("2026-08-31")).toBe("sommer");
-    expect(seasonOf("2026-10-12")).toBe("herbst");
-    expect(seasonOf("2026-12-24")).toBe("winter");
-    expect(seasonOf("2027-02-28")).toBe("winter");
   });
 });
 
