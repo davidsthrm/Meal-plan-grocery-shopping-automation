@@ -351,7 +351,12 @@ after.
   the marked recipes with their heart among the others (since 1 December 2026): until then a
   filter left out every favourite, so a vegetarian favourite was not under "Vegetarisch" and
   a recipe that was only wished for could be filtered nowhere on a phone (review of 29
-  November 2026). The counts beside the choices count the whole library too. There is no directory of every filter as tiles any more:
+  November 2026). The counts beside the choices count the whole library too, and so do the
+  themes' counts. A tab is the answer to "Art": a choice made on a tab stays inside its
+  category, counts there, and leads to the list with both; until 1 December 2026 the first
+  choice dropped the tab, and "Vegetarisch" tapped inside "Suppe & Eintopf" listed every
+  category (same review). Words typed on a tab still search the whole library. There is no
+  directory of every filter as tiles any more:
   it repeated the panel, and its names were cut off (October 2026). A library of up to
   thirty recipes is also shown whole.
 - "+ Rezept" (`NewRecipeLink`), the one green button, ends the row of the search and the
