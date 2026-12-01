@@ -37,7 +37,7 @@ export type LineStatus =
   /** Only handwritten, with no explanation. */
   | "missing";
 
-export interface ComparedLine {
+interface ComparedLine {
   shop: string;
   raw: string;
   /** Catalog name the handwritten line resolves to. */
@@ -46,7 +46,7 @@ export interface ComparedLine {
   detail: string | null;
 }
 
-export interface SampleWeek {
+interface SampleWeek {
   slots: PlanSlot[];
   lines: ShoppingLine[];
   view: ListView;

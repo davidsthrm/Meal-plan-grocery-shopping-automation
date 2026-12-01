@@ -12,7 +12,7 @@ import type { ShoppingLine } from "./types";
  */
 
 /** The hour of its day after which an errand nobody went on counts as not done. */
-export const ROLL_ON_HOUR = 21;
+const ROLL_ON_HOUR = 21;
 
 /**
  * The first day whose notes roll on. The notes before it were shopped, or not, by the old
@@ -46,7 +46,7 @@ export function rollOnDay(date: IsoDate, now: HouseholdNow): IsoDate | null {
  * What goes on: the lines of a note (`lines`) to the note of `to` at the same place, and
  * with `whole` the errand itself, as "An einem anderen Tag einkaufen" moves it.
  */
-export interface Roll {
+interface Roll {
   from: ShoppingTrip;
   to: IsoDate;
   lines: ShoppingLine[];

@@ -12,7 +12,7 @@
  */
 
 /** What this needs of the browser's history. */
-export interface BrowserHistory {
+interface BrowserHistory {
   /** The path of the address shown, without what follows a "?" or a "#". */
   path(): string;
   /** The mark of the entry shown: how many layers' entries it is, or null for a page's own. */

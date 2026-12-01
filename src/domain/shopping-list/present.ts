@@ -136,7 +136,7 @@ function sameAmount(a: Amount | null, b: Amount | null): boolean {
 }
 
 /** The key of what is needed beyond a purchase: "ingwer@main+250g". */
-export function restKey(key: string, covers: Amount | null): string {
+function restKey(key: string, covers: Amount | null): string {
   return `${key}+${covers ? `${covers.quantity}${covers.unit}` : ""}`;
 }
 
