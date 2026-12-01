@@ -390,6 +390,34 @@ test("the cooking view has its own buttons, not the recipe page's", async ({ pag
   await expect(cooking.getByRole("button", { name: "Weiter" })).toHaveCSS("font-size", "19px");
 });
 
+test("the cooking view's buttons stand at the screen's foot, above the steps' times @webkit", async ({
+  page,
+}) => {
+  const { cooking } = await cookSoup(page);
+  const height = page.viewportSize()!.height;
+  const foot = cooking.locator(".cook-foot");
+  // The foot reaches the screen's edge: with the view's padding as well, the buttons stood
+  // 80 points above it on an iPhone and the steps scrolled on beneath them.
+  await expect
+    .poll(async () => (await foot.boundingBox())!.y + (await foot.boundingBox())!.height)
+    .toBeCloseTo(height, 0);
+  // A time in a step scrolled behind the foot lies under it, not over the buttons.
+  const time = cooking.getByRole("button", { name: "Timer 20 Minuten starten" });
+  const box = (await foot.boundingBox())!;
+  await time.evaluate((element, top) => {
+    const scroller = element.closest("dialog")!;
+    scroller.scrollTop += element.getBoundingClientRect().top - top - 4;
+  }, box.y + 20);
+  const at = (await time.boundingBox())!;
+  // A screen tall enough for the whole recipe has nothing behind its foot.
+  test.skip(at.y + at.height / 2 < box.y, "the recipe fits the screen");
+  const above = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x, y)?.closest(".cook-time, .cook-foot")?.className,
+    [at.x + at.width / 2, at.y + at.height / 2],
+  );
+  expect(above).toContain("cook-foot");
+});
+
 /** The cooking view of the Kartoffelsuppe, whose second step cooks "20 Minuten". */
 async function cookSoup(page: Page) {
   await page.goto("/rezepte?q=kartoffelsuppe");
@@ -399,7 +427,7 @@ async function cookSoup(page: Page) {
   return { cooking, timers: cooking.getByRole("list", { name: "Timer" }) };
 }
 
-test("a time in a step starts a timer at the top, which stays from step to step @webkit", async ({
+test("a time in a step starts a timer at the foot, which stays from step to step @webkit", async ({
   page,
 }) => {
   await page.clock.install();
@@ -416,15 +444,13 @@ test("a time in a step starts a timer at the top, which stays from step to step 
   await page.clock.runFor("01:05");
   await expect(timers.getByRole("timer")).toHaveText("18:55");
 
-  // As wide as it is, and on a wide screen beside the title, not a band across it.
+  // As wide as it is, just above the buttons at the foot: at the top it pushed the steps down
+  // each time one started (1 December 2026).
   const chip = (await timers.getByRole("listitem").boundingBox())!;
   expect(chip.width).toBeLessThan(250);
-  if (page.viewportSize()!.width >= 736) {
-    const done = (await cooking
-      .getByRole("button", { name: "Fertig", exact: true })
-      .boundingBox())!;
-    expect(Math.abs(chip.y + chip.height / 2 - (done.y + done.height / 2))).toBeLessThan(30);
-  }
+  const back = (await cooking.getByRole("button", { name: "Zurück" }).boundingBox())!;
+  expect(chip.y + chip.height).toBeLessThanOrEqual(back.y);
+  expect(back.y - (chip.y + chip.height)).toBeLessThan(40);
 
   await cooking.getByRole("button", { name: "Erster Schritt" }).click();
   await cooking.getByRole("button", { name: "Weiter" }).click();
