@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { stepAfter, stepText } from "@/domain/cooking";
+import { startTimer, type Timer } from "@/domain/timers";
 import { useBackCloses } from "./back-closes";
+import { CookTimers, TimedWords } from "./cook-timers";
 import { TickIcon } from "./icons";
 import { ScaledStep, useScaledLine, useServingsText, type RecipeLine } from "./servings-scale";
 import { leaveSheet } from "./sheet";
@@ -14,7 +16,8 @@ import { useWakeLock } from "./wake-lock";
  * and "Zurück" large at the foot for a hand that is not clean. The screen stays on. On an
  * iPad the ingredients stand beside the steps. A link to "#kochen" opens it too; it needs
  * scripts, and without them the recipe page itself is there. Nothing of it is stored. Its
- * amounts are those of the stepper on the recipe page (`ServingsScale`).
+ * amounts are those of the stepper on the recipe page (`ServingsScale`). A time in a step
+ * starts a timer (`CookTimers`); they end with the view, which asks before it closes.
  */
 export function CookView({
   title,
@@ -33,10 +36,25 @@ export function CookView({
   const [open, setOpen] = useState(false);
   const [ready, setReady] = useState<ReadonlySet<string>>(new Set());
   const [step, setStep] = useState<number | null>(null);
+  const [timers, setTimers] = useState<Timer[]>([]);
+  const [asking, setAsking] = useState(false);
   useWakeLock(open);
 
-  const close = useCallback(() => leaveSheet(dialog.current, () => setOpen(false)), []);
+  /**
+   * Closed, by its buttons or by the browser (Escape twice, or a step back): its timers end
+   * with it.
+   */
+  const shut = useCallback(() => {
+    setOpen(false);
+    setTimers([]);
+    setAsking(false);
+  }, []);
+  const close = useCallback(() => leaveSheet(dialog.current, shut), [shut]);
   useBackCloses(open, close);
+  // A running timer would end unheard: asked first.
+  const leave = () => (timers.length > 0 ? setAsking(true) : close());
+  const time = (at: number, seconds: number, now: number) =>
+    setTimers((before) => startTimer(before, at, seconds, now));
 
   useEffect(() => {
     if (open && dialog.current && !dialog.current.open) dialog.current.showModal();
@@ -92,12 +110,13 @@ export function CookView({
         aria-label={`Kochen: ${title}`}
         onCancel={(event) => {
           event.preventDefault();
-          close();
+          leave();
         }}
+        onClose={shut}
       >
         {open && (
           <div className="mx-auto flex min-h-full max-w-5xl flex-col">
-            <header className="store-head">
+            <header className="store-head flex-wrap gap-y-2">
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-xl leading-tight font-bold tracking-tight">{title}</h2>
                 <p className="text-muted" aria-live="polite">
@@ -106,9 +125,38 @@ export function CookView({
                   <span className="whitespace-nowrap">{stepText(step, steps.length)}</span>
                 </p>
               </div>
-              <button type="button" className="btn shrink-0" onClick={close}>
-                Fertig
-              </button>
+              {timers.length > 0 && (
+                <CookTimers
+                  timers={timers}
+                  stop={(id) => setTimers((before) => before.filter((timer) => timer.id !== id))}
+                  // Under the title on a phone; beside it, as wide as they are, from an iPad on.
+                  className="order-last basis-full tablet:order-none tablet:basis-auto"
+                />
+              )}
+              {asking && timers.length > 0 ? (
+                <div className="flex basis-full flex-wrap items-center justify-end gap-x-3 tablet:basis-auto">
+                  <span className="text-sm">
+                    {timers.length === 1
+                      ? "Der Timer endet beim Schließen."
+                      : "Die Timer enden beim Schließen."}
+                  </span>
+                  <button type="button" className="btn btn-small btn-danger" onClick={close}>
+                    Schließen
+                  </button>
+                  <button
+                    type="button"
+                    className="link min-h-11 text-sm"
+                    autoFocus
+                    onClick={() => setAsking(false)}
+                  >
+                    Weiterkochen
+                  </button>
+                </div>
+              ) : (
+                <button type="button" className="btn shrink-0" onClick={leave}>
+                  Fertig
+                </button>
+              )}
             </header>
 
             <div className="flex-1 gap-8 px-2 pb-4 tablet:grid tablet:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] tablet:px-4">
@@ -142,23 +190,37 @@ export function CookView({
                 ) : (
                   <ol className="mt-2 space-y-2">
                     {steps.map((text, at) => (
-                      <li key={at}>
+                      // The whole step picks it (`.cook-step-pick` spans it), its times start
+                      // a timer: a button inside a button is none.
+                      <li
+                        key={at}
+                        data-step={at}
+                        className="cook-step"
+                        data-done={step !== null && at < step}
+                      >
                         <button
                           type="button"
-                          data-step={at}
-                          className="cook-step"
+                          className="cook-step-pick"
                           aria-current={step === at ? "step" : undefined}
-                          data-done={step !== null && at < step}
+                          aria-describedby={`kochen-schritt-${at}`}
                           onClick={() => setStep(at)}
                         >
                           <span className="cook-step-number" aria-hidden>
                             {at + 1}
                           </span>
-                          <span className="min-w-0">
-                            <span className="sr-only">Schritt {at + 1}: </span>
-                            <ScaledStep text={text} />
-                          </span>
+                          <span className="sr-only">Schritt {at + 1}</span>
                         </button>
+                        <span id={`kochen-schritt-${at}`} className="min-w-0">
+                          <ScaledStep
+                            text={text}
+                            written={(part) => (
+                              <TimedWords
+                                text={part}
+                                start={(seconds, now) => time(at, seconds, now)}
+                              />
+                            )}
+                          />
+                        </span>
                       </li>
                     ))}
                   </ol>
@@ -177,7 +239,7 @@ export function CookView({
                   Zurück
                 </button>
                 {last ? (
-                  <button type="button" className="btn btn-primary flex-[2]" onClick={close}>
+                  <button type="button" className="btn btn-primary flex-[2]" onClick={leave}>
                     Fertig gekocht
                   </button>
                 ) : (
