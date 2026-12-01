@@ -157,8 +157,10 @@ after.
   on, but another app or a locked phone stops the page; the timer then rings as soon as the
   page is back. Timers end with the view: while one runs, "Fertig", "Fertig gekocht" and
   Escape ask first ("Der Timer endet beim Schließen.", "Schließen" or "Weiterkochen", in
-  place of "Fertig", as "Woche leeren?" asks in place of the plan's actions). Nothing is
-  stored, so a reload ends them too. No notifications, no durations of one's own, no
+  place of "Fertig", as "Woche leeren?" asks in place of the plan's actions). A step back
+  (the button, or the swipe from the screen's edge) closes the view at once, timers and all:
+  the step is taken already, and asking would leave the page under it. Nothing is stored, so
+  a reload ends them too. No notifications, no durations of one's own, no
   settings: the least that times a step.
 - Recipes imported before steps were read get them from their stored page photos with
   `npm run import:fill-steps`, one cookbook at a time: a reading of the steps alone
