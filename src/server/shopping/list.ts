@@ -24,6 +24,7 @@ import { entryText, guessKind } from "@/domain/shopping-list/free-entry";
 import { shopChoices, type PastChoice, type ShopChoice } from "@/domain/shopping-list/shop-choice";
 import { presentByAisle, type AisleView, type ViewLine } from "@/domain/shopping-list/present";
 import { placeRests } from "@/domain/shopping-list/rests";
+import { rollOn } from "@/domain/shopping-list/roll-on";
 import { favouriteSupermarkets } from "@/domain/shopping-list/supermarkets";
 import {
   completion,
@@ -42,7 +43,7 @@ import {
 } from "@/domain/shopping-list/trips";
 import type { Covers, LineState, ManualEntry, ShoppingLine } from "@/domain/shopping-list/types";
 import { isUnit, type Amount } from "@/domain/units";
-import { today } from "@/lib/today";
+import { hourNow, today } from "@/lib/today";
 import type { Household } from "../auth";
 import { allRows, loadCatalogIndex, must, type Db } from "../catalog";
 import { loadExtras, loadWeeks } from "../planning/week";
@@ -467,9 +468,12 @@ export async function loadShoppingNotes(
     states.set(noteId(trip), ofNote);
   }
 
+  // They come along to the drugstore's errand as it happens: one moved on (`rollOnErrands`)
+  // takes them with it, else they would stand on the day it left and move it again.
+  const along = nextDrugstoreTrip(trips, now);
   const drugstoreNotes =
-    target && earlier
-      ? bringAlong([...drugstore.values()], target, carriedOver(earlier, now))
+    along && earlier
+      ? bringAlong([...drugstore.values()], along, carriedOver(earlier, now))
       : [...drugstore.values()];
   const build = (doneAt?: ReadonlyMap<string, number>) => [
     ...buildShoppingList({
@@ -866,6 +870,31 @@ export async function moveErrand(
   for (const result of results) {
     if (result.error) throw new Error(`move errand: ${result.error.message}`);
   }
+}
+
+/**
+ * Moves on what was not shopped by the evening of its day (`rollOn`), as "An einem anderen
+ * Tag einkaufen" moves it: the lines, and for a note nothing was bought on the errand too.
+ * Done where the notes are read for the page, before they are shown. A second run finds
+ * nothing left to do and writes nothing; two devices at the same moment write the same.
+ * True when something moved: the notes are to be read again.
+ */
+export async function rollOnErrands(
+  db: Db,
+  household: Pick<Household, "id">,
+  notes: readonly NoteList[],
+  supermarkets: readonly Shop[],
+): Promise<boolean> {
+  const rolls = rollOn(notes, { today: today(), hour: hourNow() }, supermarkets);
+  for (const roll of rolls) {
+    const lines = roll.lines.map((line) => ({
+      key: line.key,
+      origins: originsOf(line, roll.from),
+    }));
+    await moveLines(db, household, lines, { date: roll.to, place: roll.from.place });
+    if (roll.whole) await moveErrand(db, household, roll.from, roll.to);
+  }
+  return rolls.length > 0;
 }
 
 /**
