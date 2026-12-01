@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
-import { onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
+import { addWaitingRecipe, onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
 import { choose, openPen } from "./helpers";
 
 let waiting: { jobId: string; batchId: string };
@@ -190,4 +190,34 @@ test("a recipe is photographed from its meal, with more from the gallery, and re
   expect(asked).toBe(true);
   await page.getByRole("link", { name: "Zum Wochenplan", exact: true }).click();
   await expect(lunch).toContainText("Linsensuppe nach Oma");
+});
+
+// The household imports a cookbook at a time and wanted to choose what is checked first
+// (30 November 2026): the oldest, the newest, or one cookbook's recipes.
+test("the recipes to check come in the order chosen, which the device keeps", async ({ page }) => {
+  const newer = await addWaitingRecipe("Rote-Bete-Salat", "Zweites Kochbuch");
+  await page.goto("/import/pruefen");
+  // The oldest first, as before: the one of the E2E Kochbuch.
+  await expect(page).toHaveURL(new RegExp(`/import/pruefen/${waiting.jobId}$`));
+  const order = page.getByLabel("Reihenfolge");
+  await expect(order).toHaveValue("alt");
+  await expect(order.locator("option")).toHaveText([
+    "Älteste zuerst",
+    "Neueste zuerst",
+    "E2E Kochbuch (1)",
+    "Zweites Kochbuch (1)",
+  ]);
+
+  await order.selectOption("Neueste zuerst");
+  await expect(page).toHaveURL(new RegExp(`/import/pruefen/${newer}$`));
+  await expect(page.getByLabel("Titel")).toHaveValue("Rote-Bete-Salat");
+  // Kept: the queue opens the newest again.
+  await page.goto("/import/pruefen");
+  await expect(page).toHaveURL(new RegExp(`/import/pruefen/${newer}$`));
+
+  await page.getByLabel("Reihenfolge").selectOption("E2E Kochbuch (1)");
+  await expect(page).toHaveURL(new RegExp(`/import/pruefen/${waiting.jobId}$`));
+  await page.getByLabel("Reihenfolge").selectOption("Älteste zuerst");
+  await expect(page).toHaveURL(new RegExp(`/import/pruefen/${waiting.jobId}$`));
+  await expect(page.getByLabel("Reihenfolge")).toHaveValue("alt");
 });

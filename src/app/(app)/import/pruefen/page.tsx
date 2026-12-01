@@ -1,29 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { must } from "@/server/catalog";
+import { loadWaiting, reviewOrder } from "@/server/import/review-queue";
 import { createSessionClient } from "@/server/supabase/server";
 import { TabletOnly } from "@/components/tablet-only";
 import { onTablet } from "@/server/tablet";
 
 export const metadata: Metadata = { title: "Prüfen" };
 
-/** The review queue: goes straight to the first recipe that waits, if there is one. */
+/**
+ * The review queue: goes straight to the first recipe that waits, in the order this device
+ * chose ("Reihenfolge" on a recipe being checked), if there is one.
+ */
 export default async function ReviewQueuePage() {
   if (!(await onTablet())) return <TabletOnly title="Prüfen" />;
   const db = await createSessionClient();
-  const waiting = must(
-    await db
-      .from("import_job")
-      .select("id")
-      .eq("status", "needs_review")
-      .not("recipe_id", "is", null)
-      .order("created_at")
-      .order("position")
-      .limit(1),
-    "load review queue",
-  );
-  if (waiting[0]) redirect(`/import/pruefen/${waiting[0].id}`);
+  const [first] = await loadWaiting(db, await reviewOrder());
+  if (first) redirect(`/import/pruefen/${first.id}`);
 
   return (
     <div className="mx-auto max-w-3xl">
