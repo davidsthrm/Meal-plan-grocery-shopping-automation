@@ -16,8 +16,6 @@ import { RecipeCard } from "@/components/recipe-card";
 import {
   activeChips,
   FilterBar,
-  FilterLayout,
-  FilterPanel,
   filterHref,
   panelGroups,
   WaysOut,
@@ -122,8 +120,6 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
   const neverCooked = offered.filter(
     (recipe) => isMeal(recipe) && !library.history.has(recipe.id),
   ).length;
-  // While browsing the page has the whole width; the filters are a sheet, as on a phone.
-  const layout = browsing ? "sheet" : "aside";
   const results = list.results;
   const related = list.related.slice(0, RELATED);
   const href = (next: RecipeFilter) => filterHref(PATH, next);
@@ -174,183 +170,164 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
         </>
       ) : (
         <div className="mt-5">
-          <FilterLayout
-            layout={layout}
-            panel={
-              <FilterPanel
-                layout={layout}
-                groups={panelGroups(list.groups, href)}
-                total={results.length}
-                reset={reset}
-              />
-            }
-          >
-            <FilterBar
-              path={PATH}
-              filter={filter}
-              hidden={filterParams({ ...filter, text: "" })}
-              layout={layout}
-              chips={activeChips(list.groups, href)}
-              reset={reset}
-              action={<NewRecipeLink />}
-            />
+          <FilterBar
+            path={PATH}
+            filter={filter}
+            hidden={filterParams({ ...filter, text: "" })}
+            groups={panelGroups(list.groups, href)}
+            total={results.length}
+            chips={activeChips(list.groups, href)}
+            reset={reset}
+            action={<NewRecipeLink />}
+          />
 
-            {browsing && <CategoryTabsNav tabs={tabs} current={tab?.key ?? null} />}
+          {browsing && <CategoryTabsNav tabs={tabs} current={tab?.key ?? null} />}
 
-            {featured && (
-              <div className="mt-4">
-                <FeaturedRecipe
-                  featured={featured}
-                  category={nameOf(featured.recipe.category)}
-                  from={from}
-                  tags={tagGroups
-                    .filter((group) => FEATURED_GROUPS.has(group.name))
-                    .flatMap((group) => group.tags)
-                    .filter((tag) => featured.recipe.tags.includes(tag.ref))
-                    .slice(0, 4)
-                    .map((tag) => tag.name)}
-                />
-              </div>
-            )}
-
-            {browsing && !tab && (
-              // What there is to do besides browsing, one row: four on an iPad, sideways on a phone.
-              <nav aria-label="Mehr entdecken" className="feature-row mt-3">
-                {harvest.length > 0 && (
-                  <FeatureTile
-                    href="/rezepte/saison"
-                    tone="kind-vegetarian"
-                    picture={
-                      <PictogramIcon
-                        name={pictogramForFilter({ ...NO_FILTER, tags: [seasonTagOf(month)] })}
-                        className="h-[68%] w-[68%]"
-                      />
-                    }
-                    title={`Saison im ${MONTH_NAME[month]}`}
-                    text={harvest.join(", ")}
-                  />
-                )}
-                <FeatureTile
-                  href="/rezepte/stapel"
-                  tone="tone-stack"
-                  picture={<StackIcon />}
-                  title="Rezept-Stapel"
-                  text={`${neverCooked} noch nie gekocht, zum Durchwischen`}
-                />
-                <FeatureTile
-                  href="/rezepte/zutaten"
-                  tone="tone-fridge"
-                  picture={<PictogramIcon name="korb" className="h-[68%] w-[68%]" />}
-                  title="Was ist noch da?"
-                  text="Zutaten antippen, Rezepte finden"
-                />
-                <FeatureTile
-                  href="/rezepte/roulette"
-                  tone="tone-chance"
-                  picture={<DiceIcon />}
-                  title="Rezept-Roulette"
-                  text="Zutat, Küche, Aufwand ausgelost"
-                />
-              </nav>
-            )}
-
-            {tab && (
-              <>
-                <ChipRow
-                  title="Nach Hauptzutat"
-                  chips={tagChips(pool, groupNamed("Hauptzutat"))}
-                  href={inTab}
-                />
-                <ChipRow
-                  title="Nach Küche"
-                  chips={tagChips(pool, groupNamed("Küche"))}
-                  href={inTab}
-                />
-              </>
-            )}
-
-            <ThemeRow themes={ideas} href={href} />
-
-            {shelves.map((shelf) => (
-              <ShelfRow
-                key={shelf.key}
-                shelf={shelf}
-                all={shelfHref(shelf, tab?.key ?? null, tablet)}
-                nameOf={nameOf}
+          {featured && (
+            <div className="mt-4">
+              <FeaturedRecipe
+                featured={featured}
+                category={nameOf(featured.recipe.category)}
                 from={from}
+                tags={tagGroups
+                  .filter((group) => FEATURED_GROUPS.has(group.name))
+                  .flatMap((group) => group.tags)
+                  .filter((tag) => featured.recipe.tags.includes(tag.ref))
+                  .slice(0, 4)
+                  .map((tag) => tag.name)}
               />
-            ))}
+            </div>
+          )}
 
-            {browsing && recipes.length <= SMALL && (
-              <section className="mt-7" aria-label="Alle Rezepte">
-                <h2 className="shelf-title">Alle Rezepte</h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {[...recipes].sort(byFavoriteThenTitle).map((recipe) => (
-                    <RecipeCard
-                      key={recipe.id}
-                      recipe={recipe}
-                      category={nameOf(recipe.category)}
+          {browsing && !tab && (
+            // What there is to do besides browsing, one row: four on an iPad, sideways on a phone.
+            <nav aria-label="Mehr entdecken" className="feature-row mt-3">
+              {harvest.length > 0 && (
+                <FeatureTile
+                  href="/rezepte/saison"
+                  tone="kind-vegetarian"
+                  picture={
+                    <PictogramIcon
+                      name={pictogramForFilter({ ...NO_FILTER, tags: [seasonTagOf(month)] })}
+                      className="h-[68%] w-[68%]"
                     />
-                  ))}
-                </div>
-              </section>
-            )}
+                  }
+                  title={`Saison im ${MONTH_NAME[month]}`}
+                  text={harvest.join(", ")}
+                />
+              )}
+              <FeatureTile
+                href="/rezepte/stapel"
+                tone="tone-stack"
+                picture={<StackIcon />}
+                title="Rezept-Stapel"
+                text={`${neverCooked} noch nie gekocht, zum Durchwischen`}
+              />
+              <FeatureTile
+                href="/rezepte/zutaten"
+                tone="tone-fridge"
+                picture={<PictogramIcon name="korb" className="h-[68%] w-[68%]" />}
+                title="Was ist noch da?"
+                text="Zutaten antippen, Rezepte finden"
+              />
+              <FeatureTile
+                href="/rezepte/roulette"
+                tone="tone-chance"
+                picture={<DiceIcon />}
+                title="Rezept-Roulette"
+                text="Zutat, Küche, Aufwand ausgelost"
+              />
+            </nav>
+          )}
 
-            {!browsing && (
-              <section className="mt-6" aria-label="Ergebnisse">
-                <p className="text-muted" role="status">
-                  {results.length === 0 && <PictogramIcon name="buch" className="empty-picture" />}
-                  {results.length === 0
-                    ? "Kein Rezept passt dazu."
-                    : results.length === 1
-                      ? "1 Rezept passt dazu"
-                      : `${results.length} Rezepte passen dazu`}
-                </p>
-                {results.length === 0 && <WaysOut relax={list.relax} href={href} />}
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {results.slice(0, shown).map((recipe) => (
-                    <RecipeCard
-                      key={recipe.id}
-                      recipe={recipe}
-                      category={nameOf(recipe.category)}
-                      note={
-                        filter.season && recipe.season?.foods.length
-                          ? `Mit ${recipe.season.foods.slice(0, 3).join(", ")}`
-                          : undefined
-                      }
-                    />
-                  ))}
-                </div>
-                {results.length > shown && (
-                  <Link
-                    href={`${PATH}?${new URLSearchParams({ ...filterParams(filter), n: String(shown + STEP) })}`}
-                    scroll={false}
-                    className="btn mt-4"
-                  >
-                    Weitere anzeigen
-                  </Link>
-                )}
-              </section>
-            )}
+          {tab && (
+            <>
+              <ChipRow
+                title="Nach Hauptzutat"
+                chips={tagChips(pool, groupNamed("Hauptzutat"))}
+                href={inTab}
+              />
+              <ChipRow
+                title="Nach Küche"
+                chips={tagChips(pool, groupNamed("Küche"))}
+                href={inTab}
+              />
+            </>
+          )}
 
-            {related.length > 0 && (
-              <section className="mt-8" aria-label="Ähnliche Rezepte">
-                <h2 className="border-b border-line pb-2 text-xl font-bold tracking-tight">
-                  Ähnliche Rezepte
-                </h2>
-                <p className="mt-2 text-sm text-muted">Passen zu einem Teil der Suche.</p>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {related.map((recipe) => (
-                    <RecipeCard
-                      key={recipe.id}
-                      recipe={recipe}
-                      category={nameOf(recipe.category)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-          </FilterLayout>
+          <ThemeRow themes={ideas} href={href} />
+
+          {shelves.map((shelf) => (
+            <ShelfRow
+              key={shelf.key}
+              shelf={shelf}
+              all={shelfHref(shelf, tab?.key ?? null, tablet)}
+              nameOf={nameOf}
+              from={from}
+            />
+          ))}
+
+          {browsing && recipes.length <= SMALL && (
+            <section className="mt-7" aria-label="Alle Rezepte">
+              <h2 className="shelf-title">Alle Rezepte</h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {[...recipes].sort(byFavoriteThenTitle).map((recipe) => (
+                  <RecipeCard key={recipe.id} recipe={recipe} category={nameOf(recipe.category)} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {!browsing && (
+            <section className="mt-6" aria-label="Ergebnisse">
+              <p className="text-muted" role="status">
+                {results.length === 0 && <PictogramIcon name="buch" className="empty-picture" />}
+                {results.length === 0
+                  ? "Kein Rezept passt dazu."
+                  : results.length === 1
+                    ? "1 Rezept passt dazu"
+                    : `${results.length} Rezepte passen dazu`}
+              </p>
+              {results.length === 0 && <WaysOut relax={list.relax} href={href} />}
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {results.slice(0, shown).map((recipe) => (
+                  <RecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    category={nameOf(recipe.category)}
+                    note={
+                      filter.season && recipe.season?.foods.length
+                        ? `Mit ${recipe.season.foods.slice(0, 3).join(", ")}`
+                        : undefined
+                    }
+                  />
+                ))}
+              </div>
+              {results.length > shown && (
+                <Link
+                  href={`${PATH}?${new URLSearchParams({ ...filterParams(filter), n: String(shown + STEP) })}`}
+                  scroll={false}
+                  className="btn mt-4"
+                >
+                  Weitere anzeigen
+                </Link>
+              )}
+            </section>
+          )}
+
+          {related.length > 0 && (
+            <section className="mt-8" aria-label="Ähnliche Rezepte">
+              <h2 className="border-b border-line pb-2 text-xl font-bold tracking-tight">
+                Ähnliche Rezepte
+              </h2>
+              <p className="mt-2 text-sm text-muted">Passen zu einem Teil der Suche.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {related.map((recipe) => (
+                  <RecipeCard key={recipe.id} recipe={recipe} category={nameOf(recipe.category)} />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>

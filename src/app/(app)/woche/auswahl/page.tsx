@@ -8,7 +8,6 @@ import { RecipeRow } from "@/components/recipe-card";
 import {
   activeChips,
   FilterBar,
-  FilterPanel,
   filterHref,
   panelGroups,
   WaysOut,
@@ -371,19 +370,14 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
               path="/woche/auswahl"
               filter={filter}
               hidden={{ ...keep, ...filterParams({ ...filter, text: "" }) }}
-              layout="sheet"
+              groups={panelGroups(listed.groups, href)}
+              total={listed.results.length}
               chips={activeChips(listed.groups, href)}
               reset={reset}
               plan={{
                 action: extra ? planExtra : planRecipe,
                 fields: extra ? { week } : { week, date, meal, mode, bleiben: "1" },
               }}
-            />
-            <FilterPanel
-              layout="sheet"
-              groups={panelGroups(listed.groups, href)}
-              total={listed.results.length}
-              reset={reset}
             />
           </section>
 

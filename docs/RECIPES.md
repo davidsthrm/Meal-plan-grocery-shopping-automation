@@ -219,28 +219,58 @@ after.
 - The filter is part of the address (`q`, `kategorie`, `kost`, `zeit`, `buch`, `ausgabe`,
   `favoriten`, `tag` with one or more tags separated by commas; several tags mean all of
   them; `saison=1`, `lange=1`). `ausgabe` counts only with its `buch`.
-- Every list of recipes has the same filters (`FilterPanel` and `FilterBar` in
-  `src/components/recipe-filters.tsx`, the groups from `facets`, the search and narrowing
-  from `listRecipes` in `src/server/recipe-list.ts`): Entdecken, Favoriten, "Alle Rezepte"
-  (with "Was fehlt" as a group of its own) and the chooser of a meal. From an iPad's width
-  on the panel stands beside the list (`.filter-aside`), on a phone it is a sheet from the
-  foot opened by "Filter" next to the search field, and in the chooser, whose side holds the
-  week, a sheet at every size (from the right edge from `sm` on). The sheet has a height of
-  its own (`86dvh`) and its list `flex: 1 1 auto`: on the iPhone, a sheet limited by a
-  maximum alone showed its head and button with no filters between them. The sheet is the
-  browser's own popover: it opens without a script and stays open while choices are tapped,
-  "N Rezepte anzeigen" closes it. On an iPad the first choice on Entdecken puts the panel
-  beside the list, and the sheet closes then (`FilterFrame`): it stayed open in the
-  browser's top layer, across the page and see-through, with neither its cross nor its
-  button (November 2026). A choice is on the moment it is tapped, and the next one tapped
-  before the server has answered leads where both lead (`pending-choices.ts`): each was a
-  link from the page as it was drawn, and a second chip tapped quickly dropped the first.
-  Every choice says how many recipes it would leave with the rest of the filter; one with
-  none is pale and not a link. In a group of one (Zeit, Ernährung, Art, Aufwand, Küche,
-  Kochbuch) another choice replaces the one that is on. What
-  is on stands above the list as chips to take away, and an empty list offers each filter
-  left out with its count ("Ohne „Salat“: 2 Rezepte"). The words searched narrow first, the
-  choices count within what they found.
+- Every list of recipes has the same filters (`FilterBar` in
+  `src/components/recipe-filters.tsx`, `FilterChoices` in `filter-choices.tsx`, the groups
+  from `facets`, the search and narrowing from `listRecipes` in `src/server/recipe-list.ts`):
+  Entdecken, Favoriten, "Alle Rezepte" (with "Was fehlt" as a group of its own) and the
+  chooser of a meal. A filter is a few questions with one answer each (30 November 2026):
+  until then it was one panel of eleven groups and about 60 pills with pictograms and counts,
+  a sheet on a phone and after the first choice a panel beside the list on an iPad, and the
+  household found it the least pleasant part of the app ("the many rows and tiles are too
+  much, not a great filtering system"). Two drafts on the real app were liked on 30 November
+  2026 and built as drafted (`filter-questions.ts` says which group goes where). Both
+  arrangements are drawn and the stylesheet's `tablet` shows one.
+  - From the tablet width on there is no panel and no sheet, and the list has the whole width.
+    The questions stand in the search row after the field, before the page's own button:
+    "Zeit", "Ernährung", "Zutat" (the group "Hauptzutat", a long word for a button) and
+    "Mehr", each a button with a small chevron; a page without one of the groups has no
+    word for it. A word opens a short list at it (`.filter-menu`), placed by script so that it
+    never leaves the screen at either side, and long lists (cookbooks) scroll inside it. One
+    list is open at a time: a tap beside it (which does nothing else), Escape or another word
+    closes it. "Mehr" holds the switches of "Auswahl" as lines, then every other group as one
+    line with its answer at the right ("egal", or what is on), unfolding in place. What is on
+    shows in the word itself, which reads its answer ("bis 30 Min.", two joined by a comma,
+    cut short when long) and looks on; "Mehr" reads "Mehr · 2". So there is no row of chips
+    above the list there, and "Zurücksetzen" stands at the end of the words while anything
+    is on. The row goes on in a second line where the words do not fit beside the field,
+    which keeps 13rem at least.
+  - On a phone "Filter" stays in the search row (its sign, the word where there is room, how
+    many are on) and opens one sheet from the foot (`ActionSheet`, so it is pulled down,
+    closed by a tap beside it and by a step back like every sheet): the switches of
+    "Auswahl" as lines, then "Zeit", "Ernährung", "Art", "Hauptzutat" and "Küche", each one
+    line with its answer ("egal" muted, or the answer in the green), and "Weitere Filter",
+    which names what it holds ("Aufwand, Gericht, …", or what is on there) and unfolds to the
+    other groups, each a line that unfolds again. Folded, the whole filter fits one screen. At
+    its foot, always in view, "19 Rezepte anzeigen" (the page's noun) closes it, with
+    "Zurücksetzen" beside it while anything is on. What is on stands above the list as chips
+    to take away.
+  - A choice is a line, its box, its name and how many recipes it would leave with the rest
+    of the filter; one with none is left out unless it is on. Every choice is a link that
+    changes the address, and the list or the sheet stays open while choices are tapped. A
+    choice is on the moment it is tapped, and the next one tapped before the server has
+    answered leads where both lead (`pending-choices.ts`): each was a link from the page as
+    it was drawn, and a second chip tapped quickly dropped the first. In a group of one
+    (Zeit, Ernährung, Art, Aufwand, Küche, Kochbuch) another choice replaces the one that is
+    on. An empty list offers each filter left out with its count ("Ohne „Salat“: 2
+    Rezepte"). The words searched narrow first, the choices count within what they found.
+  - The word lists and the folds are `<details>`, and the phone's sheet a `<dialog>`; the
+    filter uses no popover of the browser's own. On the family's iPad a tap on "Filter",
+    which opened such a popover, did nothing (November 2026); the popover, which needs
+    iPadOS 17, is the suspect.
+    Until then the sheet had a height of its own (`86dvh`), because on the iPhone a popover
+    limited by a maximum alone showed its head and button with nothing between them, and on
+    an iPad it stayed open in the browser's top layer, across the page and see-through, once
+    the first choice put the panel beside the list.
 - "Passt zur Saison" and "Lange nicht gekocht" need what is not in a recipe's row: the pages
   that list recipes read the library with `loadLibraryForLists` (season and plan history
   side by side), and so does the index of the live search.
@@ -290,8 +320,8 @@ after.
 
 ## Entdecken
 
-- Without a filter Entdecken has the whole width, the filters a sheet behind "Filter", and is
-  made for the iPad, where the family browses (October 2026). One row of tabs: "Für euch" and
+- Entdecken has the whole width, with a filter or without, and is made for the iPad, where
+  the family browses (October 2026). One row of tabs: "Für euch" and
   every category with at least four recipes nobody marked (`categoryTabs`), each a page of
   its own inside its category. The open tab looks like a chip that is on, the green's
   pastel, as in every row of tabs (the Stapel's, a magazine's editions): solid green, it
@@ -304,9 +334,11 @@ after.
   meal 1, at least 3, `LIKE_WEIGHT`; one shared cuisine made 211 of 278 recipes "like a
   favourite"), "Lange nicht gekocht", three of the tags used most, a cookbook of the day,
   "Neu im Kochbuch". "Für euch" also has a row of four (the season, the stack, the fridge,
-  the roulette) and "Worauf habt ihr Lust?", six themes that put filters together
+  the roulette) and, on a phone, "Worauf habt ihr Lust?", six themes that put filters together
   (`themes`: "Feierabendküche" is main dishes of 30 minutes; "Suppenzeit" from October to
-  March, "Weihnachtsbäckerei" in November and December). A category's tab has chips by main
+  March, "Weihnachtsbäckerei" in November and December). From the tablet width on the themes
+  are not shown: each is a choice or two under the filter's words in the search row (30
+  November 2026). A category's tab has chips by main
   ingredient and cuisine instead. Every shelf and row brings up what nobody has marked yet
   (`isMarked`): favourites and wishes are on "Favoriten" and on no shelf; a shelf shows ten
   in an order that changes by the day, and "Alle anzeigen" turns on its filter, inside the
@@ -314,13 +346,14 @@ after.
   typed into the search find them. There is no directory of every filter as tiles any more:
   it repeated the panel, and its names were cut off (October 2026). A library of up to
   thirty recipes is also shown whole.
-- "+ Rezept" (`NewRecipeLink`), the one green button, ends the row of the search and
-  "Filter": on an iPad and a laptop where a primary action is looked for, at the row's right
-  end; it leads to the import's page (`/import`), which was a section of its own until 25
+- "+ Rezept" (`NewRecipeLink`), the one green button, ends the row of the search and the
+  filter: on an iPad and a laptop where a primary action is looked for, at the row's right
+  end (in the second line when the words of the filter went on there); it leads to the import's page (`/import`), which was a section of its own until 25
   November 2026 ([DESIGN.md](DESIGN.md#sections-and-header)). On a phone "Filter" is its
   sign alone beside it (`action` of `FilterBar`): with both words the field was too narrow
-  for "Titel oder Zutat" at 375px. There, in WebKit, the field's clear button kept its room
-  while the field was empty and cut the words to "Titel oder Zut" (25 November 2026): a
+  for "Titel oder Zutat" at 375px. "Suchen" is for a screen reader only, at every size: Return
+  or the keyboard's search key sends the search, also without a script. There, in WebKit,
+  the field's clear button kept its room while the field was empty and cut the words to "Titel oder Zut" (25 November 2026): a
   search field shows it only once something is typed. An empty library has the button in the same place, under
   the switch.
 

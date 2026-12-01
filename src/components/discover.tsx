@@ -220,7 +220,8 @@ export function ShelfRow({
 /**
  * A few themes to browse, one row that scrolls sideways: filters put together into something
  * to cook, each saying what is behind it. The categories and every filter as tiles of their
- * own only repeated the panel of filters (October 2026).
+ * own only repeated the panel of filters (October 2026). A phone's only: from the tablet
+ * width on each theme is a choice or two under the filter's words in the search row (30 November 2026).
  */
 export function ThemeRow({
   themes,
@@ -231,7 +232,7 @@ export function ThemeRow({
 }) {
   if (themes.length === 0) return null;
   return (
-    <section className="mt-9" aria-label="Worauf habt ihr Lust?">
+    <section className="mt-9 tablet:hidden" aria-label="Worauf habt ihr Lust?">
       <h2 className="shelf-title">Worauf habt ihr Lust?</h2>
       <ul className="shelf mt-2">
         {themes.map((theme) => (

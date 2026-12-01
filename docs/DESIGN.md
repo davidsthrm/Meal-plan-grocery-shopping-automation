@@ -303,7 +303,8 @@ The paper metaphors in motion:
 - The `tablet` variant (`@custom-variant` in `globals.css`) is at least 46rem wide and 30rem
   tall: an iPad either way and an iPad mini upright, not a phone held across. On it the
   recipe chooser has the week beside it, a recipe's ingredients and steps stand side by side,
-  and the cooking view puts its ingredients beside the steps.
+  the cooking view puts its ingredients beside the steps, and the filter of a list is words
+  in its search row instead of a sheet ([RECIPES.md](RECIPES.md#filters)).
 - The week plan stands each day above its lunch and dinner from `sm` to `lg` (an iPad
   upright); in a third of the width beside the day a long dish ran into its stepper. From
   `lg` on (64rem) it is a board, the whole week on the screen
@@ -360,7 +361,8 @@ The paper metaphors in motion:
 - Every way to narrow the library down has a pictogram too (`pictogramForFilter`, 24 more):
   each category, effort, kind of dish, cuisine, season, occasion, diet, and a book for a
   cookbook. A tag the household made itself is a label. They show on the tiles under
-  "Stöbern" and on the filter chips. A new tag with a key needs an entry in `TAG_PICTURE`, or
+  "Stöbern"; the choices of the filter are plain lines to tick and have none since 30
+  November 2026 ([RECIPES.md](RECIPES.md#filters)). A new tag with a key needs an entry in `TAG_PICTURE`, or
   it is shown as a label. To look at a new drawing, render the paths with sharp: at the size
   of a badge a line is about a pixel wide.
 - The logo is a plate with its cutlery on the app's green, and "Essensplan" with the plan in
@@ -515,7 +517,9 @@ The paper metaphors in motion:
   and a meal's sheet closes while its change is on the way. For this the history's
   `pushState` and `replaceState` are wrapped, as the router wraps them: an entry the router
   adds is known, and the entry of a view keeps its mark when the router writes it again
-  after a tick. The filter's panel on Rezepte is not among them.
+  after a tick. The filter's sheet on a phone is among them, an `ActionSheet` since 30
+  November 2026; a word's list of the filter on an iPad and a laptop closes by a tap beside
+  it or Escape, as a menu does, not by a step back.
 
 Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECTURE.md#speed).
 

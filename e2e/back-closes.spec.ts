@@ -69,6 +69,15 @@ test("a step back closes the view for the shop, the next one leaves the note @we
 test("a step back puts the Merkzettel away and stays on the page @webkit", async ({ page }) => {
   await page.goto("/rezepte");
   const note = page.getByRole("dialog", { name: "Merkzettel" });
+  // Tapped before the page's scripts have loaded, the sign is a plain link to the note's own
+  // page: wait until React has taken it over.
+  await expect
+    .poll(() =>
+      page
+        .getByRole("link", { name: /^Merkzettel/ })
+        .evaluate((link) => Object.keys(link).some((key) => key.startsWith("__reactProps"))),
+    )
+    .toBe(true);
   await page.getByRole("link", { name: /^Merkzettel/ }).click();
   await expect(note).toBeVisible();
   await page.goBack();

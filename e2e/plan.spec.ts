@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { onPhone, openFilters, resetLibrary, signIn } from "./fixtures";
+import { closeFilters, onPhone, pickFilter, resetLibrary, signIn } from "./fixtures";
 import { choose, meal, open, openPane, openPen, persons, weekMore } from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
@@ -171,13 +171,8 @@ test("a cake is planned as written, and a side dish can join a meal", async ({ p
 
   await (await openPen(page, "Dienstag Mittag")).getByRole("link", { name: "Etwas dazu" }).click();
   await expect(page.getByRole("heading", { name: "Zum Mittagessen dazu" })).toBeVisible();
-  // The filters of the chooser are a sheet, whatever the screen.
-  const close = await openFilters(page);
-  await page
-    .getByLabel("Filter", { exact: true })
-    .getByRole("link", { name: /^Vegan/ })
-    .click();
-  await close();
+  await pickFilter(page, "Ernährung", /^Vegan/);
+  await closeFilters(page);
   await page.getByRole("button", { name: "Tomatensalat einplanen" }).click();
   await page.getByRole("link", { name: "← Wochenplan" }).click();
   await expect(tuesday).toContainText("Zitronen-Mohn-Kuchen");

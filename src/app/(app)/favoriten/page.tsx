@@ -7,8 +7,6 @@ import { RecipeCard } from "@/components/recipe-card";
 import {
   activeChips,
   FilterBar,
-  FilterLayout,
-  FilterPanel,
   filterHref,
   panelGroups,
   WaysOut,
@@ -102,72 +100,61 @@ export default async function FavoritesPage(props: PageProps<"/favoriten">) {
         </div>
       ) : (
         <div className="mt-6">
-          <FilterLayout
-            layout="aside"
-            panel={
-              <FilterPanel
-                layout="aside"
-                groups={panelGroups(list.groups, href)}
-                total={listed.length}
-                noun={["Favorit", "Favoriten"]}
-                reset={reset}
-              />
-            }
-          >
-            <FilterBar
-              path="/favoriten"
-              filter={filter}
-              hidden={filterParams({ ...filter, text: "", favorites: false })}
-              layout="aside"
-              chips={activeChips(list.groups, href)}
-              reset={reset}
-            />
+          <FilterBar
+            path="/favoriten"
+            filter={filter}
+            hidden={filterParams({ ...filter, text: "", favorites: false })}
+            groups={panelGroups(list.groups, href)}
+            total={listed.length}
+            noun={["Favorit", "Favoriten"]}
+            chips={activeChips(list.groups, href)}
+            reset={reset}
+          />
 
-            {!browsing && (
-              <p className="mt-5 text-muted" role="status">
-                {listed.length === 0 && <PictogramIcon name="buch" className="empty-picture" />}
-                {listed.length === 0
-                  ? "Kein Favorit passt dazu."
-                  : listed.length === 1
-                    ? "1 Favorit passt dazu"
-                    : `${listed.length} Favoriten passen dazu`}
-              </p>
-            )}
-            {!browsing && listed.length === 0 && (
-              <WaysOut relax={list.relax} href={href} noun={["Favorit", "Favoriten"]} />
-            )}
+          {!browsing && (
+            <p className="mt-5 text-muted" role="status">
+              {listed.length === 0 && <PictogramIcon name="buch" className="empty-picture" />}
+              {listed.length === 0
+                ? "Kein Favorit passt dazu."
+                : listed.length === 1
+                  ? "1 Favorit passt dazu"
+                  : `${listed.length} Favoriten passen dazu`}
+            </p>
+          )}
+          {!browsing && listed.length === 0 && (
+            <WaysOut relax={list.relax} href={href} noun={["Favorit", "Favoriten"]} />
+          )}
 
-            {groups.map((group) => (
-              <section key={group.key ?? "ohne"} className="mt-7" aria-label={group.name}>
-                <h2 className="flex items-center gap-2.5 border-b border-line pb-2 text-xl font-bold tracking-tight">
-                  <span className="badge h-8 w-8">
-                    <PictogramIcon
-                      name={pictogramFor({
-                        title: "",
-                        category: group.key,
-                        proteinType: null,
-                        tags: [],
-                      })}
-                      className="h-[68%] w-[68%]"
-                    />
-                  </span>
-                  {group.name}
-                  <span className="text-base font-normal text-muted">{group.recipes.length}</span>
-                </h2>
-                <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                  {group.recipes.map((recipe) => (
-                    // The group is named after the category already.
-                    <RecipeCard
-                      key={recipe.id}
-                      recipe={recipe}
-                      category={null}
-                      from={FROM_FAVORITES}
-                    />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </FilterLayout>
+          {groups.map((group) => (
+            <section key={group.key ?? "ohne"} className="mt-7" aria-label={group.name}>
+              <h2 className="flex items-center gap-2.5 border-b border-line pb-2 text-xl font-bold tracking-tight">
+                <span className="badge h-8 w-8">
+                  <PictogramIcon
+                    name={pictogramFor({
+                      title: "",
+                      category: group.key,
+                      proteinType: null,
+                      tags: [],
+                    })}
+                    className="h-[68%] w-[68%]"
+                  />
+                </span>
+                {group.name}
+                <span className="text-base font-normal text-muted">{group.recipes.length}</span>
+              </h2>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {group.recipes.map((recipe) => (
+                  // The group is named after the category already.
+                  <RecipeCard
+                    key={recipe.id}
+                    recipe={recipe}
+                    category={null}
+                    from={FROM_FAVORITES}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
     </div>
