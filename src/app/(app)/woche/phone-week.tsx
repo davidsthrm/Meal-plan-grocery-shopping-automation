@@ -27,10 +27,10 @@ import { weekBalance } from "@/domain/recommend/balance";
 import { ListMemory } from "@/components/list-return";
 import { fromPlan } from "@/lib/origin";
 import { MEAL_NAME, MEAL_WORD, recipeTone, slotText } from "@/lib/plan-text";
-import { today } from "@/lib/today";
+import { hourNow, today } from "@/lib/today";
 import { BACK, FORWARD } from "@/lib/transitions";
 import type { Household } from "@/server/auth";
-import { loadLibrary } from "@/server/library";
+import { loadLibrary, mealToCook } from "@/server/library";
 import { loadExtras, loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
 import { MealPen } from "./meal-pen";
@@ -73,11 +73,13 @@ export async function PhoneWeek({
       : monday === addDays(running, 7)
         ? followingSlots
         : loadWeek(db, monday);
-  const [library, slots, nextSlots, extras] = await Promise.all([
+  const [library, slots, nextSlots, extras, cooking] = await Promise.all([
     libraryRead,
     weekOf(week),
     weekOf(addDays(week, 7)),
     loadExtras(db, week),
+    // "Kochen" on the card "Heute", for the meal that comes next.
+    mealToCook(db, runningSlots, now, hourNow()),
   ]);
   const recipeOf = new Map(library.recipes.map((recipe) => [recipe.id, recipe]));
   const balance = weekBalance(slots, (id) => recipeOf.get(id), household.targets);
@@ -191,7 +193,15 @@ export async function PhoneWeek({
       <ListMemory />
       <MealUndoBar />
       {showToday && (
-        <Today now={now} week={week} slots={runningSlots} recipeOf={recipeOf} dated phone />
+        <Today
+          now={now}
+          week={week}
+          slots={runningSlots}
+          recipeOf={recipeOf}
+          dated
+          phone
+          cooking={cooking}
+        />
       )}
 
       <div className={`flex items-center justify-between gap-3 ${showToday ? "mt-7" : ""}`}>

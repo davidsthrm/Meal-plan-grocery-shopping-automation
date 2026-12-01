@@ -18,8 +18,9 @@ import {
   type SeasonalFood,
 } from "@/domain/season/calendar";
 import { today } from "@/lib/today";
+import { nextMealToday, soleRecipe, type Meal, type PlanSlot } from "@/domain/plan";
 import type { Household } from "./auth";
-import { allRows, loadIngredientNames, must, type Db } from "./catalog";
+import { allRows, loadIngredientNames, maybe, must, type Db } from "./catalog";
 import { kept } from "./kept";
 import { loadHistory } from "./planning/week";
 import { CALENDAR, withSeason } from "./season";
@@ -51,6 +52,27 @@ export async function loadTagIds(db: Db): Promise<Map<string, string>> {
       .filter((row) => (TAG_GROUPS as readonly string[]).includes(row.group_name))
       .map((row) => [row.key ?? row.id, row.id]),
   );
+}
+
+/**
+ * Today's meal that comes next, where it is cooked from one recipe with steps: the card
+ * "Heute" offers "Kochen" for it. One recipe's steps are read, not the library's, which is
+ * read without them.
+ */
+export async function mealToCook(
+  db: Db,
+  slots: readonly PlanSlot[],
+  now: string,
+  hour: number,
+): Promise<Meal | null> {
+  const next = nextMealToday(hour);
+  const item = soleRecipe(slots.find((slot) => slot.date === now && slot.meal === next));
+  if (!next || !item) return null;
+  const row = maybe(
+    await db.from("recipe").select("prep_steps").eq("id", item.recipeId).maybeSingle(),
+    "load steps",
+  );
+  return (row?.prep_steps?.length ?? 0) > 0 ? next : null;
 }
 
 /** Kept for the household when one is given (`kept`): it changes rarely. */
