@@ -15,7 +15,7 @@ import type { TagGroup } from "./tags";
  * How a shelf shows its recipes: large cards, rows three to a column (more at a glance,
  * for what is picked quickly), or cards.
  */
-export type ShelfLook = "large" | "list" | "card";
+type ShelfLook = "large" | "list" | "card";
 
 export interface Shelf {
   key: string;
@@ -31,7 +31,7 @@ export interface Shelf {
   why?: Record<string, string>;
 }
 
-export interface DiscoverOptions {
+interface DiscoverOptions {
   today: IsoDate;
   history: History;
   /** The groups of tags, for the shelves of the tags used most. */
@@ -541,7 +541,7 @@ export const DIET_LABEL: Record<Diet, string> = {
   fleisch: "Fleisch",
 };
 
-export interface CategoryGroup {
+interface CategoryGroup {
   /** Key of the category. Null for recipes without one. */
   key: string | null;
   name: string;

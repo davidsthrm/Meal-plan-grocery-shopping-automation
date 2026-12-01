@@ -280,7 +280,7 @@ async function storeFoods(
 }
 
 /** The id of a week's plan. The week comes into being when something is first stored in it. */
-export async function ensureWeek(db: Db, householdId: string, weekStart: IsoDate): Promise<string> {
+async function ensureWeek(db: Db, householdId: string, weekStart: IsoDate): Promise<string> {
   const plan = must(
     await db
       .from("week_plan")
@@ -296,7 +296,7 @@ export async function ensureWeek(db: Db, householdId: string, weekStart: IsoDate
 }
 
 /** A week's id, null while nothing was ever planned in it, and one meal of it, if planned. */
-export type FoundSlot = { planId: string | null; slot: Pick<SlotRow, "id" | "kind"> | null };
+type FoundSlot = { planId: string | null; slot: Pick<SlotRow, "id" | "kind"> | null };
 
 /**
  * Finds a week and one meal of it in one request. Opening the week (`ensureWeek`) and then
@@ -826,7 +826,7 @@ export async function loadRecipePlaces(db: Db, recipeId: string): Promise<PlanPl
  * The meal of a week at a day and time, if it is one that can carry foods: one without a
  * recipe, or one with recipes and something they do not cover.
  */
-export async function mealWithFoods(db: Db, weekStart: IsoDate, date: IsoDate, meal: Meal) {
+async function mealWithFoods(db: Db, weekStart: IsoDate, date: IsoDate, meal: Meal) {
   const slot = (await loadWeek(db, weekStart)).find(
     (entry) => entry.date === date && entry.meal === meal,
   );

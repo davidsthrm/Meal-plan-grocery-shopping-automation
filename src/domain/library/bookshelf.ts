@@ -50,7 +50,7 @@ export function bookshelf(
 }
 
 /** A book taken from the shelf, or one of its editions. */
-export interface OpenBook {
+interface OpenBook {
   book: ShelfBook;
   /** The edition open, or null for the whole book. */
   edition: string | null;

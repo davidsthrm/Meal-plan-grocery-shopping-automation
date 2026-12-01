@@ -10,14 +10,14 @@ import { mapDescribed, mapToCatalog, sameProductName } from "./map-ingredient";
  * catalog can answer by now is answered.
  */
 
-export interface OpenProposal {
+interface OpenProposal {
   id: string;
   name: string;
   /** For the order: the first proposal of a product is the one that stays. */
   createdAt: string;
 }
 
-export interface ProposalTidying {
+interface ProposalTidying {
   /** Proposals whose name loses what is no part of it. */
   renames: { id: string; name: string }[];
   /** Proposals that go into another one of the same product: its recipe lines move there. */

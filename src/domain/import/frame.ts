@@ -8,7 +8,7 @@ import { normalizeName } from "../catalog";
  */
 
 /** Where the top of the text is in the photo as it was taken. */
-export const TEXT_TOPS = ["top", "right", "bottom", "left"] as const;
+const TEXT_TOPS = ["top", "right", "bottom", "left"] as const;
 export type TextTop = (typeof TEXT_TOPS)[number];
 
 export const pageFrameSchema = z.object({

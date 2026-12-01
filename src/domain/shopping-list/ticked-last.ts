@@ -14,7 +14,7 @@ import { isBought, type Decision } from "./decisions";
  */
 
 /** How long after the last tick in the view the lines ticked go to "Gekauft". */
-export const SETTLE_MS = 450;
+const SETTLE_MS = 450;
 
 /** How long a line folds out of its place on its way (`.swipe-row[data-gone]`). */
 export const FOLD_MS = 160;

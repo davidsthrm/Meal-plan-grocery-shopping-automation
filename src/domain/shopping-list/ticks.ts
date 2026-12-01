@@ -86,7 +86,7 @@ export function settle(
 }
 
 /** The decision a tick stands for. */
-export function decisionOfTick(tick: Pick<Tick, "checked" | "decision">): Decision {
+function decisionOfTick(tick: Pick<Tick, "checked" | "decision">): Decision {
   return tick.decision ?? (tick.checked ? { kind: "bought" } : { kind: "open" });
 }
 

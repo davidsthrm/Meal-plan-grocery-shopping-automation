@@ -136,7 +136,7 @@ export function kindsText(
 }
 
 /** One supermarket's part of a note. `shop` is null while the household has named none. */
-export interface ShopSection {
+interface ShopSection {
   shop: Shop | null;
   groups: AisleView["groups"];
 }

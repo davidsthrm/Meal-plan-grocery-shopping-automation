@@ -19,7 +19,7 @@ export interface ProvidedMetadata {
 }
 
 /** A recipe line on its way into the library, with the name as it was read. */
-export interface DraftIngredient extends RecipeIngredient {
+interface DraftIngredient extends RecipeIngredient {
   /** The ingredient name as read from the photo. Kept for proposing unknown ingredients. */
   readName: string;
   /** True when the model could not read part of the line with certainty. */

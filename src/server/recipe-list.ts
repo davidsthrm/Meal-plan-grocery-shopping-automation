@@ -43,7 +43,7 @@ export async function loadLibraryForLists(
   return { ...library, recipes, history };
 }
 
-export interface RecipeList {
+interface RecipeList {
   /** What the words searched leave of the page's recipes: what the panel counts. */
   base: RecipeSummary[];
   /** What fits the whole filter: by fit when words were searched, else favourites and title. */

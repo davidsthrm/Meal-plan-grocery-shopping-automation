@@ -36,7 +36,7 @@ export const PROTEIN_TYPES = [
   "unknown",
 ] as const;
 
-export const extractedIngredientSchema = z.object({
+const extractedIngredientSchema = z.object({
   /** The line exactly as printed. Two ingredients printed on one line share it. */
   raw: z.string(),
   /** Decimal. Null when no quantity is printed or it cannot be read with certainty. */

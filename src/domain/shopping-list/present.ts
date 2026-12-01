@@ -28,7 +28,7 @@ export interface ViewLine {
 }
 
 /** Something on a note that was not bought on purpose: removed, or the rest discarded. */
-export interface NotBought {
+interface NotBought {
   view: ViewLine;
   /** How much of it was not bought, where that is known. */
   amount: Amount | null;

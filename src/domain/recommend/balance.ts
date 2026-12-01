@@ -12,7 +12,7 @@ export const BALANCE_GROUPS = ["vegetarian", "fish", "poultry", "red_meat"] as c
 export type BalanceGroup = (typeof BALANCE_GROUPS)[number];
 
 /** How many meals of a group a week should have at least and at most. Null for no limit. */
-export type BalanceTarget = {
+type BalanceTarget = {
   min: number | null;
   max: number | null;
 };

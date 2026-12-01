@@ -7,7 +7,7 @@ import { resolveServings } from "./servings";
  * reports where the two differ. It never sees how the first pass arrived at its values.
  */
 
-export const VERIFICATION_FIELDS = [
+const VERIFICATION_FIELDS = [
   "title",
   "servings",
   "page",

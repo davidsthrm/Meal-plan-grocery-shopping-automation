@@ -469,7 +469,7 @@ async function importJob(db: Db, householdId: string, jobId: string): Promise<vo
   }
 }
 
-export type StepResult =
+type StepResult =
   /** One step was done. Ask again. */
   | "worked"
   /** Other requests are working on the last open steps. Ask again shortly. */

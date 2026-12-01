@@ -98,7 +98,7 @@ export interface ActionLine extends PageLine {
 }
 
 /** What the pen on a note changes about a line: how much of it to buy, and its note. */
-export interface LineEdit {
+interface LineEdit {
   /** What the plan works out, or what was written by hand: what "Wie geplant" goes back to. */
   planned: Amount | null;
   /** The household wrote an amount of its own over it. */
@@ -162,7 +162,7 @@ function dayWord(date: IsoDate, today: IsoDate): string {
 }
 
 /** The amount of a decision as a line says it: "3 von 6", "Geramont statt Bavaria Blu". */
-export function outcomeText(line: Pick<ActionLine, "label" | "purchase">, decision: Decision) {
+function outcomeText(line: Pick<ActionLine, "label" | "purchase">, decision: Decision) {
   if (decision.kind !== "bought" && decision.kind !== "partial") return "";
   const parts: string[] = [];
   if (decision.name) parts.push(`${decision.name} statt ${line.label}`);

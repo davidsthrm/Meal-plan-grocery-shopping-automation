@@ -45,7 +45,7 @@ import {
   type UprightFinder,
 } from "./read-recipe";
 
-export interface AnthropicReaderOptions {
+interface AnthropicReaderOptions {
   /** Model ID. Comes from configuration, never from code. */
   model: string;
   /** How much the model thinks before answering. More costs more output tokens. */

@@ -52,7 +52,7 @@ export function cleanTagName(text: string): string {
  * A name as two tags are compared: without case, umlauts, spaces or punctuation. "Omas
  * Rezept", "omas-rezept" and "Omas Rezept!" are one tag.
  */
-export function tagKey(name: string): string {
+function tagKey(name: string): string {
   return searchKey(name);
 }
 

@@ -65,7 +65,7 @@ export interface SuggestContext {
 }
 
 /** A dish from the last weeks is not suggested again so soon. */
-export const RECENT_WEEKS = 4;
+const RECENT_WEEKS = 4;
 
 /**
  * A wish outweighs everything else that speaks for or against a recipe. The season and a
@@ -88,7 +88,7 @@ const POINTS = {
 const NAMED_FOODS = 2;
 
 /** The groups of tags whose repeat in a week counts against a recipe. */
-export const VARIETY_GROUPS: readonly string[] = ["Hauptzutat", "Gericht"];
+const VARIETY_GROUPS: readonly string[] = ["Hauptzutat", "Gericht"];
 
 /** The tags of `VARIETY_GROUPS`, by ref with their names. */
 export function varietyTags(groups: readonly TagGroup[]): Map<string, string> {
@@ -172,10 +172,10 @@ export function scoreRecipe(recipe: RecipeSummary, context: SuggestContext): Sug
  * and without a limit they were all the household was offered. A favourite someone wants to
  * cook is a wish and does not count.
  */
-export const FAVORITE_SHARE = 1 / 3;
+const FAVORITE_SHARE = 1 / 3;
 
 /** A favourite that is not also a wish: what `FAVORITE_SHARE` limits. */
-export function isPlainFavorite(recipe: Pick<RecipeSummary, "isFavorite" | "wanted">): boolean {
+function isPlainFavorite(recipe: Pick<RecipeSummary, "isFavorite" | "wanted">): boolean {
   return recipe.isFavorite && !recipe.wanted;
 }
 
@@ -205,7 +205,7 @@ export function mixFavorites<T extends { recipe: RecipeSummary }>(
   return mixed;
 }
 
-export interface OpenSlot {
+interface OpenSlot {
   date: IsoDate;
   meal: Meal;
 }
@@ -392,11 +392,11 @@ export function suggestWeek(
 }
 
 /** How many open meals offer a suggestion unasked. */
-export const HINTS = 5;
+const HINTS = 5;
 /** What an idea needs to be offered unasked: more than "never cooked". */
-export const HINT_SCORE = 2;
+const HINT_SCORE = 2;
 /** How many of those may be favourites. */
-export const FAVORITE_HINTS = 2;
+const FAVORITE_HINTS = 2;
 
 /**
  * The meals that offer their suggestion unasked, as "<date>.<meal>": those with the most to

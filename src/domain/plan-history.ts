@@ -11,7 +11,7 @@ export interface PlannedWeek {
   slots: PlanSlot[];
 }
 
-export interface MonthOfWeeks {
+interface MonthOfWeeks {
   /** "2026-10" */
   month: string;
   weeks: PlannedWeek[];

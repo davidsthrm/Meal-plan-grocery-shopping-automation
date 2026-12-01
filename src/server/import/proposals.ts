@@ -130,7 +130,7 @@ async function acceptAsSynonyms(
   await Promise.all(proposals.map((proposal) => resolve(db, proposal.id, ingredientId)));
 }
 
-export interface NewIngredient {
+interface NewIngredient {
   name: string;
   aisleGroupId: string;
   shopId: string;

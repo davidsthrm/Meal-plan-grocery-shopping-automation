@@ -18,7 +18,7 @@ import { LiveSearch } from "./live-search";
  */
 
 /** A choice of the filter, with where it leads. */
-export interface PanelOption {
+interface PanelOption {
   key: string;
   label: string;
   count: number;

@@ -48,14 +48,14 @@ export const SETTLE_MS: Record<Pace, number> = { daily: 500, library: 3000 };
  * However long a burst lasts, the page is read at least this often while it does: another
  * device importing a cookbook should not make the open page wait until it is done.
  */
-export const LONGEST_WAIT_MS = 10_000;
+const LONGEST_WAIT_MS = 10_000;
 
 /**
  * How long after a tap on this device a change is taken for its own. The page that comes
  * back from the tap is already up to date, and reading it once more would only make the
  * next tap wait.
  */
-export const OWN_MS = 3000;
+const OWN_MS = 3000;
 
 /**
  * Whether a change is this device's own coming back from Realtime, which cannot say whose

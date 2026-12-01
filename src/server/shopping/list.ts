@@ -79,7 +79,7 @@ export interface NoteList {
   openedByHand: boolean;
 }
 
-export interface WeekNotes {
+interface WeekNotes {
   /**
    * The errands of the week, in order: the household's shopping days, and every other day
    * something is bought on. One before the week is among them when it buys for the week:
@@ -771,7 +771,7 @@ function stateOf(change: Exclude<Parameters<typeof changeLine>[4], { checked: bo
 }
 
 /** A line as far as moving it needs to know it: its key, and the notes its parts are from. */
-export interface LineToMove {
+interface LineToMove {
   key: string;
   origins: readonly ShoppingTrip[];
 }
@@ -921,7 +921,7 @@ export async function completeNote(
 const PARALLEL = 8;
 
 /** A decision about a line from a device, maybe made long ago in the shop. */
-export interface DecisionToApply {
+interface DecisionToApply {
   id: string;
   note: ShoppingTrip;
   key: string;

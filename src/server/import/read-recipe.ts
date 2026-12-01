@@ -13,7 +13,7 @@ import type { PreparedImage } from "./normalize-image";
  * this function type, so another model or provider only needs its own reader.
  */
 
-export interface RecipeReading {
+interface RecipeReading {
   recipe: ExtractedRecipe;
   /** The model that answered, as the provider reports it. */
   model: string;
@@ -64,7 +64,7 @@ export type StepsVerifier = (
   options?: ReadOptions,
 ) => Promise<RecipeVerification>;
 
-export interface PageLook {
+interface PageLook {
   survey: PageSurvey;
   usage: { inputTokens: number; outputTokens: number };
 }
@@ -72,7 +72,7 @@ export interface PageLook {
 /** Takes the first look at one photographed page: which recipes are on it? */
 export type PageSurveyor = (image: PreparedImage) => Promise<PageLook>;
 
-export interface PageFraming {
+interface PageFraming {
   frame: PageFrame;
   usage: { inputTokens: number; outputTokens: number };
 }
@@ -109,7 +109,7 @@ export type RecipeTagger = (recipes: RecipeToTag[]) => Promise<{
   usage: { inputTokens: number; outputTokens: number };
 }>;
 
-export type ReadFailure =
+type ReadFailure =
   /** The provider declined the request. */
   | "refused"
   /** The answer was cut off before it was complete. */

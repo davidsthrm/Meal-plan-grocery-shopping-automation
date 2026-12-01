@@ -5,7 +5,7 @@ import { isCheckedField } from "@/domain/library/quality";
  * Where a recipe was opened from. Its page leads back there: someone who tapped a meal on
  * the week plan wants the plan again, not the library.
  */
-export interface Origin {
+interface Origin {
   href: string;
   label: string;
 }

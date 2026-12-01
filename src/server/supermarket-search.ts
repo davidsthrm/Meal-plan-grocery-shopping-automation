@@ -78,7 +78,7 @@ async function getJson(
   }
 }
 
-export interface SupermarketSearch {
+interface SupermarketSearch {
   /** The place the postal code belongs to: "Laupheim". */
   place: string | null;
   supermarkets: (FoundSupermarket & { logoUrl: string | null })[];

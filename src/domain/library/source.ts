@@ -138,7 +138,7 @@ export function sourceLabel(book: string | null, edition: string | null): string
 }
 
 /** What is known of a source before something goes into it, to say so on the form. */
-export type Placement =
+type Placement =
   | { kind: "none" }
   | { kind: "book"; book: string; known: boolean }
   | { kind: "edition"; book: string; edition: string; bookKnown: boolean; editionKnown: boolean };

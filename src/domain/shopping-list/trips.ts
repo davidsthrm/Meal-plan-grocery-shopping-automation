@@ -39,7 +39,7 @@ export const DEFAULT_SHOPPING_DAYS: readonly ShoppingDay[] = [
 ];
 
 /** The places a household gives weekdays to, in the order their notes lie. */
-export const DAY_PLACES = ["supermarket", "market"] as const;
+const DAY_PLACES = ["supermarket", "market"] as const;
 
 /**
  * The places with a row of weekdays in the settings. The butcher's days are no errands of
@@ -47,7 +47,7 @@ export const DAY_PLACES = ["supermarket", "market"] as const;
  * note is there only when a meal needs meat.
  */
 export const WEEKDAY_PLACES = [...DAY_PLACES, "butcher"] as const;
-export type WeekdayPlace = (typeof WEEKDAY_PLACES)[number];
+type WeekdayPlace = (typeof WEEKDAY_PLACES)[number];
 
 /**
  * The drugstore has one weekday, Saturday unless the household chose another. Its note is
@@ -83,7 +83,7 @@ export function drugstoreWeekday(days: readonly ShoppingDay[]): number {
  * bakery on the day of that meal; the butcher on the household's butcher days where one
  * reaches the meal (`butcherDay`), otherwise on the day of the meal too.
  */
-export const ON_DEMAND_PLACES: readonly Place[] = ["butcher", "bakery"];
+const ON_DEMAND_PLACES: readonly Place[] = ["butcher", "bakery"];
 
 /**
  * How far a visit to the butcher reaches: its day and the three days after. Monday buys the
@@ -97,14 +97,14 @@ export const BUTCHER_REACH_DAYS = 3;
  * How far the market reaches: it buys for its day and the three days after, which from a
  * Saturday is the weekend and the start of the week.
  */
-export const FRESH_REACH_DAYS = 3;
+const FRESH_REACH_DAYS = 3;
 
 /**
  * Bread from the bakery keeps a few days. What keeps longer, or has no shelf life in the
  * catalog, is packed: toast, wraps, crispbread and rusks of "Brot & Backwaren" stay on the
  * supermarket's note when the bakery sells the rest of the kind.
  */
-export const BAKERY_FRESH_DAYS = 5;
+const BAKERY_FRESH_DAYS = 5;
 
 /**
  * Where something is bought fresh, given its kind's fresh place and its shelf life: packed

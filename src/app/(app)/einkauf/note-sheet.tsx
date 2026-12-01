@@ -135,7 +135,7 @@ interface RowContext {
   days: readonly ShoppingDay[];
 }
 
-export function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
+function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
   const { trip, index, supermarkets, choices, history, today, days } = context;
   const item = itemKey(view.line);
   const next = noteAfter(view.line, trip, today, days, index);

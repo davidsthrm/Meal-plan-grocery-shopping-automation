@@ -50,7 +50,7 @@ export interface SeasonalFood {
   weight?: number;
 }
 
-export type Availability = "fresh" | "stored" | null;
+type Availability = "fresh" | "stored" | null;
 
 export function monthOf(date: string): Month {
   return Number(date.slice(5, 7)) as Month;
@@ -80,7 +80,7 @@ export function seasonWeight(food: SeasonalFood): number {
 }
 
 /** A food whose season is short, eaten outside it: asparagus in October. */
-export function isOutOfSeason(food: SeasonalFood, month: Month): boolean {
+function isOutOfSeason(food: SeasonalFood, month: Month): boolean {
   return availability(food, month) === null && food.fresh.length <= 5;
 }
 
@@ -183,7 +183,7 @@ export function seasonTagOf(month: Month): "fruehling" | "sommer" | "herbst" | "
 }
 
 /** Points a recipe needs to fit the season: one food of a short season, or two of longer. */
-export const FITS_AT = 2;
+const FITS_AT = 2;
 /** Points the tag of the season gives, the way the household or the model described it. */
 const TAG_POINTS = 2;
 
@@ -215,7 +215,7 @@ export function seasonFit(
 }
 
 /** One month of the calendar, for the page that shows it. */
-export interface MonthInSeason {
+interface MonthInSeason {
   month: Month;
   /** Harvested from this month on: it was not last month. */
   arriving: SeasonalFood[];
@@ -267,7 +267,7 @@ export function monthsText(months: readonly Month[]): string {
 }
 
 /** An ingredient of the catalog with its names. */
-export interface NamedIngredient {
+interface NamedIngredient {
   id: string;
   name: string;
   synonyms: readonly string[];

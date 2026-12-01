@@ -33,7 +33,7 @@ export function cleanSteps(steps: readonly string[]): string[] {
   return steps.map(cleanStep).filter((step) => step !== "");
 }
 
-export type StepProblem =
+type StepProblem =
   /** A step holds a part the model could not read. */
   | { code: "steps_unreadable"; step: number }
   /** The last step ends in the middle of a word or a sentence: the rest is elsewhere. */
@@ -63,7 +63,7 @@ export function stepProblems(
 }
 
 /** A step problem in words, in German, for whoever cooks or reviews the recipe. */
-export function stepProblemText(problem: StepProblem): string {
+function stepProblemText(problem: StepProblem): string {
   switch (problem.code) {
     case "steps_unreadable":
       return `Schritt ${problem.step + 1} war nicht ganz lesbar (${GAP}).`;
@@ -145,7 +145,7 @@ export const stepsReadingSchema = z.object({
 export type StepsReading = z.infer<typeof stepsReadingSchema>;
 
 /** A place where the second look saw something else in the steps. */
-export interface StepDisagreement {
+interface StepDisagreement {
   /** Position from 0 of the step concerned, null for a step that is missing. */
   stepIndex: number | null;
   field: string;
@@ -180,7 +180,7 @@ export function settleSteps(
 }
 
 /** What the second look saw differently, in German. */
-export function disagreementText(seen: StepDisagreement): string {
+function disagreementText(seen: StepDisagreement): string {
   const where = seen.stepIndex === null ? "Ein Schritt fehlt" : `Schritt ${seen.stepIndex + 1}`;
   if (seen.field === "missing_step") return `${where}: Auf dem Foto steht „${seen.printed}“.`;
   if (seen.field === "extra_step") return `${where} steht so nicht auf dem Foto.`;

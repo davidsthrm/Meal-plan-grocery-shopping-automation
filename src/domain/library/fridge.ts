@@ -5,13 +5,13 @@
  */
 
 /** A recipe as the fridge sees it: which of the foods it uses, by their place in the list. */
-export interface FridgeRecipe {
+interface FridgeRecipe {
   id: string;
   uses: readonly number[];
 }
 
 /** A recipe that uses something of what is there, with what it has and what it lacks. */
-export interface FridgeMatch<T extends FridgeRecipe> {
+interface FridgeMatch<T extends FridgeRecipe> {
   recipe: T;
   have: number[];
   missing: number[];

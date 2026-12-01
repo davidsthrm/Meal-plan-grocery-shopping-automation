@@ -116,7 +116,7 @@ async function image(path: string, label: string): Promise<PreparedImage> {
 }
 
 /** The pages of a recipe as the model sees them: each page, then its cut-out if it has one. */
-export async function stepsImages(target: StepsTarget): Promise<PreparedImage[]> {
+async function stepsImages(target: StepsTarget): Promise<PreparedImage[]> {
   const images = await Promise.all(
     target.photos.map(async (photo, i) => {
       const page = await image(photo.path, `Page ${i + 1}`);
@@ -127,7 +127,7 @@ export async function stepsImages(target: StepsTarget): Promise<PreparedImage[]>
   return images.flat();
 }
 
-export interface FilledSteps {
+interface FilledSteps {
   /** "read": steps without doubt; "doubtful": steps with doubts; "none": no steps printed. */
   outcome: "read" | "doubtful" | "none";
   steps: string[];

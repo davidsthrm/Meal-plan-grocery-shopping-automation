@@ -1,5 +1,5 @@
 /** How long a view over the whole screen takes to go back down (`.going`, `sheet-down`). */
-export const SHEET_LEAVES_MS = 200;
+const SHEET_LEAVES_MS = 200;
 
 /**
  * Lets the view for the shop or for cooking go down the way it came up, then closes it, as

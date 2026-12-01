@@ -8,7 +8,7 @@ import { EFFORTS, type Effort } from "./tags";
  */
 
 /** The tags the app suggests by itself, by group. Their keys are the ones in the database. */
-export const SUGGESTED_TAGS = {
+const SUGGESTED_TAGS = {
   dish: ["pasta", "reis", "kartoffeln", "auflauf", "pizza", "pfanne", "ofen", "burger"],
   cuisine: ["deutsch", "italienisch", "mediterran", "asiatisch", "orientalisch", "amerikanisch"],
   seasons: ["fruehling", "sommer", "herbst", "winter"],

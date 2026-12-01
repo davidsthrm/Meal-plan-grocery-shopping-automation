@@ -30,9 +30,9 @@ export const COUNT_UNITS = [
   "Handvoll",
 ] as const;
 
-export type MassUnit = keyof typeof MASS;
-export type VolumeUnit = keyof typeof VOLUME;
-export type CountUnit = (typeof COUNT_UNITS)[number];
+type MassUnit = keyof typeof MASS;
+type VolumeUnit = keyof typeof VOLUME;
+type CountUnit = (typeof COUNT_UNITS)[number];
 export type Unit = MassUnit | VolumeUnit | CountUnit;
 
 export const UNITS: readonly Unit[] = [

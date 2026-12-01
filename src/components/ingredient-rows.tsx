@@ -13,7 +13,7 @@ import type { ReviewLine } from "@/server/import/review";
  * Used where an imported recipe is reviewed and where any recipe is changed by hand.
  */
 
-export interface IngredientRow {
+interface IngredientRow {
   /** Stable while the form is open, so rows keep their identity when one is removed. */
   key: string;
   quantity: string;

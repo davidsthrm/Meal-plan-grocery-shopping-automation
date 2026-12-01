@@ -15,7 +15,7 @@ import type { ShoppingLine } from "./types";
  */
 
 /** Where the rest of a line bought in part goes. */
-export type Remainder =
+type Remainder =
   | { kind: "discarded" }
   /**
    * Bought on another note: `to` is that note ("2026-10-20.supermarket"), `entryId` the id
@@ -131,7 +131,7 @@ export function movedAway(note: ShoppingTrip, lines: readonly ShoppingLine[]): M
 }
 
 /** How many days after its note a line can be moved: the notes are read for the week around. */
-export const MOVE_DAYS = 7;
+const MOVE_DAYS = 7;
 
 /**
  * The days a line can be bought on: from today, up to a week before its note as well as up

@@ -230,7 +230,7 @@ export function comparableIngredients(
   return particular.length >= FEWEST_INGREDIENTS ? particular : all;
 }
 
-export interface MergeSide {
+interface MergeSide {
   id: string;
   isFavorite: boolean;
   /** How often it was on a plan. */

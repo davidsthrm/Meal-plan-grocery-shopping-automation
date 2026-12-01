@@ -19,7 +19,7 @@ export interface SurveyedPage {
   parts: PagePart[];
 }
 
-export interface RecipeUnit {
+interface RecipeUnit {
   /** The pages this recipe is read from, in photographed order. */
   pageIds: string[];
   /** Set when one of its pages shows more than one recipe, to say which one to read. */
@@ -30,7 +30,7 @@ export interface RecipeUnit {
   title: string | null;
 }
 
-export interface Grouping {
+interface Grouping {
   units: RecipeUnit[];
   /** Pages that belong to no recipe. */
   ignoredPageIds: string[];

@@ -212,7 +212,7 @@ function IngredientRow({ line }: { line: RecipeLine }) {
 }
 
 /** A step as cooked, or as printed while the switch below the steps says so. */
-export function useScaledStep(text: string): StepPart[] {
+function useScaledStep(text: string): StepPart[] {
   const scale = useScale();
   return useMemo(
     () => (scale && !scale.printed ? scaleStep(text, scale.factor, scale.ingredients) : [text]),

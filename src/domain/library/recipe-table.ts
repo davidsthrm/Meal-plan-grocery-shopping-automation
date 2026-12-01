@@ -11,7 +11,7 @@ import { EFFORTS, effortOf, TAG_GROUPS } from "./tags";
  */
 
 /** The columns the table sorts by, as the address names them. */
-export const TABLE_SORTS = [
+const TABLE_SORTS = [
   "titel",
   "buch",
   "kategorie",
@@ -25,7 +25,7 @@ export type TableSort = (typeof TABLE_SORTS)[number];
 
 /** What a recipe can lack, to find the ones that still need looking after. */
 export const LACKS = ["kategorie", "aufwand", "stichworte"] as const;
-export type Lack = (typeof LACKS)[number];
+type Lack = (typeof LACKS)[number];
 
 export const LACK_NAME: Record<Lack, string> = {
   kategorie: "Ohne Kategorie",
@@ -34,7 +34,7 @@ export const LACK_NAME: Record<Lack, string> = {
 };
 
 /** Recipes per page: enough to scroll through, few enough for a phone to draw at once. */
-export const PAGE_SIZE = 50;
+const PAGE_SIZE = 50;
 
 export interface TableView {
   /** Null: by title, or with a search by how well a recipe fits. */
@@ -111,7 +111,7 @@ export interface TableRow {
   lastCooked: IsoDate | null;
 }
 
-export interface SortContext {
+interface SortContext {
   /** The categories in the household's order, by key. */
   categories: readonly string[];
 }
@@ -181,7 +181,7 @@ export function sortRows(
   });
 }
 
-export interface TablePage<T> {
+interface TablePage<T> {
   rows: T[];
   /** The page shown, from 1: the last one when more were asked for than there are. */
   page: number;

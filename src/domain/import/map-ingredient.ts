@@ -38,7 +38,7 @@ export function mapToCatalog(
  * part of a piece. Halves are left out: "Pfirsichhälften" and "Paprikahälften" come in a tin
  * or a jar, a product of their own.
  */
-export type Cut = "Scheibe" | "Achtel" | "Viertel";
+type Cut = "Scheibe" | "Achtel" | "Viertel";
 
 const CUT_ENDINGS: readonly { ending: string; cut: Cut }[] = [
   { ending: "scheiben", cut: "Scheibe" },
@@ -48,7 +48,7 @@ const CUT_ENDINGS: readonly { ending: string; cut: Cut }[] = [
 ];
 
 /** The part of a piece each cut is, where that is a fixed part. */
-export const PART_OF_PIECE: Partial<Record<Cut, number>> = {
+const PART_OF_PIECE: Partial<Record<Cut, number>> = {
   Achtel: 1 / 8,
   Viertel: 1 / 4,
 };

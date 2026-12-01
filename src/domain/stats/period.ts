@@ -166,7 +166,7 @@ export function periodWeeksText(period: Period): string {
 }
 
 /** How many weeks the trend before a single week shows. */
-export const WEEKS_OF_TREND = 8;
+const WEEKS_OF_TREND = 8;
 
 /**
  * The bars of a chart over time: the weeks of a month, the months of a year, and for a week

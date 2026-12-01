@@ -10,7 +10,7 @@ import { SINGLE_GROUPS, type TagGroup } from "./tags";
  * the chooser of a meal.
  */
 
-export interface FacetOption {
+interface FacetOption {
   key: string;
   label: string;
   /** How many recipes there are with it switched on: with it alone in its group of one. */
@@ -168,7 +168,7 @@ export function facets(
 }
 
 /** A filter that is on, as a chip to take it away again. */
-export interface ActiveFilter {
+interface ActiveFilter {
   key: string;
   label: string;
   /** The filter without it. */

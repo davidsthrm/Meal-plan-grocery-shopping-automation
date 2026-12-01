@@ -9,7 +9,7 @@ import { CameraIcon, CloseIcon, NoteIcon, PenIcon, PhotosIcon, PlusIcon, TickIco
 import { SourcePlacement } from "./source-placement";
 
 /** The meal of the week plan the recipe is for, when it was added from there. */
-export interface AddForMeal {
+interface AddForMeal {
   date: string;
   meal: string;
   /** The week's Monday, for the way back. */

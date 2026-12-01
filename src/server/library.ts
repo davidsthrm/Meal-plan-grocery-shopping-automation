@@ -312,7 +312,7 @@ export async function searchLibrary(
 }
 
 /** What "Was ist noch da?" offers and matches: foods to tap, and which recipes use them. */
-export interface FridgeLibrary {
+interface FridgeLibrary {
   /** The household's names of the foods recipes use, without what is always at home. */
   foods: string[];
   /** Per recipe, which of `foods` it uses, by their place. */

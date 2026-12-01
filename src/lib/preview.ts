@@ -5,7 +5,7 @@
  * Invitations are not taken there either: an account is made in the real app only.
  */
 /** The settings read here: `VERCEL_ENV` and `PREVIEW_ONLY_EMAIL`. */
-export type DeploymentEnv = Readonly<Record<string, string | undefined>>;
+type DeploymentEnv = Readonly<Record<string, string | undefined>>;
 
 export const isPreview = (env: DeploymentEnv = process.env): boolean =>
   env.VERCEL_ENV === "preview";

@@ -9,7 +9,7 @@ import { noteId, type ShoppingTrip } from "@/domain/shopping-list/trips";
  */
 
 /** The address of the notes of a week, or of one of them. Links in the app use the same. */
-export function notesAddress(week: IsoDate, note?: ShoppingTrip): string {
+function notesAddress(week: IsoDate, note?: ShoppingTrip): string {
   return note ? `/einkauf?w=${week}&zettel=${noteId(note)}` : `/einkauf?w=${week}`;
 }
 

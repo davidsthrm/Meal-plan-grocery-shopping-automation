@@ -9,7 +9,7 @@ export const INSTALL_HINT_KEY = "installieren-weg";
 
 export type InstallHint = "safari" | "prompt" | null;
 
-export interface InstallSituation {
+interface InstallSituation {
   /** Opened from the home screen already. */
   installed: boolean;
   /** Safari on an iPhone or iPad: the only browser with `navigator.standalone`. */
