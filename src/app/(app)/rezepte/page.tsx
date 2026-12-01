@@ -97,23 +97,29 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
   const nameOf = (key: string | null) => (key ? (categoryName.get(key) ?? null) : null);
 
   const browsing = isNoFilter(filter);
-  // Favourites and wishes are on "Favoriten": only a search by words finds them here.
-  const offered = toDiscover(recipes, filter);
-  const list = await listRecipes(db, household, library, offered, filter, {
-    season: true,
-    longAgo: true,
-  });
+  // Favourites and wishes are on "Favoriten" and on no shelf here; a filter and the search
+  // find every recipe.
+  const offered = toDiscover(recipes);
   const favorites = recipes.filter((recipe) => recipe.isFavorite);
   // A category's tab is a page of its own inside the category; "Für euch" is the whole library.
   const tabs = browsing ? categoryTabs(offered, categories) : [];
   const tab = tabs.find((entry) => entry.key === one(params.art)) ?? null;
+  // A tab is the answer to "Art": a choice made on it stays inside its category and counts
+  // there. The first choice dropped the tab before, and "Vegetarisch" tapped inside "Suppe &
+  // Eintopf" listed every category (review of 29 November 2026).
+  const asked = tab ? { ...filter, category: tab.key } : filter;
+  const list = await listRecipes(db, household, library, recipes, asked, {
+    season: true,
+    longAgo: true,
+  });
   const pool = tab ? offered.filter((recipe) => recipe.category === tab.key) : offered;
   const from = fromDiscover(tab?.key ?? null);
   const shelves = browsing
     ? discover(pool, { today: now, history: library.history, tagGroups, favorites })
     : [];
   const featured = browsing ? recipeOfTheDay(pool, { today: now, history: library.history }) : null;
-  const ideas = browsing && !tab ? themes(offered, now) : [];
+  // A theme is a filter: it counts what its filter finds, the marked recipes too.
+  const ideas = browsing && !tab ? themes(recipes, now) : [];
   const groupNamed = (name: string) => tagGroups.find((group) => group.name === name);
   const inTab = (tag: string) =>
     filterHref(PATH, { ...NO_FILTER, category: tab?.key ?? null, tags: [tag] });
@@ -176,7 +182,8 @@ export default async function DiscoverPage(props: PageProps<"/rezepte">) {
             hidden={filterParams({ ...filter, text: "" })}
             groups={panelGroups(list.groups, href)}
             total={results.length}
-            chips={activeChips(list.groups, href)}
+            // On a tab its chip in the row below says the category already.
+            chips={tab ? [] : activeChips(list.groups, href)}
             reset={reset}
             action={<NewRecipeLink />}
           />

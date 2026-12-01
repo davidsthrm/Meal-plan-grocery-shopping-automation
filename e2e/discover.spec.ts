@@ -42,10 +42,11 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
     await expect(themes).toBeHidden();
   }
 
-  // The favourite Gemüse-Lasagne is on "Favoriten", not here: only words typed find it.
+  // A filter finds every recipe: the favourite Gemüse-Lasagne is among the main dishes, though
+  // no shelf brings it up.
   await page.goto("/rezepte?kategorie=hauptgericht");
-  await expect(page.getByRole("status")).toHaveText("14 Rezepte passen dazu");
-  await expect(page.getByRole("link", { name: /Gemüse-Lasagne/ })).toHaveCount(0);
+  await expect(page.getByRole("status")).toHaveText("15 Rezepte passen dazu");
+  await expect(page.getByRole("link", { name: /Gemüse-Lasagne/ })).toBeVisible();
 
   // The filters say how many recipes each choice leaves, and stay open while choosing.
   const status = page.getByRole("status");
@@ -93,7 +94,7 @@ test("the library has a recipe of the day, themes and shelves to browse", async 
 
 test("two filters tapped quickly one after the other are both on", async ({ page }) => {
   await page.goto("/rezepte?kategorie=hauptgericht");
-  await expect(page.getByRole("status")).toHaveText("14 Rezepte passen dazu");
+  await expect(page.getByRole("status")).toHaveText("15 Rezepte passen dazu");
   // The second before the server has answered the first: it used to keep only the second.
   const fish = await pickFilter(page, "Ernährung", /^Fisch \d+$/);
   const quick = await pickFilter(page, "Zeit", /^bis 20 Min\. \d+$/);
@@ -716,4 +717,15 @@ test("the roulette says what it needs when no recipe has a main ingredient and a
       "Für das Roulette brauchen die Rezepte Stichworte zu Hauptzutat, Küche und Aufwand.",
     ),
   ).toBeVisible();
+});
+
+test("a choice made on a category's tab stays inside the category", async ({ page }) => {
+  await page.goto("/rezepte?art=hauptgericht");
+  // The line says how many main dishes it leaves, and the list is that long.
+  const line = await pickFilter(page, "Ernährung", /^Vegetarisch/);
+  const count = (await line.textContent())!.match(/(\d+)\s*$/)![1];
+  await closeFilters(page);
+  await expect(page).toHaveURL(/kategorie=hauptgericht/);
+  await expect(page).toHaveURL(/kost=vegetarisch/);
+  await expect(page.getByRole("status")).toHaveText(new RegExp(`^${count} Rezepte? pass`));
 });

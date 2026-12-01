@@ -228,7 +228,12 @@ after.
 
 - A recipe's effort is its tag, or without one its printed time: up to 30 minutes quick, up
   to 60 everyday, more takes time (`effortOf`). With neither it is not known.
-- A recipe without a printed time is never "quick".
+- "Zeit" goes by the printed time. A recipe that prints none counts as half an hour when its
+  tag says "Schnell", so "bis 30 Min." and "bis 45 Min." find it; a recipe with neither is
+  not known to be quick (`matchesFilter`). Until 1 December 2026 only printed minutes counted:
+  about half the recipes print no time, and none of them was ever under "bis 30 Min.",
+  however quick its tag said it was (review of 29 November 2026). A printed time stays a
+  fact the tag does not overrule.
 - A card shows the printed minutes, and where the cookbook prints none the effort instead
   (`timeText`). Of the household's 880 recipes all have an effort and 452 a printed time
   (October 2026). Nobody has to fill in times after cooking; the effort is changed under
@@ -376,8 +381,16 @@ after.
   ingredient and cuisine instead. Every shelf and row brings up what nobody has marked yet
   (`isMarked`): favourites and wishes are on "Favoriten" and on no shelf; a shelf shows ten
   in an order that changes by the day, and "Alle anzeigen" turns on its filter, inside the
-  tab's category. Marked recipes are on no list a filter makes (`toDiscover`); only words
-  typed into the search find them. There is no directory of every filter as tiles any more:
+  tab's category. A filter and the words typed into the search go through the whole library,
+  the marked recipes with their heart among the others (since 1 December 2026): until then a
+  filter left out every favourite, so a vegetarian favourite was not under "Vegetarisch" and
+  a recipe that was only wished for could be filtered nowhere on a phone (review of 29
+  November 2026). The counts beside the choices count the whole library too, and so do the
+  themes' counts. A tab is the answer to "Art": a choice made on a tab stays inside its
+  category, counts there, and leads to the list with both; until 1 December 2026 the first
+  choice dropped the tab, and "Vegetarisch" tapped inside "Suppe & Eintopf" listed every
+  category (same review). Words typed on a tab still search the whole library. There is no
+  directory of every filter as tiles any more:
   it repeated the panel, and its names were cut off (October 2026). A library of up to
   thirty recipes is also shown whole.
 - "+ Rezept" (`NewRecipeLink`), the one green button, ends the row of the search and the
