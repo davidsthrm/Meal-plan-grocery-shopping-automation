@@ -130,25 +130,8 @@ function jaccard<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): number {
   return either === 0 ? 0 : both / either;
 }
 
-/**
- * How alike two titles are, from 0 to 1. Case, umlauts, hyphens and small words do not
- * count: "Pesto-Nudeln mit Rucola" and "Pestonudeln und Rucola" are the same title.
- */
-export function titleSimilarity(a: string, b: string): number {
-  const wordsA = new Set(words(a));
-  const wordsB = new Set(words(b));
-  if (wordsA.size === 0 || wordsB.size === 0) return 0;
-  return Math.max(jaccard(wordsA, wordsB), dice(letterPairs(a), letterPairs(b)));
-}
-
 /** Fewer ingredients than this say too little to compare. */
 const FEWEST_INGREDIENTS = 3;
-
-/** The share of ingredients two recipes have in common, or null when one has too few. */
-export function ingredientOverlap(a: readonly string[], b: readonly string[]): number | null {
-  if (a.length < FEWEST_INGREDIENTS || b.length < FEWEST_INGREDIENTS) return null;
-  return jaccard(new Set(a), new Set(b));
-}
 
 /** The key a pair is stored and looked up by: the two ids in order. */
 export function pairKey(a: string, b: string): string {
