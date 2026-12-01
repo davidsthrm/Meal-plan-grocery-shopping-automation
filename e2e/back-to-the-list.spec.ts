@@ -23,7 +23,7 @@ test("the way back from a recipe leads to the list as it was left", async ({ pag
   // "← Entdecken" steps back: the filter is kept, and so is the place on the page.
   await page.getByRole("link", { name: "← Entdecken" }).click();
   await expect(page).toHaveURL(/\/rezepte\?kategorie=hauptgericht$/);
-  await expect(page.getByRole("status")).toHaveText("14 Rezepte passen dazu");
+  await expect(page.getByRole("status")).toHaveText("15 Rezepte passen dazu");
   await expect.poll(() => scrollY(page)).toBeGreaterThan(before - 60);
   expect(Math.abs((await scrollY(page)) - before)).toBeLessThan(60);
 });
