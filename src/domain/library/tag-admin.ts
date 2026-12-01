@@ -144,13 +144,6 @@ export function suggestTags<T extends Pick<StoredTag, "name">>(
     .map((entry) => entry.tag);
 }
 
-/** How many recipes carry each tag, by its id. */
-export function tagCounts(links: readonly TagLink[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const link of links) counts.set(link.tagId, (counts.get(link.tagId) ?? 0) + 1);
-  return counts;
-}
-
 /** Whether a tag is the household's own: made by it, without a key the app goes by. */
 export function isOwnTag(tag: StoredTag): boolean {
   return tag.key === null && tag.group !== CATEGORY_GROUP;
