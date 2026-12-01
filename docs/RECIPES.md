@@ -141,7 +141,8 @@ after.
   ring at the wrong moment. Times are never scaled (see "Servings and scaling"), so they are
   found in the words scaling left as they were (`ScaledStep`'s `written`), and as printed
   too. A tap anywhere else on a step still makes it the one being cooked.
-- A running timer stands in the cooking view's header (`CookTimers`): the step it is for
+- A running timer stands at the cooking view's foot, above its buttons (`CookTimers`; in the
+  header it pushed the steps down, 1 December 2026): the step it is for
   ("Schritt 2", not a verb read from the step: German puts the verb last, often after the
   time, and a guess would often be wrong) and the time left in figures of one width, with a
   cross to stop it. Several stand side by side, and they stay while the steps go on. The same

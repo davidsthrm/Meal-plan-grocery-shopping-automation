@@ -17,7 +17,8 @@ import { useWakeLock } from "./wake-lock";
  * iPad the ingredients stand beside the steps. A link to "#kochen" opens it too; it needs
  * scripts, and without them the recipe page itself is there. Nothing of it is stored. Its
  * amounts are those of the stepper on the recipe page (`ServingsScale`). A time in a step
- * starts a timer (`CookTimers`); they end with the view, which asks before it closes.
+ * starts a timer (`CookTimers`), shown at the foot; they end with the view, which asks before
+ * it closes.
  */
 export function CookView({
   title,
@@ -125,14 +126,6 @@ export function CookView({
                   <span className="whitespace-nowrap">{stepText(step, steps.length)}</span>
                 </p>
               </div>
-              {timers.length > 0 && (
-                <CookTimers
-                  timers={timers}
-                  stop={(id) => setTimers((before) => before.filter((timer) => timer.id !== id))}
-                  // Under the title on a phone; beside it, as wide as they are, from an iPad on.
-                  className="order-last basis-full tablet:order-none tablet:basis-auto"
-                />
-              )}
               {asking && timers.length > 0 ? (
                 <div className="flex basis-full flex-wrap items-center justify-end gap-x-3 tablet:basis-auto">
                   <span className="text-sm">
@@ -230,27 +223,40 @@ export function CookView({
 
             {steps.length > 0 && (
               <footer className="cook-foot">
-                <button
-                  type="button"
-                  className="btn flex-1"
-                  disabled={step === null || step === 0}
-                  onClick={() => setStep((at) => stepAfter(at, steps.length, "back"))}
-                >
-                  Zurück
-                </button>
-                {last ? (
-                  <button type="button" className="btn btn-primary flex-[2]" onClick={leave}>
-                    Fertig gekocht
-                  </button>
-                ) : (
+                {/*
+                 * The running timers stand at the foot, by the thumb, above the buttons: in
+                 * the header they pushed the steps down each time one started (1 December
+                 * 2026).
+                 */}
+                {timers.length > 0 && (
+                  <CookTimers
+                    timers={timers}
+                    stop={(id) => setTimers((before) => before.filter((timer) => timer.id !== id))}
+                  />
+                )}
+                <div className="cook-moves">
                   <button
                     type="button"
-                    className="btn btn-primary flex-[2]"
-                    onClick={() => setStep((at) => stepAfter(at, steps.length, "forward"))}
+                    className="btn flex-1"
+                    disabled={step === null || step === 0}
+                    onClick={() => setStep((at) => stepAfter(at, steps.length, "back"))}
                   >
-                    {step === null ? "Erster Schritt" : "Weiter"}
+                    Zurück
                   </button>
-                )}
+                  {last ? (
+                    <button type="button" className="btn btn-primary flex-[2]" onClick={leave}>
+                      Fertig gekocht
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-primary flex-[2]"
+                      onClick={() => setStep((at) => stepAfter(at, steps.length, "forward"))}
+                    >
+                      {step === null ? "Erster Schritt" : "Weiter"}
+                    </button>
+                  )}
+                </div>
               </footer>
             )}
           </div>

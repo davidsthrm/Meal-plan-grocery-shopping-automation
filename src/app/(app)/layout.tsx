@@ -36,7 +36,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         {/* Paper gets the content only: no header, no navigation. On a phone the sections
             are a strip at the foot of the screen (`.sections`). */}
         <header className="app-header mx-auto flex max-w-5xl items-center justify-between gap-4 pt-2.5 pb-3.5 print:hidden">
-          <Link href="/" aria-label="Essensplan, zum Wochenplan">
+          <Link href="/" aria-label="Essensplan, zum Wochenplan" className="brand">
             <Logo />
           </Link>
           <AppNav />

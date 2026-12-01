@@ -25,13 +25,14 @@ export function LogoMark({ className = "h-8 w-8" }: { className?: string }) {
 /**
  * The mark with the name. Between a phone and a large screen the header holds the sections
  * as well, and the name would push it wider than an iPad: there the mark stands alone. So it
- * does on a phone narrower than 380 pixels, where the name pushed the account off the screen.
+ * does on a phone where the name has no room beside the Merkzettel and the account
+ * (`.brand-name`, measured in the writing's size, not in pixels).
  */
 export function Logo() {
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoMark />
-      <span className="text-xl font-bold tracking-tight max-[379px]:hidden sm:max-lg:hidden">
+      <span className="brand-name text-xl font-bold tracking-tight sm:max-lg:hidden">
         Essens<span className="text-accent">plan</span>
       </span>
     </span>
