@@ -15,7 +15,7 @@ import { ShopLogo } from "./shop-logo";
 import { useTickedLast, type NotePage, type PageLine } from "./ticks";
 
 /** A line of a view with its name, and its row as the view draws it. */
-export interface TickedRow extends PageLine {
+interface TickedRow extends PageLine {
   label: string;
   row: ReactNode;
 }

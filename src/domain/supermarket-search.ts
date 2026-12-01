@@ -11,7 +11,7 @@ import { normalizeName } from "./catalog";
 export const SUPERMARKETS_SHOWN = 5;
 
 /** How many supermarkets of an area are kept at most. */
-export const SUPERMARKETS_FOUND = 15;
+const SUPERMARKETS_FOUND = 15;
 
 /** A German postal code as typed, tidied, or null for anything else. */
 export function readPostalCode(text: string): string | null {
@@ -19,13 +19,13 @@ export function readPostalCode(text: string): string | null {
   return /^[0-9]{5}$/.test(typed) ? typed : null;
 }
 
-export interface Point {
+interface Point {
   lat: number;
   lon: number;
 }
 
 /** Where a postal code is: its middle, the rectangle around it, and the place's name. */
-export interface PostalArea {
+interface PostalArea {
   center: Point;
   /** south, west, north, east */
   box: [number, number, number, number];

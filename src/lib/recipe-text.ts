@@ -1,7 +1,6 @@
 import { dayAndMonth, type IsoDate } from "@/domain/dates";
 import type { RecipeSummary } from "@/domain/library/summary";
 import { EFFORT_NAME, effortOf } from "@/domain/library/tags";
-import { nameForOne, type Ingredient } from "@/domain/catalog";
 import { VOLUME_UNIT } from "@/domain/import/servings";
 import { formatAmount, formatBeside, formatNumber } from "@/domain/shopping-list/format";
 import type { Unit } from "@/domain/units";
@@ -69,18 +68,4 @@ export function amountText(
   return unit === "Stück"
     ? `${formatNumber(quantity)}–${amount(quantityMax)}`
     : formatBeside(quantity, "–", { quantity: quantityMax, unit });
-}
-
-/**
- * The name of a recipe line's ingredient: one piece in the singular where the catalog knows
- * the word ("1 Schalotte"), anything else by the catalog's name.
- */
-export function ingredientText(
-  ingredient: Pick<Ingredient, "name" | "synonyms">,
-  quantity: number | null,
-  quantityMax: number | null,
-  unit: Unit | null,
-): string {
-  const most = quantityMax ?? quantity;
-  return unit === "Stück" && most !== null && most <= 1 ? nameForOne(ingredient) : ingredient.name;
 }

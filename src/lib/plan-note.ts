@@ -8,7 +8,7 @@ import { MEAL_NAME, slotText } from "./plan-text";
  * be written on by hand.
  */
 
-export interface PlanNoteMeal {
+interface PlanNoteMeal {
   meal: Meal;
   /** "Mittag", "Abend". */
   name: string;
@@ -16,7 +16,7 @@ export interface PlanNoteMeal {
   text: string | null;
 }
 
-export interface PlanNoteDay {
+interface PlanNoteDay {
   date: IsoDate;
   /** "Mo 19." */
   label: string;

@@ -29,7 +29,7 @@ import {
 import { FROM_STATISTICS } from "@/lib/origin";
 import { GROUP_NAME, recipeTone, targetText } from "@/lib/plan-text";
 
-export const KIND_NAME: Record<MealKind, string> = {
+const KIND_NAME: Record<MealKind, string> = {
   ...GROUP_NAME,
   sweet: "Kuchen & Süßes",
   other: "Sonstiges",

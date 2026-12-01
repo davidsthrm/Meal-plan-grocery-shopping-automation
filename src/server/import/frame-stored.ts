@@ -10,7 +10,7 @@ import { downloadPhoto, removePhotos, storePhoto } from "./storage";
  * Framing the page photos that are in storage: each page once, for all recipes that show it.
  */
 
-export interface FramedStoredPage {
+interface FramedStoredPage {
   path: string;
   turned: Turn;
   /** How many recipes got a cut-out view of their own. */
@@ -21,7 +21,7 @@ export interface FramedStoredPage {
 }
 
 /** Where the cut-out view of a recipe is stored: next to the pages of its batch. */
-export function cropPath(pagePath: string, recipeId: string, sortOrder: number): string {
+function cropPath(pagePath: string, recipeId: string, sortOrder: number): string {
   return pagePath.replace(/\/pages\/[^/]+$/, `/crops/${recipeId}-${sortOrder}.jpg`);
 }
 

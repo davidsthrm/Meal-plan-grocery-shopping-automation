@@ -19,7 +19,7 @@ export interface AtHomeLine {
 }
 
 /** One thing at home: Salz once, however many notes would have had it. */
-export interface AtHomeItem {
+interface AtHomeItem {
   label: string;
   lines: AtHomeLine[];
 }

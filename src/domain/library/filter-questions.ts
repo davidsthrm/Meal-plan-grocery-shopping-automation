@@ -6,7 +6,7 @@
  */
 
 /** The switches of `facets` ("Passt zur Saison", "Lange nicht gekocht", "Favoriten"). */
-export const SWITCHES = "auswahl";
+const SWITCHES = "auswahl";
 
 /** The words in the search row from the tablet width on, and the group each one asks. */
 export const WORDS: readonly { key: string; word: string }[] = [

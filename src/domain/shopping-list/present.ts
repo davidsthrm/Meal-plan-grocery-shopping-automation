@@ -28,7 +28,7 @@ export interface ViewLine {
 }
 
 /** Something on a note that was not bought on purpose: removed, or the rest discarded. */
-export interface NotBought {
+interface NotBought {
   view: ViewLine;
   /** How much of it was not bought, where that is known. */
   amount: Amount | null;
@@ -136,7 +136,7 @@ function sameAmount(a: Amount | null, b: Amount | null): boolean {
 }
 
 /** The key of what is needed beyond a purchase: "ingwer@main+250g". */
-export function restKey(key: string, covers: Amount | null): string {
+function restKey(key: string, covers: Amount | null): string {
   return `${key}+${covers ? `${covers.quantity}${covers.unit}` : ""}`;
 }
 

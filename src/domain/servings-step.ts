@@ -1,5 +1,5 @@
 /** The most persons a meal is cooked for. */
-export const MOST_PERSONS = 99;
+const MOST_PERSONS = 99;
 
 /**
  * The most of a recipe that is made in a unit of its own: 120 Plätzchen, 2250 ml of syrup.

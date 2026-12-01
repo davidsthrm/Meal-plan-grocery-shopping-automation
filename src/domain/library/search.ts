@@ -79,7 +79,7 @@ const DIET_WORDS: Record<ProteinType, Diet[]> = {
   none: [],
 };
 
-export interface SearchContext {
+interface SearchContext {
   /** Per search word, the recipes with an ingredient of that name. Only the database knows. */
   ingredientHits?: ReadonlyMap<string, ReadonlySet<string>>;
   /** The name of a recipe's category, as the household named it. */

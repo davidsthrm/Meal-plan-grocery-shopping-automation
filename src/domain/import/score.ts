@@ -11,7 +11,7 @@ import type { ExtractedIngredient, ExtractedRecipe } from "./extraction";
  */
 
 /** One ingredient line of the verified reading, as stored in the fixtures. */
-export interface ExpectedIngredient {
+interface ExpectedIngredient {
   raw: string;
   quantity: number | null;
   quantityMax: number | null;
@@ -40,7 +40,7 @@ export interface ExpectedRecipe {
   steps?: string[];
 }
 
-export interface Mistake {
+interface Mistake {
   /** The printed line, or "recipe" for a recipe-level field. */
   where: string;
   field: string;

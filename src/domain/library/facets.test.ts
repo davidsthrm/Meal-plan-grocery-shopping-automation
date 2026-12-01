@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeCount, activeFilters, facets } from "./facets";
+import { activeFilters, facets } from "./facets";
 import { NO_FILTER, type RecipeFilter } from "./filter";
 import { summary } from "./testing";
 
@@ -88,8 +88,5 @@ describe("facets", () => {
     const active = activeFilters(facets(recipes, filter, options));
     expect(active.map((entry) => entry.label)).toEqual(["Fisch", "Schnell"]);
     expect(active[0].without).toMatchObject({ diet: null, tags: ["schnell"] });
-    expect(activeCount(filter)).toBe(2);
-    expect(activeCount({ ...NO_FILTER, text: "Lachs" })).toBe(0);
-    expect(activeCount({ ...filter, favorites: true }, { favorites: false })).toBe(2);
   });
 });

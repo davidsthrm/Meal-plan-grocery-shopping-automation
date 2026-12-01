@@ -70,7 +70,7 @@ export interface RecipeCheck {
 }
 
 /** The animal in an ingredient, and whether it is only a seasoning: a stock, a fish sauce. */
-export interface AnimalPart {
+interface AnimalPart {
   kind: "red_meat" | "poultry" | "fish";
   trace: boolean;
 }
@@ -293,7 +293,7 @@ const SOUP_ALLOWED = new Set(["suppe-eintopf", "grundrezept"]);
 const SALAD_ALLOWED = new Set(["salat", "beilage", "vesper", "hauptgericht", "dessert"]);
 
 /** What the title says the category is, if it says so clearly. */
-export function categoryFromTitle(title: string): string | null {
+function categoryFromTitle(title: string): string | null {
   const words = headWords(title);
   const has = (pattern: RegExp) => words.some((word) => pattern.test(word));
   if (words.some((word) => SAVOURY_CAKE.test(word))) return null;
@@ -530,7 +530,7 @@ export function suggestionText(
 }
 
 /** What a recipe makes, as one answer to a finding about its servings. */
-export interface ServingsChoice {
+interface ServingsChoice {
   min: number;
   max: number;
   unit: string;

@@ -14,7 +14,7 @@ export const TAG_BATCH = 15;
 /** How many ids fit into the address of one request. */
 const IDS_PER_REQUEST = 100;
 
-export interface TaggingResult {
+interface TaggingResult {
   /** How many recipes got their tags. */
   tagged: number;
   usage: { inputTokens: number; outputTokens: number };

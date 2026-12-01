@@ -29,9 +29,9 @@ export type Answer =
   /** The login is gone: sent again once someone has signed in. */
   | { kind: "signed-out" };
 
-export type Send = (ticks: readonly Tick[]) => Promise<Answer>;
+type Send = (ticks: readonly Tick[]) => Promise<Answer>;
 
-export type SyncState = "idle" | "sending" | "offline" | "signed-out" | "failed";
+type SyncState = "idle" | "sending" | "offline" | "signed-out" | "failed";
 
 export interface Snapshot {
   ticks: readonly Tick[];

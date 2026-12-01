@@ -13,7 +13,7 @@ import { parseUnit, type Unit } from "../units";
  * minute without a photo. One ingredient per line, written as on a shopping note.
  */
 
-export interface TypedLine {
+interface TypedLine {
   quantity: number | null;
   /** Upper bound of a range such as "2-3". */
   quantityMax: number | null;

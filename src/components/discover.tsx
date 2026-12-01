@@ -81,7 +81,7 @@ export function FeaturedRecipe({
 }
 
 /** A small card beside the recipe of the day: a sign, two lines, and where it leads. */
-export function SideCard({
+function SideCard({
   picture,
   title,
   text,

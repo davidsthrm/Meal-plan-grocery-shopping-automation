@@ -8,7 +8,6 @@ import {
   planMerge,
   similarTag,
   suggestTags,
-  tagCounts,
   type StoredTag,
   type TagLink,
 } from "./tag-admin";
@@ -169,13 +168,5 @@ describe("checkDelete", () => {
     expect(checkDelete(granny).ok).toBe(true);
     expect(checkDelete(quick).ok).toBe(false);
     expect(checkDelete(main).ok).toBe(false);
-  });
-});
-
-describe("tagCounts", () => {
-  it("counts the recipes of each tag", () => {
-    const counts = tagCounts([link("r1", "a"), link("r2", "a"), link("r1", "b")]);
-    expect(counts.get("a")).toBe(2);
-    expect(counts.get("b")).toBe(1);
   });
 });

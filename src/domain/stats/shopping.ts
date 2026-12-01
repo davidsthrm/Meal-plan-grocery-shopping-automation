@@ -11,7 +11,7 @@ import { stat, type Stat } from "./stat";
  */
 
 /** A note as stored: a place on a day. */
-export interface NoteRecord {
+interface NoteRecord {
   id: string;
   date: IsoDate;
   place: Place;
@@ -68,7 +68,7 @@ interface Item {
   label: string;
 }
 
-export interface Errand {
+interface Errand {
   noteId: string;
   date: IsoDate;
   place: Place;
@@ -77,7 +77,7 @@ export interface Errand {
   by: string | null;
 }
 
-export interface ItemRow {
+interface ItemRow {
   key: string;
   label: string;
   /** Errands it was bought on. */
@@ -86,24 +86,24 @@ export interface ItemRow {
   last: { date: IsoDate; place: Place };
 }
 
-export interface PlaceRow {
+interface PlaceRow {
   place: Place;
   errands: number;
   bought: number;
 }
 
-export interface SupermarketRow {
+interface SupermarketRow {
   shop: Pick<Shop, "id" | "name" | "logoUrl">;
   bought: number;
 }
 
-export interface MemberRow {
+interface MemberRow {
   name: string;
   errands: number;
   ticks: number;
 }
 
-export interface ErrandBar extends Bucket {
+interface ErrandBar extends Bucket {
   counts: Record<Place, number>;
   total: number;
 }
@@ -133,7 +133,7 @@ export interface ShoppingStats {
   drugstore: Stat<{ count: number; top: ItemRow[]; forWhom: { name: string; count: number }[] }>;
 }
 
-export const SHOPPING_NEED = { errands: 2, repeat: 2, trendBars: 2, weekdays: 3 } as const;
+const SHOPPING_NEED = { errands: 2, repeat: 2, trendBars: 2, weekdays: 3 } as const;
 const TOP = 8;
 const PLACE_ORDER: readonly Place[] = ["supermarket", "market", "butcher", "bakery", "drugstore"];
 

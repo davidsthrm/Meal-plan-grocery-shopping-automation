@@ -24,7 +24,7 @@ export interface ImportDeps {
   index: CatalogIndex;
 }
 
-export type ImportStatus =
+type ImportStatus =
   /** Nothing came up. The recipe can be used without anyone looking at it. */
   | "approved"
   /** Something came up. A person decides, with photo and fields side by side. */

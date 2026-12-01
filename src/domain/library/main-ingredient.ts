@@ -106,7 +106,7 @@ const words = (text: string) =>
  */
 const keysOf = (name: string) => [...words(name), searchKey(name)];
 
-export interface RecipeToRead {
+interface RecipeToRead {
   title: string;
   category: string | null;
   /** Each ingredient line: its catalog name, or the printed line the catalog does not know. */

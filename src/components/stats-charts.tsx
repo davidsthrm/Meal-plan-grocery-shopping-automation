@@ -81,7 +81,7 @@ export function Figure({
   );
 }
 
-export interface BarRow {
+interface BarRow {
   key: string;
   label: ReactNode;
   value: number;
@@ -183,7 +183,7 @@ export function ShareBar({ parts, label }: { parts: readonly Part[]; label: stri
   );
 }
 
-export interface Column {
+interface Column {
   key: string;
   label: string;
   href: string;

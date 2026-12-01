@@ -9,7 +9,7 @@ import { createSessionClient } from "./supabase/server";
  */
 
 /** Where the link of a reset e-mail leads: it signs in and asks for the new password. */
-export const RESET_LANDING = "/auth/bestaetigen";
+const RESET_LANDING = "/auth/bestaetigen";
 export const NEW_PASSWORD_PAGE = "/passwort-neu";
 
 type SessionClient = Awaited<ReturnType<typeof createSessionClient>>;

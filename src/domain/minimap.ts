@@ -12,26 +12,26 @@ const CLOSEST = 16;
 /** Further out than this, the map would show a region rather than a town. */
 const FURTHEST = 9;
 
-export interface Place {
+interface Place {
   id: string;
   lat: number;
   lon: number;
 }
 
 /** Where on the map something lies, as a share of its width and height: 0 to 100. */
-export interface At {
+interface At {
   left: number;
   top: number;
 }
 
-export interface MapTile extends At {
+interface MapTile extends At {
   url: string;
   /** Its width and height as a share of the map's. */
   width: number;
   height: number;
 }
 
-export interface Minimap {
+interface Minimap {
   zoom: number;
   tiles: MapTile[];
   marks: (At & { id: string })[];

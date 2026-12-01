@@ -13,7 +13,7 @@ import { stepProblems } from "./steps";
  * correctly. Unknown ingredients are collected as proposals and decided in one place.
  */
 
-export type IssueCode =
+type IssueCode =
   /** No title on the photos and none entered by the household. */
   | "title_missing"
   | "servings_missing"

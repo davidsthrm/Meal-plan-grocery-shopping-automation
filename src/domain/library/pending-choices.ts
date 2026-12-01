@@ -11,7 +11,7 @@ import { TAG_PARAM } from "./filter";
  * each added or taken away on its own.
  */
 
-export interface Choice {
+interface Choice {
   key: string;
   /** On as the page was drawn. */
   on: boolean;

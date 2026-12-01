@@ -27,7 +27,7 @@ export interface BatchEntry {
   review: number;
 }
 
-export type ShelfEntry =
+type ShelfEntry =
   /** A batch of its own: a cookbook with one batch, or one without any. */
   | { kind: "batch"; source: Source | null; batch: BatchEntry }
   /** A magazine, or a cookbook photographed in several sittings. */

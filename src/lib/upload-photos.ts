@@ -1,13 +1,13 @@
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 /** Where one photo goes: a signed upload URL the server made for it. */
-export interface PhotoTarget {
+interface PhotoTarget {
   path: string;
   token: string;
 }
 
 /** Browsers often do not know the type of HEIC files. Storage needs one. */
-export function contentType(file: File): string {
+function contentType(file: File): string {
   if (file.type) return file.type;
   return /\.hei[cf]$/i.test(file.name) ? "image/heic" : "image/jpeg";
 }

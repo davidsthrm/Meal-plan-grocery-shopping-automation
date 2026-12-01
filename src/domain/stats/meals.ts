@@ -34,19 +34,19 @@ export interface RankedRecipe {
   last: IsoDate;
 }
 
-export interface TrendBar extends Bucket {
+interface TrendBar extends Bucket {
   counts: Record<MealKind, number>;
   total: number;
 }
 
-export interface GoalWeek {
+interface GoalWeek {
   weekStart: IsoDate;
   /** The week has not ended yet. */
   running: boolean;
   lines: (BalanceLine & { ok: boolean })[];
 }
 
-export interface GoalSummary {
+interface GoalSummary {
   group: BalanceGroup;
   min: number | null;
   max: number | null;
@@ -60,7 +60,7 @@ export interface GoalSummary {
   average: number;
 }
 
-export interface WithoutRecipe {
+interface WithoutRecipe {
   label: string;
   kind: Exclude<PlanSlot["kind"], "recipes">;
   count: number;
@@ -68,7 +68,7 @@ export interface WithoutRecipe {
   lastWeek: IsoDate;
 }
 
-export interface BookRow {
+interface BookRow {
   /** Null for recipes typed in without a cookbook. */
   book: string | null;
   meals: number;
@@ -79,7 +79,7 @@ export interface BookRow {
   inLibrary: number;
 }
 
-export interface TagRow {
+interface TagRow {
   ref: string;
   name: string;
   count: number;
@@ -130,7 +130,7 @@ export interface MealStatsInput {
 }
 
 /** Enough to say anything: four cooked meals, two weeks for a trend, a dish cooked twice. */
-export const NEED = {
+const NEED = {
   meals: 4,
   trendBars: 2,
   repeat: 2,

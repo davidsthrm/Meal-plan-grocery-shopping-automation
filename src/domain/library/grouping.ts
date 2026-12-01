@@ -7,13 +7,13 @@ import { EFFORTS, effortOf, type Effort, type TagGroup } from "./tags";
  * ("Küche", "Aufwand") later. A grouping names its groups in the order they are shown and
  * says which one a recipe belongs to.
  */
-export interface Grouping<K extends string> {
+interface Grouping<K extends string> {
   order: readonly K[];
   /** The group of a recipe. Null puts it with the rest, after every named group. */
   keyOf: (recipe: RecipeSummary) => K | null;
 }
 
-export interface RecipeGroup<K extends string> {
+interface RecipeGroup<K extends string> {
   /** Null for the recipes that belong to none of the named groups. */
   key: K | null;
   recipes: RecipeSummary[];
@@ -73,7 +73,7 @@ export const WISH_GROUPINGS = ["art", "aufwand", "gericht", "kueche", "saison"] 
 export type WishGrouping = (typeof WISH_GROUPINGS)[number];
 
 /** The group of tags each way goes by; "art" goes by the kind of meal. */
-export const WISH_GROUPING_TAGS: Record<Exclude<WishGrouping, "art">, string> = {
+const WISH_GROUPING_TAGS: Record<Exclude<WishGrouping, "art">, string> = {
   aufwand: "Aufwand",
   gericht: "Gericht",
   kueche: "Küche",

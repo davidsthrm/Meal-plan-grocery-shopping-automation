@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   comparableIngredients,
   findDuplicates,
-  ingredientOverlap,
   keepReason,
   pairKey,
-  titleSimilarity,
   type DuplicateCandidate,
 } from "./duplicates";
 
@@ -20,24 +18,6 @@ function candidate(id: string, patch: Partial<DuplicateCandidate> = {}): Duplica
     ...patch,
   };
 }
-
-describe("titleSimilarity", () => {
-  it("ignores case, umlauts, hyphens and small words", () => {
-    expect(titleSimilarity("Pesto-Nudeln mit Rucola", "Pestonudeln und Rucola")).toBe(1);
-    expect(titleSimilarity("Gemüse-Lasagne", "Gemuese Lasagne")).toBe(1);
-  });
-
-  it("keeps two different pastas apart", () => {
-    expect(titleSimilarity("Spaghetti Carbonara", "Spaghetti Bolognese")).toBeLessThan(0.6);
-  });
-});
-
-describe("ingredientOverlap", () => {
-  it("is the share both have, and nothing for too few", () => {
-    expect(ingredientOverlap(["a", "b", "c", "d"], ["a", "b", "c", "e"])).toBeCloseTo(3 / 5);
-    expect(ingredientOverlap(["a", "b"], ["a", "b", "c"])).toBeNull();
-  });
-});
 
 describe("comparableIngredients", () => {
   it("leaves out staples where enough else is left", () => {
@@ -55,6 +35,28 @@ describe("comparableIngredients", () => {
 
 describe("findDuplicates", () => {
   const lasagne = ["hack", "tomaten", "nudelplatten", "zwiebeln", "mozzarella"];
+
+  it("takes titles alike regardless of case, umlauts, hyphens and small words", () => {
+    const pesto = ["nudeln", "pesto", "rucola", "parmesan"];
+    const of = (one: string, other: string) =>
+      findDuplicates([
+        candidate("a", { title: one, ingredients: pesto }),
+        candidate("b", { title: other, ingredients: pesto }),
+      ])[0]?.title;
+    expect(of("Pesto-Nudeln mit Rucola", "Pestonudeln und Rucola")).toBe(1);
+    expect(of("Gemüse-Lasagne", "Gemuese Lasagne")).toBe(1);
+    expect(of("Spaghetti Carbonara", "Spaghetti Bolognese")).toBeLessThan(0.6);
+  });
+
+  it("compares the share of ingredients both have, and none for too few", () => {
+    const of = (one: string[], other: string[]) =>
+      findDuplicates([
+        candidate("a", { title: "Lasagne", ingredients: one }),
+        candidate("b", { title: "Lasagne", ingredients: other }),
+      ])[0]?.ingredients;
+    expect(of(["a", "b", "c", "d"], ["a", "b", "c", "e"])).toBeCloseTo(3 / 5);
+    expect(of(["a", "b"], ["a", "b", "c"])).toBeNull();
+  });
 
   it("finds one recipe from two cookbooks", () => {
     const pairs = findDuplicates([

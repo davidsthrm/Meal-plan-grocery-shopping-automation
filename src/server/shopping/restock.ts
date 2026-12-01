@@ -20,7 +20,7 @@ import { createSessionClient } from "../supabase/server";
 /** The note for what ran out at home: reading it, writing on it, and moving it to a list. */
 
 /** An entry with the errand it would go to, and the supermarket where that is one. */
-export interface PlacedRestock extends RestockItem {
+interface PlacedRestock extends RestockItem {
   trip: ShoppingTrip | null;
   supermarket: string | null;
 }
@@ -29,7 +29,7 @@ export interface PlacedRestock extends RestockItem {
  * The note, with the errand that buys each entry. Read on every page, for the header: two
  * small requests side by side, and no catalog.
  */
-export async function loadRestock(
+async function loadRestock(
   db: Db,
   household: Pick<Household, "shoppingDays">,
   today: IsoDate,

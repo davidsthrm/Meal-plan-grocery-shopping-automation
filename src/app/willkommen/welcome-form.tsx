@@ -3,7 +3,7 @@
 import { addTransitionType, useState, type ReactNode } from "react";
 
 /** The type of the transition from the welcome into the app (`.app-in` and its parts). */
-export const INTO_THE_APP = "willkommen";
+const INTO_THE_APP = "willkommen";
 
 /**
  * The welcome with the household's settings to keep or change. "So lassen" is the one green

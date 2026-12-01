@@ -70,7 +70,7 @@ export async function normalizeImage(
   return toJpeg(image.resize(maxEdge, maxEdge, { fit: "inside", withoutEnlargement: true }), label);
 }
 
-export interface TileOptions {
+interface TileOptions {
   /** Largest edge of one tile in pixels of the original photo. */
   tileEdge?: number;
   /** Share of a tile that overlaps its neighbour, so no line is cut in two without a copy. */

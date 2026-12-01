@@ -7,7 +7,7 @@ import type { ExtractedRecipe } from "./extraction";
  * (Ø 26 cm)", "ergibt ca. 30 Stück", "für 1 Blech". Scaled to the persons of a household, such
  * a recipe would bake four cakes, so the app has to know the difference.
  */
-export type ServingsLine =
+type ServingsLine =
   /** Nothing is printed. */
   | { kind: "none" }
   /** The line counts persons or portions. Its numbers are the ones the model read. */

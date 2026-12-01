@@ -12,7 +12,7 @@ import type { LineState, ShoppingLine } from "./types";
  */
 
 /** The sections of a drugstore, in the order the note lists them. */
-export const DRUGSTORE_SECTIONS = [
+const DRUGSTORE_SECTIONS = [
   { key: "koerper", name: "Körperpflege" },
   { key: "haare", name: "Haare" },
   { key: "zaehne", name: "Zähne" },
@@ -23,10 +23,10 @@ export const DRUGSTORE_SECTIONS = [
   { key: "haushalt", name: "Haushalt" },
   { key: "sonstiges", name: "Sonstiges" },
 ] as const;
-export type DrugstoreSection = (typeof DRUGSTORE_SECTIONS)[number]["key"];
+type DrugstoreSection = (typeof DRUGSTORE_SECTIONS)[number]["key"];
 
 /** A typical drugstore item: suggested while typing, and sorted into its section. */
-export interface DrugstoreItem {
+interface DrugstoreItem {
   name: string;
   section: DrugstoreSection;
   /** Other words for the same thing. */
@@ -235,7 +235,7 @@ export function nextDrugstoreTrip(
 }
 
 /** The longest an item, and a name it is for, may be. */
-export const DRUGSTORE_TEXT_MAX = 80;
+const DRUGSTORE_TEXT_MAX = 80;
 export const FOR_WHOM_MAX = 40;
 export const QUANTITY_MAX = 99;
 

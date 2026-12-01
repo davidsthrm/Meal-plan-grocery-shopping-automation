@@ -64,9 +64,7 @@ export const GROUP_HINT: Record<BalanceGroup, string> = {
  * How a recipe's kind is marked: the class that sets its colour, and its name. Null for a
  * recipe that is none of the kinds the week counts.
  */
-export function kindMark(
-  proteinType: ProteinType | null,
-): { className: string; label: string } | null {
+function kindMark(proteinType: ProteinType | null): { className: string; label: string } | null {
   const group = groupOf(proteinType);
   if (!group) return null;
   return {
@@ -141,7 +139,7 @@ export function targetText(line: BalanceLine): string {
 
 const weeksText = (weeks: number) => (weeks === 1 ? "einer Woche" : `${weeks} Wochen`);
 
-export function reasonText(reason: Reason): string {
+function reasonText(reason: Reason): string {
   switch (reason.kind) {
     case "wanted":
       return "Auf der Wunschliste";
@@ -169,7 +167,7 @@ export function reasonText(reason: Reason): string {
 }
 
 /** How many reasons a suggestion names: more made a box of small print. */
-export const SHOWN_REASONS = 2;
+const SHOWN_REASONS = 2;
 
 /** The reasons that count against a recipe. */
 const AGAINST: ReadonlySet<Reason["kind"]> = new Set([

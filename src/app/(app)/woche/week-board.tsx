@@ -20,7 +20,7 @@ import { moveSlot } from "./actions";
 import type { GridMeal } from "./move-meal";
 
 /** From this width the week is a board: Tailwind's `lg`, a laptop or an iPad held across. */
-export const BOARD = "(width >= 64rem)";
+const BOARD = "(width >= 64rem)";
 
 /** How long a finger holds a meal before it is picked up: shorter, and a scroll lifted it. */
 const HOLD_MS = 350;

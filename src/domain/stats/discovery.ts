@@ -10,7 +10,7 @@ import type { Period } from "./period";
  * meal of a day that has come counts as cooked, as everywhere in the statistics.
  */
 
-export interface Badge {
+interface Badge {
   key: string;
   title: string;
   /** Where it stands: "3 von 5", or when and how it was earned. */
@@ -31,7 +31,7 @@ export interface DiscoveryStats {
   badges: Badge[];
 }
 
-export interface DiscoveryInput {
+interface DiscoveryInput {
   period: Period;
   today: IsoDate;
   /** Every meal the household planned, from its first week on. */

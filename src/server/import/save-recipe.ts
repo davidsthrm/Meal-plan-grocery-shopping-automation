@@ -21,7 +21,7 @@ export class StoreError extends Error {
 }
 
 /** A recipe line as it is stored: a domain line plus the name it was read with. */
-export interface StoredLine extends RecipeIngredient {
+interface StoredLine extends RecipeIngredient {
   /** Name as read, used to propose the ingredient when the catalog does not know it. */
   readName: string;
 }
@@ -54,7 +54,7 @@ const DIET_TAG: Partial<Record<ExtractedRecipe["proteinType"], string>> = {
  * per name. A name that is already proposed is reused, so ten recipes with "Pak Choi" lead to
  * one question for the household, not ten.
  */
-export async function ensureProposals(
+async function ensureProposals(
   db: Db,
   householdId: string,
   names: string[],

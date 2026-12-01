@@ -20,7 +20,7 @@ import { supabasePublishableKey, supabaseUrl } from "./supabase/env";
  * of a member gets one.
  */
 
-export interface Member {
+interface Member {
   userId: string;
   /** How the household calls them. Null until they said. */
   name: string | null;
@@ -28,7 +28,7 @@ export interface Member {
   isSelf: boolean;
 }
 
-export interface OpenInvite {
+interface OpenInvite {
   id: string;
   expiresAt: string;
 }

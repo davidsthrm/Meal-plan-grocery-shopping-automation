@@ -4,7 +4,7 @@ import { parseUnit, type Amount, type Unit } from "../units";
 import { formatAmount } from "./format";
 
 /** A hand-typed line, split into what the catalog knows and what stays free text. */
-export interface FreeEntry {
+interface FreeEntry {
   ingredient: Ingredient | null;
   /** What the line shows. The catalog name if one matched, otherwise the text as typed. */
   label: string;

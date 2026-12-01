@@ -3,7 +3,7 @@
  * bakery and cold cuts from the butcher, although a recipe's bread comes from the supermarket.
  * The names are offered with one tap; anything else can be typed in.
  */
-export interface FoodOption {
+interface FoodOption {
   label: string;
   /** Name of the shop it is bought at for a cold supper. Null: where the catalog says. */
   shop: string | null;

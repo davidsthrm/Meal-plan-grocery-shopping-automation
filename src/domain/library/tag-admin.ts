@@ -52,7 +52,7 @@ export function cleanTagName(text: string): string {
  * A name as two tags are compared: without case, umlauts, spaces or punctuation. "Omas
  * Rezept", "omas-rezept" and "Omas Rezept!" are one tag.
  */
-export function tagKey(name: string): string {
+function tagKey(name: string): string {
   return searchKey(name);
 }
 
@@ -142,13 +142,6 @@ export function suggestTags<T extends Pick<StoredTag, "name">>(
     .sort((a, b) => a.at - b.at || a.tag.name.localeCompare(b.tag.name, "de"))
     .slice(0, limit)
     .map((entry) => entry.tag);
-}
-
-/** How many recipes carry each tag, by its id. */
-export function tagCounts(links: readonly TagLink[]): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const link of links) counts.set(link.tagId, (counts.get(link.tagId) ?? 0) + 1);
-  return counts;
 }
 
 /** Whether a tag is the household's own: made by it, without a key the app goes by. */

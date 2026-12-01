@@ -357,10 +357,9 @@ week on a phone" below).
   down its page.
 - Every planned meal on the plan carries the kind of its first dish as a coloured edge, a
   stronger shade of the kind's pastel (`.meal-cell`), and a grey one where its dish has no
-  kind or it has no recipe. A meal without a recipe has a picture where it has one
-  (`slotPictogram`): the bread of a "Vesper", the pot of leftovers, a pin with a plate for
-  a meal away ("Auswärts", "Oma Heidrun"), on grey. An open meal has no edge and says
-  "noch offen".
+  kind or it has no recipe. A meal without a recipe ("Vesper", leftovers, a meal away) has
+  the grey dot of no kind in front, no picture. An open meal has no edge and says "noch
+  offen".
 - While planning, a planned meal is one line: its kind's edge and name ("Mittag" beside the
   dish on a phone, above it from `sm` on, as on an open meal), the dot and the dish's name
   (`.dish-name`, two lines at most), how many it is for as a quiet word ("4 Pers.", "4

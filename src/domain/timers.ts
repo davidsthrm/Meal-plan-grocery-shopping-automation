@@ -6,7 +6,7 @@
  */
 
 /** A time named in a step, where it stands: `text.slice(start, end)`. */
-export interface StepTime {
+interface StepTime {
   start: number;
   end: number;
   /** How long the timer runs; for a range its longer end. */

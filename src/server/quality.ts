@@ -42,7 +42,7 @@ export interface CheckedRecipe {
   checked: CheckedField[];
 }
 
-export interface LibraryChecks {
+interface LibraryChecks {
   recipes: Map<string, CheckedRecipe>;
   categories: Category[];
 }
@@ -361,7 +361,7 @@ export async function takeSuggestions(
 }
 
 /** The value a suggestion stands for, with the rest of the field as it is. */
-export function suggestedValue(field: CheckedField, suggestion: string): FieldValue | null {
+function suggestedValue(field: CheckedField, suggestion: string): FieldValue | null {
   if (field === "protein") return isProtein(suggestion) ? { field, protein: suggestion } : null;
   if (field === "category") return { field, category: suggestion };
   if (field === "time" && isEffort(suggestion)) return { field, effort: suggestion };

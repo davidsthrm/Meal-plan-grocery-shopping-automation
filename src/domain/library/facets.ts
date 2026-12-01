@@ -1,5 +1,5 @@
 import { DIET_LABEL } from "./discover";
-import { DIETS, isNoFilter, matchesFilter, TIME_LIMITS, type RecipeFilter } from "./filter";
+import { DIETS, matchesFilter, TIME_LIMITS, type RecipeFilter } from "./filter";
 import type { Category, RecipeSummary } from "./summary";
 import { SINGLE_GROUPS, type TagGroup } from "./tags";
 
@@ -10,7 +10,7 @@ import { SINGLE_GROUPS, type TagGroup } from "./tags";
  * the chooser of a meal.
  */
 
-export interface FacetOption {
+interface FacetOption {
   key: string;
   label: string;
   /** How many recipes there are with it switched on: with it alone in its group of one. */
@@ -168,7 +168,7 @@ export function facets(
 }
 
 /** A filter that is on, as a chip to take it away again. */
-export interface ActiveFilter {
+interface ActiveFilter {
   key: string;
   label: string;
   /** The filter without it. */
@@ -184,22 +184,5 @@ export function activeFilters(groups: readonly FacetGroup[]): ActiveFilter[] {
     group.options
       .filter((option) => option.on)
       .map((option) => ({ key: option.key, label: option.label, without: option.filter })),
-  );
-}
-
-/** How many filters are on, without the words searched: what the button says. */
-export function activeCount(filter: RecipeFilter, keep: Partial<RecipeFilter> = {}): number {
-  const own = { ...filter, ...keep, text: "" };
-  if (isNoFilter(own)) return 0;
-  return (
-    Number(own.category !== null) +
-    Number(own.diet !== null) +
-    Number(own.maxMinutes !== null) +
-    Number(own.book !== null) +
-    Number(own.edition !== null) +
-    Number(own.favorites) +
-    Number(own.season) +
-    Number(own.longAgo) +
-    own.tags.length
   );
 }

@@ -114,4 +114,4 @@ export function shoppingAmount(
  * orange or a tomato is cut into about eight. It only decides how many whole pieces slices
  * buy, which is one for a garnish.
  */
-export const SLICES_PER_PIECE = 8;
+const SLICES_PER_PIECE = 8;

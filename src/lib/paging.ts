@@ -4,7 +4,7 @@
  */
 
 /** The API returns at most this many rows per request, whatever is asked for. */
-export const PAGE = 1000;
+const PAGE = 1000;
 
 /** Pages asked for at once once a table turns out longer than one. */
 const AHEAD = 4;

@@ -83,7 +83,7 @@ export function shopChoices(index: CatalogIndex, supermarkets: readonly Shop[]):
  * The kinds of grocery a choice sells, or "all". Read as above: the fresh places by what is
  * bought fresh there, a supermarket of the map everything, a typed-in one its ticked kinds.
  */
-export function kindsSold(choice: ShopChoice, index: CatalogIndex): ReadonlySet<string> | "all" {
+function kindsSold(choice: ShopChoice, index: CatalogIndex): ReadonlySet<string> | "all" {
   const shop = choice.shopId ? index.shopById.get(choice.shopId) : undefined;
   const ticked = shop?.aisleGroupIds ?? [];
   if (choice.place === "supermarket") {

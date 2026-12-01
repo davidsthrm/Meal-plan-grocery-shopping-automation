@@ -15,7 +15,7 @@ import type { TagGroup } from "./tags";
  * How a shelf shows its recipes: large cards, rows three to a column (more at a glance,
  * for what is picked quickly), or cards.
  */
-export type ShelfLook = "large" | "list" | "card";
+type ShelfLook = "large" | "list" | "card";
 
 export interface Shelf {
   key: string;
@@ -31,7 +31,7 @@ export interface Shelf {
   why?: Record<string, string>;
 }
 
-export interface DiscoverOptions {
+interface DiscoverOptions {
   today: IsoDate;
   history: History;
   /** The groups of tags, for the shelves of the tags used most. */
@@ -65,17 +65,6 @@ const SAME_KIND_WEIGHT = 1;
 const LIKE_AT_LEAST = 3;
 /** A cookbook with fewer recipes nobody marked is no cookbook of the day. */
 const BOOK_AT_LEAST = 6;
-
-export const SEASONS = ["fruehling", "sommer", "herbst", "winter"] as const;
-export type Season = (typeof SEASONS)[number];
-
-/** The season a day belongs to, by the calendar: spring starts in March. */
-export function seasonOf(date: IsoDate): Season {
-  const month = Number(date.slice(5, 7));
-  if (month >= 3 && month <= 5) return "fruehling";
-  if (month >= 6 && month <= 8) return "sommer";
-  return month >= 9 && month <= 11 ? "herbst" : "winter";
-}
 
 /**
  * Whether the household has marked a recipe: a favourite, or one someone wants to cook. Those
@@ -552,7 +541,7 @@ export const DIET_LABEL: Record<Diet, string> = {
   fleisch: "Fleisch",
 };
 
-export interface CategoryGroup {
+interface CategoryGroup {
   /** Key of the category. Null for recipes without one. */
   key: string | null;
   name: string;
