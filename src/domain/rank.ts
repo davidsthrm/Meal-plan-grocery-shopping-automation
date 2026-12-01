@@ -13,8 +13,3 @@ export function rank(seed: string, id: string): number {
   }
   return hash >>> 0;
 }
-
-/** Sorts a copy by that order. */
-export function shuffled<T extends { id: string }>(items: readonly T[], seed: string): T[] {
-  return [...items].sort((a, b) => rank(seed, a.id) - rank(seed, b.id) || a.id.localeCompare(b.id));
-}
