@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { parseReviewOrder, reviewOrderText } from "@/domain/import/review-order";
 import { savedSteps } from "@/domain/import/steps";
 import { isCheckedField, type CheckedField } from "@/domain/library/quality";
 import { requireHousehold } from "@/server/auth";
+import { loadWaiting, REVIEW_ORDER_COOKIE } from "@/server/import/review-queue";
 import {
   isEffort,
   isProtein,
@@ -203,4 +206,21 @@ export async function confirmSteps(form: FormData): Promise<void> {
   await saveCheckedSteps(await createSessionClient(), id, steps.steps);
   revalidatePath("/", "layout");
   redirect("/import/pruefen/schritte");
+}
+
+/**
+ * The order in which this device checks recipes ("Reihenfolge"): kept on the device, and the
+ * first recipe in it opens at once.
+ */
+export async function chooseReviewOrder(form: FormData): Promise<void> {
+  await requireHousehold();
+  const order = parseReviewOrder(String(form.get("reihenfolge") ?? ""));
+  (await cookies()).set(REVIEW_ORDER_COOKIE, reviewOrderText(order), {
+    maxAge: 60 * 60 * 24 * 400,
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+  });
+  const [first] = await loadWaiting(await createSessionClient(), order);
+  redirect(first ? `/import/pruefen/${first.id}` : "/import/pruefen");
 }
