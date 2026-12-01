@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { closeFilters, onPhone, pickFilter, resetLibrary, signIn } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -388,6 +388,90 @@ test("the cooking view has its own buttons, not the recipe page's", async ({ pag
   const done = cooking.getByRole("button", { name: "Fertig", exact: true });
   expect((await done.boundingBox())!.width).toBeLessThan(100);
   await expect(cooking.getByRole("button", { name: "Weiter" })).toHaveCSS("font-size", "19px");
+});
+
+/** The cooking view of the Kartoffelsuppe, whose second step cooks "20 Minuten". */
+async function cookSoup(page: Page) {
+  await page.goto("/rezepte?q=kartoffelsuppe");
+  await page.getByRole("link", { name: /Kartoffelsuppe/ }).click();
+  await page.getByRole("link", { name: "Kochen" }).click();
+  const cooking = page.getByRole("dialog", { name: "Kochen: Kartoffelsuppe" });
+  return { cooking, timers: cooking.getByRole("list", { name: "Timer" }) };
+}
+
+test("a time in a step starts a timer at the top, which stays from step to step @webkit", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const { cooking, timers } = await cookSoup(page);
+  await expect(timers).toHaveCount(0);
+  const time = cooking.getByRole("button", { name: "Timer 20 Minuten starten" });
+  await expect(time).toHaveText("20 Minuten");
+  await time.click();
+  await expect(timers).toContainText("Schritt 2");
+  await expect(timers.getByRole("timer")).toHaveText("20:00");
+  // A second tap starts no second timer.
+  await time.click();
+  await expect(timers.getByRole("listitem")).toHaveCount(1);
+  await page.clock.runFor("01:05");
+  await expect(timers.getByRole("timer")).toHaveText("18:55");
+
+  // As wide as it is, and on a wide screen beside the title, not a band across it.
+  const chip = (await timers.getByRole("listitem").boundingBox())!;
+  expect(chip.width).toBeLessThan(250);
+  if (page.viewportSize()!.width >= 736) {
+    const done = (await cooking
+      .getByRole("button", { name: "Fertig", exact: true })
+      .boundingBox())!;
+    expect(Math.abs(chip.y + chip.height / 2 - (done.y + done.height / 2))).toBeLessThan(30);
+  }
+
+  await cooking.getByRole("button", { name: "Erster Schritt" }).click();
+  await cooking.getByRole("button", { name: "Weiter" }).click();
+  await cooking.getByRole("button", { name: "Weiter" }).click();
+  await expect(cooking.getByRole("button", { name: "Fertig gekocht" })).toBeVisible();
+  await expect(timers).toContainText("Schritt 2");
+  await expect(timers.getByRole("timer")).toBeInViewport();
+
+  await cooking.getByRole("button", { name: "Timer Schritt 2 stoppen" }).click();
+  await expect(timers).toHaveCount(0);
+});
+
+test("a timer that has ended rings until it is tapped @webkit", async ({ page }) => {
+  await page.clock.install();
+  const { cooking, timers } = await cookSoup(page);
+  await cooking.getByRole("button", { name: "Timer 20 Minuten starten" }).click();
+  await expect(timers.getByRole("timer")).toHaveText("20:00");
+  // The phone slept: the time left is read from the clock, not counted down.
+  await page.clock.fastForward("20:00");
+  await expect(timers.getByRole("timer")).toHaveText("0:00");
+  await expect(timers.getByRole("listitem")).toHaveAttribute("data-done", "true");
+  await cooking
+    .getByRole("button", { name: "Timer Schritt 2 ist abgelaufen, ausschalten" })
+    .click();
+  await expect(timers).toHaveCount(0);
+});
+
+test("closing the cooking view while a timer runs asks first @webkit", async ({ page }) => {
+  const { cooking, timers } = await cookSoup(page);
+  // A real button: Tab reaches it, Return starts it.
+  await cooking.getByRole("button", { name: "Timer 20 Minuten starten" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(timers).toContainText("Schritt 2");
+
+  await cooking.getByRole("button", { name: "Fertig", exact: true }).click();
+  await expect(cooking).toContainText("Der Timer endet beim Schließen.");
+  await cooking.getByRole("button", { name: "Weiterkochen" }).click();
+  await expect(cooking).toBeVisible();
+  await expect(timers).toContainText("Schritt 2");
+
+  await cooking.getByRole("button", { name: "Fertig", exact: true }).click();
+  await cooking.getByRole("button", { name: "Schließen" }).click();
+  await expect(cooking).toBeHidden();
+  // Opened again, the timer has ended with it.
+  await page.getByRole("link", { name: "Kochen" }).click();
+  await expect(cooking).toBeVisible();
+  await expect(timers).toHaveCount(0);
 });
 
 test("the Arbeitsschritte are folded away, and a recipe without any says so", async ({ page }) => {

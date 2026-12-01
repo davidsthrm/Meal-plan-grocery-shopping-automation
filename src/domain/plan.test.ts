@@ -6,9 +6,11 @@ import {
   cookedServings,
   mealsOf,
   namedMeal,
+  nextMealToday,
   nextOpenMeal,
   openMealsAfter,
   slotKey,
+  soleRecipe,
   weekStrip,
   type PlanSlot,
 } from "./plan";
@@ -113,6 +115,46 @@ describe("cookedServings", () => {
 
   it("leaves a recipe that makes something else as it is: one cake tin stays one", () => {
     expect(cookedServings(1, 2, false)).toBe(1);
+  });
+});
+
+describe("nextMealToday", () => {
+  it("is lunch until two in the afternoon, then dinner", () => {
+    expect(nextMealToday(0)).toBe("lunch");
+    expect(nextMealToday(13)).toBe("lunch");
+    expect(nextMealToday(14)).toBe("dinner");
+    expect(nextMealToday(20)).toBe("dinner");
+  });
+
+  it("is none from nine in the evening: the day's meals are over", () => {
+    expect(nextMealToday(21)).toBeNull();
+    expect(nextMealToday(23)).toBeNull();
+  });
+});
+
+describe("soleRecipe", () => {
+  const meal = { id: "s", date: "2026-10-12", meal: "lunch" } as const;
+  const item = { recipeId: "r1", servings: 4 };
+
+  it("is the one recipe of a meal, also with a food beside it", () => {
+    expect(soleRecipe({ ...meal, kind: "recipes", items: [item] })).toEqual(item);
+    expect(
+      soleRecipe({
+        ...meal,
+        kind: "recipes",
+        items: [item],
+        foods: [{ label: "Baguette", ingredientId: null, shopId: null }],
+      }),
+    ).toEqual(item);
+  });
+
+  it("is none for several recipes, a meal without a recipe or nothing planned", () => {
+    const side = { recipeId: "r2", servings: 4 };
+    expect(soleRecipe({ ...meal, kind: "recipes", items: [item, side] })).toBeNull();
+    expect(soleRecipe({ ...meal, kind: "free_text", label: "Vesper" })).toBeNull();
+    expect(soleRecipe({ ...meal, kind: "leftovers", ofSlotId: null })).toBeNull();
+    expect(soleRecipe({ ...meal, kind: "away", label: "Auswärts" })).toBeNull();
+    expect(soleRecipe(undefined)).toBeNull();
   });
 });
 

@@ -276,6 +276,18 @@ The paper metaphors in motion:
   and it ends by itself when the form is answered, also when the server refuses. The
   servings stepper (`ServingsStepper`) shows the number of the tap on its way. Nothing
   travels, so less motion changes nothing.
+- A word in running text that does something is a button of its own, in the green and bold
+  with a small sign before it, as tall as a finger beyond its line (`::after`), and never
+  broken over two lines: the times in a step of the cooking view (`.cook-time`), which start a
+  timer. A row that is itself a button and holds such words is no button around them (a
+  button inside a button is none, and Tab could not reach the inner one): its own button
+  reaches over the whole row (`.cook-step-pick`) and the words lie above it (25 November
+  2026).
+- A running timer is a pill as wide as its content, the step's number, the time left in
+  figures of one width and a cross (`.cook-timer`). The cooking view's timers stand in its
+  header beside the title from the `tablet` width on, under it on a phone, never as a band
+  across a laptop's screen. An ended one is the amber, solid, with "Aus" in place of the
+  cross and the whole pill one button.
 - What is done with the recipes ticked in "Alle Rezepte" is a bar at the foot of the screen
   that opens upwards (`.selection-bar`, `SelectionBar`), out of sight while nothing is
   ticked. It is put directly into the body: every page comes in with a transform (`page-in`),
@@ -557,7 +569,9 @@ Prefetching, `staleTimes` and what is read when: see [ARCHITECTURE.md](ARCHITECT
   softly, and both are off for whoever asked for less motion. Nothing depends on it.
 - Every animation takes one of three curves (`--ease-out`, `--ease-in-out`, `--ease-drawer`
   in `@theme`) and stays under 300ms, except the Merkzettel's swing, the rubber and the way
-  from the welcome into the app, which are meant to be seen.
+  from the welcome into the app, which are meant to be seen, and a timer that has ended,
+  which flashes between the amber and its pastel every 0.6s until tapped (`timer-ring`), an
+  alarm. Asked for less motion it stands still in the amber.
 - The welcome lifts off on the tap (`.welcome-leaving`: React runs no exit transition for a
   page Next.js leaves), and the app comes in under it in two parts 60ms apart, the header
   with the sections and the page (the transition type `willkommen`,
