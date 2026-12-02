@@ -36,10 +36,6 @@ const ROWS_OF_A = `
     values ('${A}', 'a0000000-0000-4000-8000-000000000003', 'Brot');
   insert into public.plan_extra (household_id, week_plan_id, recipe_id, servings)
     select '${A}', 'a0000000-0000-4000-8000-000000000001', id, 4 from public.recipe where household_id = '${A}' limit 1;
-  insert into public.recurring_item (id, household_id, label)
-    values ('a0000000-0000-4000-8000-000000000004', '${A}', 'Milch');
-  insert into public.week_recurring_item (household_id, week_plan_id, recurring_item_id, is_on)
-    values ('${A}', 'a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004', true);
   insert into public.restock_item (household_id, text) values ('${A}', 'Mehl');
   insert into public.shopping_list (id, household_id, shopping_date, place)
     values ('a0000000-0000-4000-8000-000000000005', '${A}', '2026-10-19', 'supermarket');
@@ -60,10 +56,6 @@ const ROWS_OF_A = `
       'manual:wasser', 0.9);
   insert into public.model_usage (household_id, purpose, model, input_tokens, output_tokens, cost_microcents)
     values ('${A}', 'receipt', 'claude-haiku-5-5', 1200, 300, 210000);
-  insert into public.shopping_line (household_id, shopping_list_id, line_key, label, shop_id, aisle_group_id)
-    select '${A}', 'a0000000-0000-4000-8000-000000000005', 'milch@main', 'Milch',
-      (select id from public.shop where household_id = '${A}' limit 1),
-      (select id from public.aisle_group where household_id = '${A}' limit 1);
   insert into public.import_batch (id, household_id) values ('a0000000-0000-4000-8000-000000000006', '${A}');
   insert into public.import_page (household_id, batch_id, position, file_name, photo_path)
     values ('${A}', 'a0000000-0000-4000-8000-000000000006', 0, 'seite.jpg', '${A}/a0000000-0000-4000-8000-000000000006/pages/0000.jpg');

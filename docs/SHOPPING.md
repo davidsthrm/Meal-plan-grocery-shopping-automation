@@ -116,9 +116,10 @@ specification of the receipt upload (not built yet).
   they cannot disagree with the plan. Stored are only what the household does by hand, per
   note (`shopping_list` has one row per household, date and place): typed entries
   (`shopping_manual_entry`) and, per line key, tick, note, "we have that" and the note it
-  was moved to (`shopping_line_state`). The table `shopping_line` is not written yet. Lists
-  made before there were several shopping days keep their week (`week_plan_id`); new ones
-  have none.
+  was moved to (`shopping_line_state`). The lines themselves are not stored: the table
+  `shopping_line` meant for them was never written and is dropped since 2 December 2026.
+  Lists made before there were several shopping days keep their week (`week_plan_id`); new
+  ones have none.
 
 ## Shops, sections and presentation
 
