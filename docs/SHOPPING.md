@@ -434,6 +434,13 @@ specification of the receipt upload (not built yet).
   EDEKA kaufen" in the opened line said the same once more (October 2026). An opened line
   says only what it is for: its Menge, Notiz and Gehört zu, four forms on every line, became
   the one sheet of the pen (November 2026).
+- A line moved to another shop while its day was left as the form started asks first where
+  that shop has a note of its own on another day (`notesNearby`): "Aldi hat schon einen
+  Zettel am Mi 2.", with "Auf den Zettel vom Mi 2." and "Neuer Zettel am Sa 5.". It offers
+  the shop's last note before that day and its first after it, among the notes of the week
+  still to shop and the days the line can go to. A day tapped in the form is meant, and asks
+  nothing. Lines of Saturday's market moved to Aldi otherwise stayed on Saturday, a second
+  note for Aldi beside the one it had on Wednesday (December 2026).
 - A line typed onto a note stays on that note, unless it is moved.
 
 ## At home ("Haben wir schon")
