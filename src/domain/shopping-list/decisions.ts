@@ -169,6 +169,30 @@ export function moveStartDay(noteDate: IsoDate, today: IsoDate): IsoDate {
 }
 
 /**
+ * The notes `place` has on other days, where a line moved to it on `target.date` would start
+ * a second one: the last before that day and the first after it, among the days a line of
+ * `from` can go to (`moveDays`). None where that day has the place's note already. Lines of
+ * Saturday's market moved to Aldi stayed on Saturday, a second note for Aldi beside the one
+ * on Wednesday, because the form starts on the note's own day (December 2026).
+ */
+export function notesNearby(
+  target: ShoppingTrip,
+  from: ShoppingTrip,
+  errands: readonly ShoppingTrip[],
+  today: IsoDate,
+): ShoppingTrip[] {
+  if (noteId(target) === noteId(from)) return [];
+  const days = moveDays(from.date, today);
+  const ofPlace = errands
+    .filter((errand) => errand.place === target.place && days.includes(errand.date))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (ofPlace.some((errand) => errand.date === target.date)) return [];
+  const before = ofPlace.filter((errand) => errand.date < target.date).at(-1);
+  const after = ofPlace.find((errand) => errand.date > target.date);
+  return [before, after].filter((errand) => errand !== undefined);
+}
+
+/**
  * Whether a note named in a decision is one a line of `from` may go to: a food errand from
  * today on, at most a week after `from`. The same day is another shop on it.
  */
