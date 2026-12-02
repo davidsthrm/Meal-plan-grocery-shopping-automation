@@ -187,6 +187,7 @@ export function NoteSheet({
   members,
   supermarkets,
   shoppingDays,
+  errands,
   renderedAt,
   choices,
   history,
@@ -205,6 +206,8 @@ export function NoteSheet({
   supermarkets: Shop[];
   /** The household's errands: where a line the shop did not have goes next. */
   shoppingDays: readonly ShoppingDay[];
+  /** The notes still to shop: a line moved without a day is offered the one of its shop. */
+  errands: readonly ShoppingTrip[];
   /** When the server drew the page, by its clock: ticks of this device after it count more. */
   renderedAt: number;
   /**
@@ -336,7 +339,7 @@ export function NoteSheet({
       className="sheet zoom-in mt-4 print:mt-0"
     >
       <SheetHoles />
-      <LineActions page={page} note={trip} today={now} choices={choices}>
+      <LineActions page={page} note={trip} today={now} choices={choices} errands={errands}>
         <div className="px-4 pt-4 pb-5 sm:px-6 print:p-0">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <Heading>

@@ -127,6 +127,15 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
       runningNotes.map((note) => note.trip),
     );
 
+  // The notes still to shop, of this week and the running one: where a line moved to a shop
+  // without a day is asked to join the note that shop has already.
+  const errands = [
+    ...new Map(
+      [...runningNotes, ...notes]
+        .filter((note) => note.completed === null)
+        .map((note) => [note.id, note.trip]),
+    ).values(),
+  ];
   const open = notes.reduce((sum, note) => sum + note.open, 0);
   const atHomeGroups = groupAtHome(atHome, index);
   // "Bei den Stührmanns": the household's name where it is a family name.
@@ -432,6 +441,7 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
               members={members}
               supermarkets={supermarkets}
               shoppingDays={household.shoppingDays}
+              errands={errands}
               renderedAt={readAt}
               choices={choices}
               history={history}
