@@ -327,3 +327,50 @@ test("what cannot go to another errand stays on its note, not bought", async ({ 
   }).toPass();
   await expect(dm.getByRole("status")).toContainText("Erledigt");
 });
+
+test("a line moved to another shop without a day is asked onto the note that shop has", async ({
+  page,
+}) => {
+  const BAKERY = "Bäcker, Donnerstag, 4. März";
+  const choose = (scope: ReturnType<Page["getByRole"]>, name: string) =>
+    scope.locator("label", { has: page.getByRole("radio", { name, exact: true }) }).click();
+  // The bakery has its note on Thursday.
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await page.getByText("Neuer Zettel").click();
+  await choose(page.getByRole("main"), "Bäcker");
+  await choose(page.getByRole("main"), "Donnerstag, 4. März");
+  await page.getByRole("button", { name: "Zettel anlegen" }).click();
+  await expect(sheet(page, BAKERY)).toBeVisible();
+
+  // Rolls written onto Monday's note go to the bakery: only the shop is picked.
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await write(page, "Brötchen");
+  await sheet(page, MONDAY).getByRole("button", { name: "Brötchen verschieben" }).click();
+  const move = page.getByRole("dialog", { name: "Brötchen verschieben" });
+  const all = move.getByRole("button", { name: "Alle Geschäfte" });
+  if (await all.isVisible()) await all.click();
+  await choose(move, "Bäcker");
+  await move.getByRole("button", { name: "Brötchen bei Bäcker" }).click();
+  // Not a second note for the bakery on Monday: asked first.
+  await expect(
+    move.getByRole("group", { name: "Bäcker hat schon einen Zettel am Do 4." }),
+  ).toBeVisible();
+  await move.getByRole("button", { name: "Auf den Zettel vom Do 4." }).click();
+  await expect(move).toHaveCount(0);
+
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(tile(page, BAKERY)).toContainText("Brötchen");
+  await expect(tile(page, "Bäcker, Montag, 1. März")).toHaveCount(0);
+});
+
+test("a day picked for the move is not asked about", async ({ page }) => {
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await write(page, "Kaffee");
+  await sheet(page, MONDAY).getByRole("button", { name: "Kaffee verschieben" }).click();
+  const move = page.getByRole("dialog", { name: "Kaffee verschieben" });
+  await move.getByRole("button", { name: "Di 2." }).click();
+  await move.getByRole("button", { name: "Kaffee auf Di 2." }).click();
+  await expect(move).toHaveCount(0);
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(tile(page, TUESDAY)).toContainText("Kaffee");
+});
