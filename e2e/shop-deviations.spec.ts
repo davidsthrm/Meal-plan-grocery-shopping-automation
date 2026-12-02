@@ -357,6 +357,10 @@ test("a line moved to another shop without a day is asked onto the note that sho
   ).toBeVisible();
   await move.getByRole("button", { name: "Auf den Zettel vom Do 4." }).click();
   await expect(move).toHaveCount(0);
+  // Stored before the page is left: the note lists it as moved.
+  await expect(sheet(page, MONDAY).getByRole("region", { name: "Verschoben" })).toContainText(
+    "Brötchen",
+  );
 
   await page.goto(`/einkauf?w=${WEEK}`);
   await expect(tile(page, BAKERY)).toContainText("Brötchen");
@@ -371,6 +375,9 @@ test("a day picked for the move is not asked about", async ({ page }) => {
   await move.getByRole("button", { name: "Di 2." }).click();
   await move.getByRole("button", { name: "Kaffee auf Di 2." }).click();
   await expect(move).toHaveCount(0);
+  await expect(sheet(page, MONDAY).getByRole("region", { name: "Verschoben" })).toContainText(
+    "Kaffee→ Di 2.",
+  );
   await page.goto(`/einkauf?w=${WEEK}`);
   await expect(tile(page, TUESDAY)).toContainText("Kaffee");
 });
