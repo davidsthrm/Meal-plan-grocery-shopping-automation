@@ -12,6 +12,7 @@ import {
   moveDays,
   moveStartDay,
   nextMoveDay,
+  notesNearby,
   plannedOf,
 } from "./decisions";
 import { guessKind } from "./free-entry";
@@ -227,6 +228,39 @@ describe("moving a line to another day", () => {
     expect(canMoveTo("2026-10-18.supermarket", monday, MONDAY)).toBeNull();
     expect(canMoveTo("2026-10-27.supermarket", monday, MONDAY)).toBeNull();
     expect(canMoveTo("2026-10-20.drugstore", monday, MONDAY)).toBeNull();
+  });
+
+  it("finds the notes a place has on other days, where a move would start a second one", () => {
+    const saturday = "2026-10-24";
+    const market: ShoppingTrip = { date: saturday, place: "market" };
+    // Monday's errand rolled on to Wednesday, as on 1 December 2026; Friday has its own.
+    const errands: ShoppingTrip[] = [
+      { date: "2026-10-21", place: "supermarket" },
+      { date: "2026-10-23", place: "supermarket" },
+      { date: "2026-10-27", place: "supermarket" },
+      { date: "2026-10-30", place: "supermarket" },
+      market,
+    ];
+    // Market lines moved to Aldi on Saturday: the last note before and the first after.
+    expect(notesNearby({ date: saturday, place: "supermarket" }, market, errands, MONDAY)).toEqual([
+      { date: "2026-10-23", place: "supermarket" },
+      { date: "2026-10-27", place: "supermarket" },
+    ]);
+    // Moved to a day that has the place's note already: nothing to ask.
+    expect(
+      notesNearby({ date: "2026-10-23", place: "supermarket" }, market, errands, MONDAY),
+    ).toEqual([]);
+    // Another shop of the same note stays on it.
+    const wednesday: ShoppingTrip = { date: "2026-10-21", place: "supermarket" };
+    expect(notesNearby(wednesday, wednesday, errands, MONDAY)).toEqual([]);
+    // Also on a note already done, which is no longer among the errands to shop.
+    expect(notesNearby(wednesday, wednesday, errands.slice(1), MONDAY)).toEqual([]);
+    // Only notes the line can go to: from today on.
+    expect(
+      notesNearby({ date: "2026-10-22", place: "supermarket" }, wednesday, errands, "2026-10-22"),
+    ).toEqual([{ date: "2026-10-23", place: "supermarket" }]);
+    // A place without a note anywhere near: a new note is all there is.
+    expect(notesNearby({ date: saturday, place: "butcher" }, market, errands, MONDAY)).toEqual([]);
   });
 
   it("brings a line forward from a later note, down to today", () => {

@@ -26,6 +26,7 @@ import {
   moveDays,
   moveStartDay,
   nextMoveDay,
+  notesNearby,
   type Decision,
   type PlannedLine,
 } from "@/domain/shopping-list/decisions";
@@ -130,6 +131,8 @@ interface Host {
   note: ShoppingTrip;
   today: IsoDate;
   choices: ShopChoice[];
+  /** The notes still to shop: where a line moved without a day could join one. */
+  errands: readonly ShoppingTrip[];
   open(sheet: Sheet): void;
   /** Decides, and offers to take it back: to `before`, what the line showed until now. */
   act(
@@ -207,12 +210,14 @@ export function LineActions({
   note,
   today,
   choices,
+  errands,
   children,
 }: {
   page: NotePage;
   note: ShoppingTrip;
   today: IsoDate;
   choices: ShopChoice[];
+  errands: readonly ShoppingTrip[];
   children: ReactNode;
 }) {
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -247,11 +252,12 @@ export function LineActions({
       note,
       today,
       choices,
+      errands,
       open: setSheet,
       act,
       say: (text, undo) => setToast({ id: Date.now(), text, undo }),
     }),
-    [page, note, today, choices, act],
+    [page, note, today, choices, errands, act],
   );
 
   return (
@@ -274,9 +280,9 @@ export function LineActions({
  * everything outside it inert, so the sheets and the bar of the note would not answer there.
  */
 export function LineActionsHere({ children }: { children: ReactNode }) {
-  const { page, note, today, choices } = useHost();
+  const { page, note, today, choices, errands } = useHost();
   return (
-    <LineActions page={page} note={note} today={today} choices={choices}>
+    <LineActions page={page} note={note} today={today} choices={choices} errands={errands}>
       {children}
     </LineActions>
   );
@@ -1248,9 +1254,21 @@ function MoveForm({
     choices.find((choice) => choice.place === note.place);
   const days = moveDays(note.date, today);
   const start = moveStartDay(note.date, today);
-  const [day, setDay] = useState<IsoDate>(rest ? nextMoveDay(note.date, today) : start);
-  const [shop, setShop] = useState<string | undefined>(here?.id);
+  const [day, setDayOnly] = useState<IsoDate>(rest ? nextMoveDay(note.date, today) : start);
+  const [shop, setShopOnly] = useState<string | undefined>(here?.id);
   const [all, setAll] = useState(false);
+  // A day tapped is a day meant; one left as the form started may only not have been thought of.
+  const [dayPicked, setDayPicked] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const setDay = (each: IsoDate) => {
+    setDayOnly(each);
+    setDayPicked(true);
+    setAsking(false);
+  };
+  const setShop = (each: string) => {
+    setShopOnly(each);
+    setAsking(false);
+  };
   const picked = choices.find((choice) => choice.id === shop);
   const quick = quickDays(days, note.date, today);
   const later = days.filter((each) => !quick.includes(each));
@@ -1264,14 +1282,20 @@ function MoveForm({
     target && noteId(target) !== noteId(note)
       ? windowProblems(line.window, target, "too-late")[0]
       : undefined;
-  const words = [
-    day !== note.date ? `auf ${dayName(day)}` : null,
-    shop !== here?.id && picked ? `bei ${picked.name}` : null,
-  ].filter(Boolean);
+  const wordsOn = (date: IsoDate) =>
+    [
+      date !== note.date ? `auf ${dayName(date)}` : null,
+      shop !== here?.id && picked ? `bei ${picked.name}` : null,
+    ].filter(Boolean);
+  const words = wordsOn(day);
+  // The place has a note on another day already: asked whether the line joins it, before a
+  // second note for the same shop starts on a day nobody chose (December 2026).
+  const nearby = target && !dayPicked ? notesNearby(target, note, host.errands, today) : [];
 
-  const go = () => {
-    if (!target || !picked) return;
-    const to = noteId(target);
+  const go = (date: IsoDate) => {
+    if (!picked) return;
+    const to = noteId({ date, place: picked.place });
+    const words = wordsOn(date);
     if (rest) {
       host.act(
         line,
@@ -1373,14 +1397,36 @@ function MoveForm({
           {all && others.map(shopRow)}
         </div>
       </fieldset>
-      <button
-        type="button"
-        className="btn btn-primary w-full"
-        disabled={same || !target}
-        onClick={go}
-      >
-        {same ? "Tag oder Geschäft wählen" : `${rest ? "Rest" : line.label} ${words.join(" ")}`}
-      </button>
+      {asking && picked ? (
+        <div role="group" aria-labelledby="move-ask" className="space-y-2">
+          <p id="move-ask" className="font-semibold">
+            {picked.name} hat schon einen Zettel{" "}
+            {nearby.map((each) => `am ${dayName(each.date)}`).join(" und ")}
+          </p>
+          {nearby.map((each, at) => (
+            <button
+              key={each.date}
+              type="button"
+              className={`btn w-full ${at === 0 ? "btn-primary" : ""}`}
+              onClick={() => go(each.date)}
+            >
+              Auf den Zettel vom {dayName(each.date)}
+            </button>
+          ))}
+          <button type="button" className="btn w-full" onClick={() => go(day)}>
+            Neuer Zettel am {dayName(day)}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="btn btn-primary w-full"
+          disabled={same || !target}
+          onClick={() => (nearby.length > 0 ? setAsking(true) : go(day))}
+        >
+          {same ? "Tag oder Geschäft wählen" : `${rest ? "Rest" : line.label} ${words.join(" ")}`}
+        </button>
+      )}
     </div>
   );
 }
