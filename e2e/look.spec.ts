@@ -62,7 +62,7 @@ test("screens @look @webkit", async ({ page }, info) => {
     await page.getByRole("button", { name: "Montag Mittag bearbeiten" }).waitFor();
   }
   await shot("2-woche-geplant");
-  // Choosing a recipe for one meal: on an iPad the week stands beside it.
+  // Choosing a recipe for one meal: on a phone its own page, on an iPad the meal's pane.
   await page.goto("/woche/auswahl?w=2027-03-01&d=2027-03-04&m=dinner&modus=replace");
   await page.waitForLoadState("networkidle");
   await shot("2-auswahl");

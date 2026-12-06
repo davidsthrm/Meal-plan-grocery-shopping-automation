@@ -142,6 +142,8 @@ export function ActionSheet({
     if (!pane) return;
     const key = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || dialog.current?.dataset.pane === undefined) return;
+      // Used already, by a list open in the pane.
+      if (event.defaultPrevented) return;
       event.preventDefault();
       close();
     };

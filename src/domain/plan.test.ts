@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  readMealPlace,
   weekPlanned,
   byDayAndMeal,
   contentOf,
@@ -279,5 +280,27 @@ describe("contentOf", () => {
       label: "Oma Heidrun",
     };
     expect(contentOf(away)).toEqual({ kind: "away", label: "Oma Heidrun" });
+  });
+});
+
+describe("readMealPlace", () => {
+  const WEEK = "2026-10-12";
+  it("reads a meal of the week", () => {
+    expect(readMealPlace("2026-10-13.dinner", WEEK)).toEqual({
+      date: "2026-10-13",
+      meal: "dinner",
+    });
+    expect(readMealPlace("2026-10-18.coffee", WEEK)).toEqual({
+      date: "2026-10-18",
+      meal: "coffee",
+    });
+  });
+  it("is none for a day of another week, another meal, or anything else", () => {
+    expect(readMealPlace("2026-10-19.lunch", WEEK)).toBeNull();
+    expect(readMealPlace("2026-10-11.lunch", WEEK)).toBeNull();
+    expect(readMealPlace("2026-10-13.breakfast", WEEK)).toBeNull();
+    expect(readMealPlace("2026-10-13.lunch.x", WEEK)).toBeNull();
+    expect(readMealPlace("", WEEK)).toBeNull();
+    expect(readMealPlace(undefined, WEEK)).toBeNull();
   });
 });

@@ -319,7 +319,7 @@ The paper metaphors in motion:
   menu, its three signs do what it did (29 November 2026).
 - The `tablet` variant (`@custom-variant` in `globals.css`) is at least 46rem wide and 30rem
   tall: an iPad either way and an iPad mini upright, not a phone held across. On it the
-  recipe chooser has the week beside it, a recipe's ingredients and steps stand side by side,
+  recipe chooser is the meal's pane beside the week, a recipe's ingredients and steps stand side by side,
   the cooking view puts its ingredients beside the steps, and the filter of a list is words
   in its search row instead of a sheet ([RECIPES.md](RECIPES.md#filters)).
 - The week plan stands each day above its lunch and dinner from `sm` to `lg` (an iPad
@@ -361,9 +361,9 @@ The paper metaphors in motion:
   a small pill (`.tag`): it is the kind's colour, not a Stichwort.
 - Pictograms on a tinted square are for the recipe cards and the tiles of the shopping notes;
   a recipe's own page has none beside its title since 30 November 2026.
-  On the week (its meals, today, a suggestion, the week beside the meal chooser) a dish's
+  On the week (its meals, today, a suggestion) a dish's
   kind is a small dot in its colour in front of its name (`.dot`, `.dot-first` on the
-  middle of the name's first line), a ring for an open meal in the chooser's week. Chosen on
+  middle of the name's first line). Chosen on
   22 November 2026: with a square in front of every meal, every row of the week was a row of
   tiles. A grey dot marks a meal without a recipe or a dish without a kind: every meal has its
   mark (hiding the grey ones was tried on 30 November 2026 and taken back). A planned meal

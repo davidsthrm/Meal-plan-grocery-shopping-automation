@@ -216,6 +216,8 @@ function Words({ groups, reset }: { groups: readonly PanelGroup[]; reset: string
     const pressed = (event: KeyboardEvent) => {
       const open = words().find((word) => word.open);
       if (event.key !== "Escape" || !open) return;
+      // Only the list: in a meal's pane Escape closed the pane with it (6 December 2026).
+      event.preventDefault();
       open.open = false;
       open.querySelector("summary")?.focus();
     };

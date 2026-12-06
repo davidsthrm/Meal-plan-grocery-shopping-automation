@@ -1,6 +1,15 @@
 "use client";
 
-import { useLayoutEffect, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import { ActionSheet, useCloseSheet } from "@/components/action-sheet";
 import { PenIcon } from "@/components/icons";
 
@@ -30,6 +39,8 @@ export function MealPen({
   label = `${what} bearbeiten`,
   whole = false,
   sign = whole ? null : <PenIcon />,
+  opened = false,
+  leave,
   children,
 }: {
   /** The meal's id, or "<date>.<meal>" where nothing is planned. */
@@ -42,12 +53,31 @@ export function MealPen({
   whole?: boolean;
   /** What it shows: a pen, the quiet "+" of an open meal, or nothing. */
   sign?: ReactNode;
+  /**
+   * The address names this meal for choosing a recipe (`waehlen`): the pane is open, also
+   * when the page came back with it after a pick in another meal's pane.
+   */
+  opened?: boolean;
+  /**
+   * Where the page goes when the pane is closed while it chooses: the week without the meal
+   * named, so that the meal's pane holds its rows again, and a reload no chooser.
+   */
+  leave?: string;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [button, setButton] = useState<HTMLButtonElement | null>(null);
+  // A form of the pane was sent: the page that comes back is the one to show.
+  const sending = useRef(false);
   const [open, setOpen] = useState<"no" | "yes" | "again">(() =>
-    openMeal === id ? "again" : "no",
+    openMeal === id || opened ? "again" : "no",
   );
+  // Named by the address once more, after the page came back: open again, without entrance.
+  const [named, setNamed] = useState(opened);
+  if (named !== opened) {
+    setNamed(opened);
+    if (opened && open === "no") setOpen("again");
+  }
   // What a form of the pane does ("plan", "clear"), until the page comes back with the meal
   // changed: the pane is gone at once, and the meal answers the tap (`data-doing`).
   const [sent, setSent] = useState<{ does: string; rows: ReactNode } | null>(null);
@@ -57,6 +87,9 @@ export function MealPen({
   // sight beside the pane, which takes width from the week.
   useLayoutEffect(() => {
     if (open === "no") return;
+    // Opened by the address, another meal's pane is still there: this one takes its place.
+    if (putAway) putAway();
+    openMeal = id;
     const away = () => setOpen("no");
     putAway = away;
     if (whole) {
@@ -67,7 +100,7 @@ export function MealPen({
     return () => {
       if (putAway === away) putAway = null;
     };
-  }, [open, whole, button]);
+  }, [open, whole, button, id]);
 
   return (
     <>
@@ -102,9 +135,18 @@ export function MealPen({
           onClose={() => {
             openMeal = null;
             setOpen("no");
+            // Only rewriting the address left the chooser in the meal: opened again, its
+            // pane chose instead of holding the meal's rows (6 December 2026).
+            if (leave && !sending.current) router.replace(leave, { scroll: false });
+            sending.current = false;
           }}
         >
-          <PenRows onSent={(does) => setSent({ does, rows: children })}>{children}</PenRows>
+          <PenRows
+            onSend={() => (sending.current = true)}
+            onSent={(does) => setSent({ does, rows: children })}
+          >
+            {children}
+          </PenRows>
         </ActionSheet>
       )}
     </>
@@ -116,9 +158,12 @@ export function MealPen({
  * other form is done with it, and a link leads away from it.
  */
 export function PenRows({
+  onSend,
   onSent,
   children,
 }: {
+  /** A form that is done with the sheet was sent. */
+  onSend?: () => void;
   /** A form that says what it does was sent (`data-does`). */
   onSent?: (does: string) => void;
   children: ReactNode;
@@ -135,7 +180,12 @@ export function PenRows({
       }}
       onSubmit={(event: FormEvent<HTMLDivElement>) => {
         const form = event.target as HTMLElement;
-        if (form.closest(".stepper")) return;
+        // A step, or a food added beside the recipes in the chooser: the pane stays.
+        if (form.closest(".stepper") || form.hasAttribute("data-stays")) return;
+        onSend?.();
+        // Chosen in an open meal's pane: the meal reads as planned, and the pane stays until
+        // the page comes back with the next open meal's pane in its place.
+        if (form.querySelector("input[name='weiter']")) return onSent?.("plan");
         if (form.dataset.does) onSent?.(form.dataset.does);
         openMeal = null;
         close();
@@ -170,5 +220,22 @@ export function PenFold({
       </button>
       {open && <div className="pen-fold">{children}</div>}
     </div>
+  );
+}
+
+/**
+ * What an open meal's pane holds until its recipes arrive: the address is set to choose for
+ * the meal (`waehlen`), and the page comes back with the chooser in the pane. The pane is
+ * there at the tap; the recipes follow with the page.
+ */
+export function ChooseHere({ href }: { href: string }) {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(href, { scroll: false });
+  }, [router, href]);
+  return (
+    <p className="px-1 py-3 text-muted" role="status">
+      Rezepte werden geladen …
+    </p>
   );
 }

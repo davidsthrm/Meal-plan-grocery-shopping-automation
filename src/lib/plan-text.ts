@@ -9,6 +9,7 @@ import type { Meal, PlanSlot } from "@/domain/plan";
 import type { ProteinType } from "@/domain/library/summary";
 import { groupOf, type BalanceGroup, type BalanceLine } from "@/domain/recommend/balance";
 import type { Reason } from "@/domain/recommend/suggest";
+import { foodText } from "@/domain/vesper";
 
 /** The words the week plan and the library use, in one place. */
 
@@ -253,4 +254,14 @@ export function slotText(slot: Exclude<PlanSlot, { kind: "recipes" }>): string {
     case "skipped":
       return "Keiner daheim";
   }
+}
+
+/** What a meal holds, in words: "Linsensuppe + Dinkelbaguette", "Vesper". */
+export function mealText(slot: PlanSlot, titleOf: (id: string) => string | undefined): string {
+  return slot.kind === "recipes"
+    ? [
+        ...slot.items.map((item) => titleOf(item.recipeId) ?? "Rezept"),
+        ...(slot.foods ?? []).map(foodText),
+      ].join(" + ")
+    : slotText(slot);
 }

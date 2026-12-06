@@ -15,24 +15,55 @@ export async function plan(page: Page, name: string, recipe: string) {
     .getByRole("region", { name: "Treffer beim Tippen" })
     .getByRole("button", { name: `${recipe} einplanen` })
     .click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await backToWeek(page);
   await expect(meal(page, name)).toContainText(recipe);
 }
 
 /**
- * Opens the recipe chooser for an open meal. On a phone its "+" leads there; on an iPad and
- * a laptop the meal is its pen as a whole ("… planen"), and its pane holds "Rezept wählen",
- * or "Selbst wählen" beside a suggestion.
+ * Opens the recipe chooser for a meal. On a phone its "+" leads to the chooser's page; on an
+ * iPad and a laptop the meal is its pen as a whole ("… planen"), and its pane is the chooser,
+ * or holds "Selbst wählen" beside a suggestion (6 December 2026).
  */
 export async function choose(page: Page, name: string) {
   const cell = meal(page, name);
   await expect(cell).toBeVisible();
   if (onPhone(page)) return cell.getByRole("link", { name: `${name} planen` }).click();
-  await (
-    await openPane(page, name)
-  )
-    .getByRole("link", { name: /^(Rezept|Selbst) wählen$/ })
-    .click();
+  const pane = await openPane(page, name);
+  const search = pane.getByPlaceholder("Titel oder Zutat");
+  const self = pane.getByRole("link", { name: "Selbst wählen" });
+  await expect(search.or(self)).toBeVisible();
+  if (await self.isVisible()) await self.click();
+  await expect(search).toBeVisible();
+}
+
+/**
+ * Writes the meal being chosen for down as typed: in the field "Eigener Eintrag" of the
+ * chooser's page on a phone, as the search's last row ("„…“ eintragen") in the pane on an
+ * iPad and a laptop. Then back to the week.
+ */
+export async function writeDown(page: Page, text: string) {
+  if (onPhone(page)) {
+    await page.getByLabel("Eigener Eintrag").fill(text);
+    await page.getByRole("button", { name: "Eintragen" }).click();
+  } else {
+    await page.getByPlaceholder("Titel oder Zutat").fill(text);
+    await page
+      .getByRole("region", { name: "Treffer beim Tippen" })
+      .getByRole("button", { name: `„${text}“ eintragen` })
+      .click();
+  }
+  await backToWeek(page);
+}
+
+/**
+ * Back to the week after something was chosen: "← Wochenplan" on a phone's chooser page. In
+ * the pane, the meal is planned and the pane goes on to the next open meal, or closes: it is
+ * closed, as the week was before.
+ */
+export async function backToWeek(page: Page) {
+  if (onPhone(page)) return page.getByRole("link", { name: "← Wochenplan" }).click();
+  await expect(page).not.toHaveURL(/waehlen=/);
+  await closePen(page);
 }
 
 /** An open meal: its "planen" link or pen, or a suggestion standing in it. */
@@ -76,6 +107,7 @@ export async function openPen(page: Page, name: string): Promise<Locator> {
 
 /** Closes the pen's sheet or panel that is open, if one is. */
 export async function closePen(page: Page) {
+  await expect(page.locator("dialog.going")).toHaveCount(0);
   const open = page.getByRole("dialog");
   if (await open.isVisible()) await page.keyboard.press("Escape");
   await expect(open).toHaveCount(0);

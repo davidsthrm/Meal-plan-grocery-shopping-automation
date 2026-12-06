@@ -312,9 +312,9 @@ decisions, code layout, routes, data access and tests of Essensplan.
 - The iPad's and the laptop's alone so far: the pages for looking after the recipes
   (planning the week was too from 29 to 30 November 2026). A phone's `/woche` is a page of its own
   (`PhoneWeek`, see [PLANNING.md](PLANNING.md#the-week-on-a-phone)) that reads nothing only
-  the iPad's planning shows; the pages that plan a meal (`/woche/auswahl`) or its foods
-  (`/woche/lebensmittel`) are the same on every device: a phone plans too, when the iPad is
-  out of reach (30 November 2026). For looking after the recipes:
+  the iPad's planning shows; a phone plans with pages of their own (`/woche/auswahl`,
+  `/woche/lebensmittel`), when the iPad is out of reach (30 November 2026). On the iPad the
+  chooser of a recipe is the meal's pane, and `/woche/auswahl` for a meal leads there. For looking after the recipes:
   checking what was read with doubts (`/import/pruefen` and the pages under it), the new
   ingredients (`/import/vorschlaege`), "Alle Rezepte" (`/import/rezepte`), the Stichworte
   (`/rezepte/stichworte`), and on the import's page (`/import`) the batches of many pages,
@@ -345,7 +345,7 @@ decisions, code layout, routes, data access and tests of Essensplan.
 | Route                                      | What it is                                                                                                                                                                                                                                                     |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/woche`                                   | The week plan, start page. `/woche/pdf?w=` the week as a note for the pinboard; `?t=extra` shows what the week needs outside its meals, `?frage=<date>.<meal>` the meal a suggestion was asked for, `?mehr=<date>.<meal>` the meal "Mehr kochen" is open under |
-| `/woche/auswahl`                           | Choosing a recipe for a meal or for the extras                                                                                                                                                                                                                 |
+| `/woche/auswahl`                           | Choosing a recipe for a meal (a phone) or for the extras                                                                                                                                                                                                       |
 | `/woche/lebensmittel`                      | What to buy for a meal without a recipe                                                                                                                                                                                                                        |
 | `/woche/ziele`                             | The goals of a week                                                                                                                                                                                                                                            |
 | `/woche/verlauf`                           | All weeks, month by month                                                                                                                                                                                                                                      |

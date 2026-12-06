@@ -88,22 +88,31 @@ test("back from a recipe, the week plan stands at the meal it was left at", asyn
 });
 
 test("back from a recipe the chooser suggests, the chooser again", async ({ page }) => {
-  // A suggestion looked at led to "Entdecken" (6 December 2026).
-  const chooser = "/woche/auswahl?w=2027-03-08&d=2027-03-09&m=lunch&modus=replace";
+  // A suggestion looked at led to "Entdecken" (6 December 2026). On a phone the chooser is a
+  // page of its own; on an iPad and a laptop the meal's pane, open again on the way back.
+  const phone = onPhone(page);
+  const chooser = phone
+    ? "/woche/auswahl?w=2027-03-08&d=2027-03-09&m=lunch&modus=replace"
+    : "/woche?w=2027-03-08&waehlen=2027-03-09.lunch";
+  const back = phone ? "← Mittagessen planen" : "← Wochenplan";
+  const where = phone
+    ? page.locator("main")
+    : page.getByRole("dialog", { name: "Dienstag Mittag" });
   await page.goto(chooser);
-  const suggestions = page.getByRole("region", { name: "Vorschläge" });
+  const suggestions = where.getByRole("region", { name: "Vorschläge" });
   await suggestions.locator("a[href^='/rezepte/']").first().click();
   await expect(page).toHaveURL(RECIPE_PAGE);
-  await page.getByRole("link", { name: "← Mittagessen planen" }).click();
+  await page.getByRole("link", { name: back }).click();
   await expect(page).toHaveURL(chooser);
-  await expect(page.getByRole("heading", { name: "Mittagessen planen" })).toBeVisible();
+  await expect(suggestions).toBeVisible();
 
   // A list narrowed by a filter keeps it on the way back.
   await page.goto(`${chooser}&kategorie=hauptgericht`);
-  await page.locator("main li a[href^='/rezepte/']").first().click();
+  await where.locator("li a[href^='/rezepte/']").first().click();
   await expect(page).toHaveURL(RECIPE_PAGE);
-  await page.getByRole("link", { name: "← Mittagessen planen" }).click();
-  await expect(page).toHaveURL(/\/woche\/auswahl\?.*kategorie=hauptgericht/);
+  await page.getByRole("link", { name: back }).click();
+  await expect(page).toHaveURL(/kategorie=hauptgericht/);
+  await expect(where.getByRole("region", { name: "Ergebnisse" })).toBeVisible();
 });
 
 test("a shelf is scrolled sideways as it was after going back", async ({ page }) => {

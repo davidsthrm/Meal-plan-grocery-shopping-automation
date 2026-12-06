@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BackLink } from "@/components/back-link";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ViewTransition, type ReactNode } from "react";
 import { ArrowIcon } from "@/components/icons";
 import { ListMemory } from "@/components/list-return";
@@ -19,34 +19,27 @@ import {
   dayAndMonth,
   isIsoDate,
   mondayOf,
-  monthOfWeek,
   weekdayLong,
   weekdayShort,
   weekRange,
 } from "@/domain/dates";
 import {
   filterParams,
-  filterRecipes,
   isNoFilter,
   NO_FILTER,
   readFilter,
   type RecipeFilter,
 } from "@/domain/library/filter";
 import type { RecipeSummary } from "@/domain/library/summary";
-import { MEALS_WITHOUT_RECIPE, nextOpenMeal, slotKey, weekStrip, type Meal } from "@/domain/plan";
-import { weekBalance } from "@/domain/recommend/balance";
-import { suggest, tagsOfWeek, varietyTags } from "@/domain/recommend/suggest";
-import { monthOf } from "@/domain/season/calendar";
+import { MEALS_WITHOUT_RECIPE, nextOpenMeal, slotKey, type Meal } from "@/domain/plan";
 import { foodText, SIDE_FOODS } from "@/domain/vesper";
 import { fromChooser } from "@/lib/origin";
 import { MEAL_ADD, MEAL_NAME, MEAL_PLAN, slotText, whyText } from "@/lib/plan-text";
+import { onTablet } from "@/server/tablet";
 import { requireHousehold } from "@/server/auth";
-import { today } from "@/lib/today";
-import { listRecipes, loadLibraryForLists } from "@/server/recipe-list";
-import { loadExtras, loadHistory, loadWeek } from "@/server/planning/week";
+import { loadChoice } from "@/server/planning/choice";
 import { createSessionClient } from "@/server/supabase/server";
 import { addSlotFood, markSlot, planExtra, planRecipe, removeSlotFood } from "../actions";
-import { WeekStrip } from "./week-strip";
 
 export const metadata: Metadata = { title: "Mahlzeit planen" };
 
@@ -59,8 +52,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
  */
 const NEXT_MEAL = "naechste-mahlzeit";
 
-/** How many suggestions and how many results the page lists. */
-const SUGGESTIONS = 8;
+/** How many results the page lists. */
 const RESULTS = 60;
 
 /**
@@ -83,34 +75,31 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
   }
 
   const filter = readFilter(params);
+  // On an iPad and a laptop a meal is chosen for in its pane beside the week (6 December
+  // 2026): this page is the phone's, and the iPad's for what the week needs outside its meals.
+  if (!extra && (await onTablet())) {
+    redirect(
+      `/woche?${new URLSearchParams({ w: week, waehlen: `${date}.${meal}`, ...(mode === "add" ? { modus: "add" } : {}), ...filterParams(filter) })}`,
+    );
+  }
   const household = await requireHousehold();
   const db = await createSessionClient();
-  const [library, slots, history, extras, nextWeek] = await Promise.all([
-    // Suggestions and "Passt zur Saison" weigh the month the week counts for.
-    loadLibraryForLists(db, household, today(), monthOf(monthOfWeek(week))),
-    loadWeek(db, week),
-    loadHistory(db, week),
-    loadExtras(db, week),
-    extra ? [] : loadWeek(db, addDays(week, 7)),
-  ]);
-  const { recipes, categories } = library;
-  const recipeOf = new Map(recipes.map((recipe) => [recipe.id, recipe]));
-  const categoryName = new Map(categories.map((category) => [category.key, category.name]));
-  const nameOf = (recipe: RecipeSummary) =>
-    recipe.category ? (categoryName.get(recipe.category) ?? null) : null;
-
-  const planned = new Set([
-    ...slots.flatMap((slot) =>
-      slot.kind === "recipes" ? slot.items.map((item) => item.recipeId) : [],
-    ),
-    ...extras.map((entry) => entry.recipeId),
-  ]);
-  const browsing = isNoFilter(filter);
-  // What this meal holds now, and the next meal that holds nothing yet: one meal after the
-  // other is planned without going back to the week.
-  const current = extra
-    ? undefined
-    : slots.find((slot) => slot.date === date && slot.meal === meal);
+  const {
+    recipes,
+    recipeOf,
+    nameOf,
+    slots,
+    nextWeek,
+    current,
+    browsing,
+    suggestions,
+    favorites,
+    listed,
+    results,
+    related,
+  } = await loadChoice(db, household, week, extra ? "extra" : { date, meal, mode }, filter);
+  // The next meal that holds nothing yet: one meal after the other is planned without going
+  // back to the week.
   const next = extra
     ? null
     : nextOpenMeal(
@@ -118,46 +107,6 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
         new Set([...slots, ...nextWeek].map((slot) => slotKey(slot.date, slot.meal))),
         addDays(week, 13),
       );
-  // The week without this meal: what is chosen here takes its place.
-  const others = slots.filter((slot) => slot.date !== date || slot.meal !== meal);
-  // The main ingredients and kinds of dish the rest of the week has.
-  const variety = varietyTags(library.tagGroups);
-  const suggestions =
-    browsing && !extra && mode === "replace"
-      ? suggest(
-          recipes,
-          { date, meal },
-          {
-            balance: weekBalance(others, (id) => recipeOf.get(id), household.targets),
-            planned,
-            history,
-            weekStart: week,
-            seed: `${week}:${date}:${meal}`,
-            variety,
-            usedTags: tagsOfWeek(
-              others.flatMap((slot) =>
-                slot.kind === "recipes"
-                  ? slot.items.flatMap((item) => recipeOf.get(item.recipeId) ?? [])
-                  : [],
-              ),
-              variety,
-            ),
-          },
-          SUGGESTIONS,
-        )
-      : [];
-  const favorites = browsing
-    ? filterRecipes(recipes, { ...NO_FILTER, favorites: true }).filter(
-        (recipe) => !planned.has(recipe.id),
-      )
-    : [];
-  const listed = await listRecipes(db, household, library, recipes, filter, {
-    favorites: true,
-    season: true,
-    longAgo: true,
-  });
-  const results = browsing ? [] : listed.results;
-  const related = listed.related.slice(0, 8);
   // What the page is choosing for rides along with every filter.
   const keep: Record<string, string> = extra
     ? { w: week, ziel: "extra" }
@@ -200,24 +149,8 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
     );
   const back = extra ? `/woche?w=${week}&t=extra` : `/woche?w=${week}#tag-${date}`;
 
-  // On an iPad the week stands beside the chooser and stays while the meal's page is torn off.
   return (
-    <div
-      className={
-        extra
-          ? "mx-auto max-w-3xl"
-          : "mx-auto max-w-3xl tablet:grid tablet:max-w-6xl tablet:grid-cols-[15.5rem_minmax(0,1fr)] tablet:items-start tablet:gap-8"
-      }
-    >
-      {!extra && (
-        <aside className="hidden tablet:sticky tablet:top-[4.6rem] tablet:block tablet:max-h-[calc(100dvh-5.6rem)] tablet:overflow-y-auto tablet:overscroll-contain">
-          <WeekStrip
-            week={week}
-            days={weekStrip(week, slots, { date, meal })}
-            recipeOf={recipeOf}
-          />
-        </aside>
-      )}
+    <div className="mx-auto max-w-3xl">
       <ViewTransition
         key={extra ? "extra" : `${date}.${meal}`}
         enter={{ [NEXT_MEAL]: "note-on", default: "none" }}

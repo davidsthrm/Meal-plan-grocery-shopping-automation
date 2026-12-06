@@ -38,6 +38,7 @@ export function MealRows({
   leftoversOn,
   moves,
   what,
+  choose,
 }: {
   week: IsoDate;
   date: IsoDate;
@@ -54,6 +55,11 @@ export function MealRows({
   moves: GridMeal[];
   /** The meal in words: "Montag Abend". */
   what: string;
+  /**
+   * On an iPad and a laptop, where another dish is chosen: in the meal's pane, which stays
+   * open (6 December 2026). Without it, the chooser's page.
+   */
+  choose?: (mode: "replace" | "add") => string;
 }) {
   const where = (
     <>
@@ -62,8 +68,10 @@ export function MealRows({
       <input type="hidden" name="meal" value={meal} />
     </>
   );
-  const choose = (mode: "replace" | "add") =>
-    `/woche/auswahl?w=${week}&d=${date}&m=${meal}&modus=${mode}`;
+  const chooseHref = (mode: "replace" | "add") =>
+    choose?.(mode) ?? `/woche/auswahl?w=${week}&d=${date}&m=${meal}&modus=${mode}`;
+  // In the pane the page comes back with the chooser where the rows were.
+  const inPane = choose ? { scroll: false, "data-keep-open": true } : {};
   // "Mehr kochen" for a meal cooked for persons that has no extra portions yet.
   const canCookMore =
     slot.kind === "recipes" &&
@@ -149,12 +157,12 @@ export function MealRows({
           </Link>
         );
       })}
-      <Link href={choose("replace")} className="pen-row">
+      <Link href={chooseHref("replace")} className="pen-row" {...inPane}>
         <BookIcon />
         Anderes Gericht
       </Link>
       {slot.kind === "recipes" && (
-        <Link href={choose("add")} className="pen-row">
+        <Link href={chooseHref("add")} className="pen-row" {...inPane}>
           <PlusIcon />
           Etwas dazu
         </Link>

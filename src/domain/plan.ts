@@ -1,4 +1,4 @@
-import { addDays, isoWeekday, type IsoDate } from "./dates";
+import { addDays, isIsoDate, isoWeekday, type IsoDate } from "./dates";
 
 /** "coffee" is coffee and cake in the afternoon: a place for what is no lunch and no dinner. */
 export type Meal = "lunch" | "dinner" | "coffee";
@@ -245,6 +245,20 @@ export interface NewSlot {
   date: IsoDate;
   meal: Meal;
   content: SlotContent;
+}
+
+/**
+ * A meal of the week as an address names it, "2026-10-13.dinner": the meal whose pane chooses
+ * a recipe (`waehlen`), or the one just planned in it (`weiter`). Null for anything that is
+ * not a meal of that week.
+ */
+export function readMealPlace(
+  value: string | undefined,
+  week: IsoDate,
+): { date: IsoDate; meal: Meal } | null {
+  const [date, meal, ...rest] = (value ?? "").split(".");
+  if (rest.length > 0 || !isIsoDate(date) || date < week || date > addDays(week, 6)) return null;
+  return meal === "lunch" || meal === "dinner" || meal === "coffee" ? { date, meal } : null;
 }
 
 /** Identifies a meal of a week: "2026-10-13:dinner". */

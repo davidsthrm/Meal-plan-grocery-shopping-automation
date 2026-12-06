@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { onPhone, plannedItems, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, open, openPen, persons, plan } from "./helpers";
+import { backToWeek, choose, meal, open, openPen, persons, plan } from "./helpers";
 
 // Changes to one meal of the week: its persons, its extra portions, emptying it and taking
 // that back (audit, 24 November 2026).
@@ -122,7 +122,7 @@ test("food chips stay where they are and are tapped on and off", async ({ page }
   await page.goto(`/woche?w=${WEEK}`);
   await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await backToWeek(page);
   await (await openPen(page, "Montag Abend")).getByRole("link", { name: "Lebensmittel" }).click();
 
   const where = async (name: string) => {

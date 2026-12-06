@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import sharp from "sharp";
 import { addWaitingRecipe, onPhone, resetImportData, signIn, uploadIsFor } from "./fixtures";
-import { choose, openPen } from "./helpers";
+import { choose, openPen, writeDown } from "./helpers";
 
 let waiting: { jobId: string; batchId: string };
 
@@ -107,9 +107,7 @@ test("a meal planned as text gets its recipe from an upload started there", asyn
   const lunch = page.getByRole("region", { name: "Mittwoch Mittag", exact: true });
   await page.goto("/woche?w=2027-03-01");
   await choose(page, "Mittwoch Mittag");
-  await page.getByLabel("Eigener Eintrag").fill("Topinambursuppe");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await writeDown(page, "Topinambursuppe");
 
   // The cookbook has no such recipe: the meal says so and offers to upload the page.
   await expect(lunch).toContainText("Noch kein Rezept dazu");
@@ -146,9 +144,7 @@ test("a recipe is photographed from its meal, with more from the gallery, and re
   const lunch = page.getByRole("region", { name: "Donnerstag Mittag", exact: true });
   await page.goto("/woche?w=2027-03-01");
   await choose(page, "Donnerstag Mittag");
-  await page.getByLabel("Eigener Eintrag").fill("Linsensuppe nach Oma");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await writeDown(page, "Linsensuppe nach Oma");
   await (
     await openPen(page, "Donnerstag Mittag")
   )

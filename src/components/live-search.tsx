@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import type { RecipeFilter } from "@/domain/library/filter";
 import { searchIndex, type SearchIndex } from "@/domain/library/search-index";
-import { SearchIcon } from "./icons";
+import { PlusIcon, SearchIcon } from "./icons";
 import { RecipeRow } from "./recipe-card";
 import { SubmitButton } from "./submit-button";
 
@@ -53,6 +53,8 @@ interface Props {
     fields: Record<string, string>;
     /** Where a recipe found is opened from (`src/lib/origin.ts`). */
     from?: string;
+    /** Writing down what was typed as the meal, where the recipe wanted is not found. */
+    typed?: TypedMeal;
   };
   /** What stands beside the field: the filter and the page's own button. Never a submit button. */
   extra?: ReactNode;
@@ -192,8 +194,43 @@ export function LiveSearch({
               )}
             </>
           )}
+          {plan?.typed && <TypedEntry entry={plan.typed} text={typed} />}
         </section>
       )}
     </div>
+  );
+}
+
+/** The action that writes a meal down as typed, and where (`markSlot` with its fields). */
+export interface TypedMeal {
+  action: (form: FormData) => Promise<void>;
+  fields: Record<string, string>;
+}
+
+/**
+ * The last row under what a search found while a meal is chosen for: the meal is written
+ * down as it was typed, and its recipe is added later, from its pane ("Rezept hinzufügen").
+ * A dish the cookbook does not have yet is planned without leaving the search (6 December
+ * 2026). Typed as a recipe's title, it is planned as that recipe (`markSlot`).
+ */
+export function TypedEntry({ entry, text }: { entry: TypedMeal; text: string }) {
+  const label = text.trim().slice(0, 60);
+  return (
+    <form action={entry.action} className="border-t border-line">
+      {Object.entries(entry.fields).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+      <input type="hidden" name="label" value={label} />
+      <SubmitButton
+        className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left"
+        label={`„${label}“ eintragen`}
+      >
+        <PlusIcon />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">„{label}“ eintragen</span>
+          <span className="block text-sm text-muted">Rezept später hinzufügen</span>
+        </span>
+      </SubmitButton>
+    </form>
   );
 }
