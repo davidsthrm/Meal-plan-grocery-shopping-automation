@@ -4,7 +4,7 @@ import { activeFilters, type FacetGroup } from "@/domain/library/facets";
 import { filterParams, type RecipeFilter } from "@/domain/library/filter";
 import { FilterChoices } from "./filter-choices";
 import { CloseIcon } from "./icons";
-import { LiveSearch } from "./live-search";
+import { LiveSearch, type TypedMeal } from "./live-search";
 
 /**
  * The filters of every list of recipes, the same on Entdecken, Favoriten, "Alle Rezepte" and
@@ -89,6 +89,8 @@ interface BarProps {
     fields: Record<string, string>;
     /** Where a recipe found is opened from (`src/lib/origin.ts`). */
     from?: string;
+    /** Writing down what was typed as the meal, where the recipe wanted is not found. */
+    typed?: TypedMeal;
   };
   placeholder?: string;
   /** The page's own button, at the row's end ("+ Rezept"). */
