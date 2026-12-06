@@ -241,7 +241,7 @@ export function SlotName({
   return (
     <p className={`flex items-start gap-2 ${size} leading-snug ${className}`}>
       <span aria-hidden className="dot dot-first kind-none" />
-      <span className="min-w-0">{children}</span>
+      <span className="dish-name min-w-0">{children}</span>
     </p>
   );
 }
