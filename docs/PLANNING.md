@@ -63,8 +63,7 @@ are in [SHOPPING.md](SHOPPING.md).
 - In the running week the sheet starts with today, then the rest of the week, and the days
   that are over stand at its foot under "Vorbei", their names grey (`daysFromToday`): on a
   Tuesday Monday is no longer the first thing to read (October 2026). Any other week keeps
-  its order from Monday. The note for the pinboard and the week beside the recipe chooser
-  keep it too. The board of a wide screen keeps Monday first as well, today marked in its
+  its order from Monday. The note for the pinboard keeps it too. The board of a wide screen keeps Monday first as well, today marked in its
   column, as the paper plan on the fridge does: there the whole week is seen at once, and
   the days that are over are grey in their places (see "The week as a board").
 - A household starts with the app in a week of its own (`household.first_week`, the
@@ -144,23 +143,26 @@ are in [SHOPPING.md](SHOPPING.md).
 - A meal with recipes can carry foods too, what goes with it and has no recipe: a spelt
   baguette with Sunday's soup (`PlanSlot.foods` on a "recipes" meal, the same
   `plan_slot_food`). The recipe chooser offers them under "Dazu, ohne Rezept" once the meal
-  has a recipe (`SIDE_FOODS`, bread from the Bäcker), and "Etwas anderes" opens the meal's
-  page of foods for anything typed. The meal shows "Dazu: 1 Dinkelbaguette", the note for the
+  has a recipe (`SIDE_FOODS`, bread from the Bäcker; in the meal's pane under "Etwas
+  dazu"), and "Etwas anderes" opens the meal's page of foods for anything typed. The meal shows "Dazu: 1 Dinkelbaguette", the note for the
   pinboard "Kürbissuppe + Dinkelbaguette", and on the shopping notes the line names the
   recipe it goes with. A meal's recipes written again (a side, a person more) keep its foods
   (`writeSlot`, `foods` left out); a meal planned as something else loses them.
-- The page that plans one meal (`/woche/auswahl`) is a stop of its own: what is picked there
-  is planned and the page stays, saying what the meal is now ("Geplant: …"). "Nächste
-  Mahlzeit" leads to the next lunch or dinner that has nothing planned yet, into the next
-  week too (`nextOpenMeal`); coffee on Sunday is passed over. "← Wochenplan" leads back.
-  Picked anywhere else (a suggestion, a recipe being placed), the week is shown again. On an
-  iPad the week stands beside it (`WeekStrip`, `weekStrip`): every lunch and dinner with
-  what it holds, Sunday's coffee when planned or being chosen for, the meal being chosen for
-  marked, each a link to choose for it instead. It stays while the meal's page is torn off
-  and scrolls on its own, so that a week is planned with the library open.
-- A recipe opened from the chooser, a suggestion or a row found, leads back to the chooser
+- On a phone the chooser of one meal is a page of its own (`/woche/auswahl`), a stop: what
+  is picked there is planned and the page stays, saying what the meal is now ("Geplant: …").
+  "Nächste Mahlzeit" leads to the next lunch or dinner that has nothing planned yet, into
+  the next week too (`nextOpenMeal`); coffee on Sunday is passed over. "← Wochenplan" leads
+  back. Picked anywhere else (a suggestion, a recipe being placed), the week is shown again.
+  On an iPad and a laptop the chooser is the meal's pane (see "The meal's pane"), and the
+  page leads there (`?waehlen=`); it stays a page for "Außerdem" (`ziel=extra`). Until
+  6 December 2026 the iPad had the page too, with the week drawn a second time beside it as
+  a column (`WeekStrip`): two views of the week at once, which read as confusing. Both show
+  the same recipes for a meal (`loadChoice`, `src/server/planning/choice.ts`).
+- A recipe opened from the chooser's page, a suggestion or a row found, leads back to it
   ("← Mittagessen planen", `fromChooser`), with its filter and place on the page; before
-  6 December 2026 it led to "Entdecken", out of the planning.
+  6 December 2026 it led to "Entdecken", out of the planning. Opened from the pane, it leads
+  back to the week ("← Wochenplan"), where the address still names the meal and the pane is
+  open again, with its filter.
 - A recipe in the chooser is a row (`RecipeRow`, also in the search as one types): its name
   on two lines at most, breaking where a compound joins (`.dish-name`); time, servings and
   kind of dish on one line, where a fact that does not fit is left out whole, the kind
@@ -252,17 +254,18 @@ are in [SHOPPING.md](SHOPPING.md).
   take 60 (October 2026). The suggestions themselves are the same. What suits each meal is
   found once per look, and a wish is looked for only in meals that still have one: an empty
   week over 1,427 recipes took about 40 ms on a laptop and takes 7 (November 2026).
-- The plan does not fill itself. An open meal's pane has "Rezept wählen" and "Was könnten
-  wir kochen?". Asked, the meal shows one suggestion, and its pane the reasons,
-  "Übernehmen", "Was anderes" for the next best, "Rezept ansehen" and "Selbst wählen"; after
-  twelve they come round again. Until 30 November 2026 they were buttons in the meal
-  ("Gute Idee!" and "Was anderes" in one row). The household found
-  a plan that arrives full of suggestions too pushy.
+- The plan does not fill itself. An open meal's pane is the chooser, which lists
+  "Vorschläge" with their reasons (see "The meal's pane"). A suggestion standing in a meal
+  has in its pane the reasons, "Übernehmen", "Was anderes" for the next best, "Rezept
+  ansehen" and "Selbst wählen"; after twelve they come round again. Until 30 November 2026
+  they were buttons in the meal ("Gute Idee!" and "Was anderes" in one row); until
+  6 December 2026 an open meal's pane asked first ("Rezept wählen", "Was könnten wir
+  kochen?"). The household found a plan that arrives full of suggestions too pushy.
 - Up to five open meals offer a suggestion without being asked: those with the most to say
   for them (a wish, a favourite, a gap in the week, the season; `HINT_SCORE`; "never
   cooked" alone is not enough), at most two of them favourites (`hintedMeals`), spread
   over the week. It
-  is the same line as an answer to "Was könnten wir kochen?", with a dashed rule under it
+  is the same line as a suggestion asked for (`?frage=`), with a dashed rule under it
   (a group named "Vorschlag" for a screen reader), so that it does not read as planned:
   its pane takes it or shows the next best. Until 22 November 2026 it was a
   box with a dashed edge and "Vorschlag" on it, a box inside the sheet. More wishes and favourites mean more such meals, up to
@@ -413,8 +416,9 @@ week on a phone" below).
   it (for leftovers), the week's extras and the library's titles, nothing that only the
   iPad's planning shows: no suggestions, wishes, history or season. The planning's
   parameters in the address (`?frage=`, `?rezept=`, `?t=extra`) do
-  nothing there; the pages that plan a meal or its foods (`/woche/auswahl`,
-  `/woche/lebensmittel`) are the same as on the iPad.
+  nothing there; the page of a meal's foods (`/woche/lebensmittel`) is the same as on the
+  iPad, and the chooser of a recipe is a page of its own (`/woche/auswahl`), where the iPad
+  has the meal's pane.
 - "Heute" comes first, by the same rule as on the iPad (`Today`, with `phone`): the date
   small beside it, each meal by its short name (Mittag, Kaffee, Abend) and today's dishes
   large (26px, bold), the weekend under them as on the iPad. No greeting and no stamp. It
@@ -507,10 +511,28 @@ week on a phone" below).
 - A planned meal's pane holds the rows of its pen on a phone (`MealRows`, see "The week on
   a phone"), with the persons first; a typed meal without a recipe has "Rezept hinzufügen"
   and "Braucht kein Rezept" above them. A suggestion's pane says "Vorschlag", its dish and
-  its reasons, then "Übernehmen", "Was anderes", "Rezept ansehen" and "Selbst wählen". An
-  open meal's pane has "Rezept wählen" and, for a meal still to come while planning, "Was
-  könnten wir kochen?". "Was anderes", "Was könnten wir kochen?", "Rezept ansehen" and
-  "Kochen" keep it open; back from a recipe the week opens with it again.
+  its reasons, then "Übernehmen", "Was anderes", "Rezept ansehen" and "Selbst wählen", which
+  makes the pane the chooser. "Was anderes", "Rezept ansehen" and "Kochen" keep it open;
+  back from a recipe the week opens with it again.
+- An open meal's pane is the chooser of a recipe (`ChooserPane`,
+  `src/app/(app)/woche/chooser-pane.tsx`; the address names the meal,
+  `?waehlen=<date>.<meal>`): "Ohne Rezept" first, one short row (Vesper, Reste, Auswärts, Oma
+  Heidrun, Keiner daheim; none for Sunday's coffee), then the cookbook's search and filter,
+  "Vorschläge" with their reasons, "Favoriten" and "Ähnliche Rezepte". A pick plans the meal
+  at once, and the pane goes on to the next open lunch or dinner (`?weiter=`,
+  `nextOpenMeal`), with a line on top saying what was just planned ("✓ Montag Mittag: Forelle
+  Müllerin"), and "Lebensmittel" beside it for a meal without a recipe such as a Vesper, as
+  the chooser's page offers it. A dish the cookbook does not have is written down as typed:
+  the last row under the search, "„Pestonudeln“ eintragen · Rezept später hinzufügen", plans
+  it as words (`TypedEntry`), and its recipe is added later with the pane's "Rezept
+  hinzufügen"; typed as a recipe's title, it is that recipe. "Anderes Gericht" and "Etwas
+  dazu" of a planned meal open the same chooser in its pane, saying "Statt: …" or "Dazu zu:
+  …", the latter with "Dazu, ohne Rezept"; the pane closes after the pick. Closed with
+  "Fertig" or Escape, the page is the week again (`leave`), so that the meal's pane holds its
+  rows when opened again and a reload opens no chooser. Escape with a filter's list open
+  closes the list only. The pane keeps its width. Decided on 6 December 2026: the chooser was
+  a page of its own, and the week was left to plan a meal; now the week stays in sight and
+  what is picked fills its cell.
 - A form sent from it ("Übernehmen", "Entfernen") closes it at once, and the meal answers
   the tap until the page comes back: a suggestion taken reads as planned, a meal removed
   pales and is struck out (`data-doing` on the pen, [DESIGN.md](DESIGN.md#controls-and-sizes)).
