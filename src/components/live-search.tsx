@@ -48,7 +48,12 @@ interface Props {
    * When recipes are searched to put one on a plan: the action that does it and what says
    * where. A result then has a button; otherwise it opens the recipe.
    */
-  plan?: { action: (form: FormData) => Promise<void>; fields: Record<string, string> };
+  plan?: {
+    action: (form: FormData) => Promise<void>;
+    fields: Record<string, string>;
+    /** Where a recipe found is opened from (`src/lib/origin.ts`). */
+    from?: string;
+  };
   /** What stands beside the field: the filter and the page's own button. Never a submit button. */
   extra?: ReactNode;
 }
@@ -164,6 +169,7 @@ export function LiveSearch({
                     key={recipe.id}
                     recipe={recipe}
                     category={recipe.category ? (categoryName.get(recipe.category) ?? null) : null}
+                    from={plan?.from}
                   >
                     {plan && (
                       <form action={plan.action}>

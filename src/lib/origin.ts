@@ -1,5 +1,6 @@
 import { addDays, isIsoDate, mondayOf } from "@/domain/dates";
 import { isCheckedField } from "@/domain/library/quality";
+import { MEAL_ADD, MEAL_PLAN } from "@/lib/plan-text";
 
 /**
  * Where a recipe was opened from. Its page leads back there: someone who tapped a meal on
@@ -19,6 +20,23 @@ const LIBRARY: Origin = { href: "/rezepte", label: "Entdecken" };
  */
 export function fromPlan(week: string, day?: string, servings?: number): string {
   return `?von=woche&w=${week}${day ? `&tag=${day}` : ""}${servings ? `&portionen=${servings}` : ""}`;
+}
+
+/**
+ * What a link to a recipe adds to its address on the page that chooses a recipe for a meal
+ * (`/woche/auswahl`): the meal it chooses for, or the week's "Außerdem". Back from the recipe
+ * is that page, not the library (6 December 2026: a suggestion looked at there led to
+ * "Entdecken").
+ */
+export function fromChooser(
+  week: string,
+  target: { date: string; meal: string; mode: "replace" | "add" } | "extra",
+): string {
+  const where: Record<string, string> =
+    target === "extra"
+      ? { ziel: "extra" }
+      : { tag: target.date, m: target.meal, modus: target.mode };
+  return `?${new URLSearchParams({ von: "auswahl", w: week, ...where })}`;
 }
 
 /** What a link to a recipe adds to its address when it stands among the favourites. */
@@ -79,6 +97,9 @@ export function readOrigin(
     book,
     edition,
     category,
+    meal,
+    mode,
+    target,
   }: {
     recipeId?: string;
     field?: string;
@@ -86,6 +107,9 @@ export function readOrigin(
     book?: string;
     edition?: string;
     category?: string;
+    meal?: string;
+    mode?: string;
+    target?: string;
   } = {},
 ): Origin {
   if (von === "favoriten") return { href: "/favoriten", label: "Favoriten" };
@@ -122,6 +146,23 @@ export function readOrigin(
   if (von === "schritte") {
     const anchor = recipeId && RECIPE_ID.test(recipeId) ? `#r-${recipeId}` : "";
     return { href: `/import/pruefen/schritte${anchor}`, label: "Arbeitsschritte prüfen" };
+  }
+  if (von === "auswahl") {
+    // Only a week, a day of it and a meal go back into the chooser's address.
+    const known = week !== undefined && isIsoDate(week) && mondayOf(week) === week;
+    if (known && target === "extra") {
+      return { href: `/woche/auswahl?w=${week}&ziel=extra`, label: "Außerdem einplanen" };
+    }
+    const onDay =
+      known && day !== undefined && isIsoDate(day) && day >= week && day <= addDays(week, 6);
+    if (onDay && (meal === "lunch" || meal === "dinner" || meal === "coffee")) {
+      const adding = mode === "add";
+      return {
+        href: `/woche/auswahl?${new URLSearchParams({ w: week, d: day, m: meal, modus: adding ? "add" : "replace" })}`,
+        label: (adding ? MEAL_ADD : MEAL_PLAN)[meal],
+      };
+    }
+    return { href: known ? `/woche?w=${week}` : "/woche", label: "Wochenplan" };
   }
   if (von === "woche") {
     const known = week !== undefined && isIsoDate(week) && mondayOf(week) === week;

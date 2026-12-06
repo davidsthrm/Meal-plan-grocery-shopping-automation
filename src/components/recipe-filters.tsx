@@ -84,7 +84,12 @@ interface BarProps {
   chips: readonly { key: string; label: string; href: string }[];
   /** The address without any filter, while one is on. */
   reset: string | null;
-  plan?: { action: (form: FormData) => Promise<void>; fields: Record<string, string> };
+  plan?: {
+    action: (form: FormData) => Promise<void>;
+    fields: Record<string, string>;
+    /** Where a recipe found is opened from (`src/lib/origin.ts`). */
+    from?: string;
+  };
   placeholder?: string;
   /** The page's own button, at the row's end ("+ Rezept"). */
   action?: ReactNode;

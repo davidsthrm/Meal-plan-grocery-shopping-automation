@@ -87,6 +87,25 @@ test("back from a recipe, the week plan stands at the meal it was left at", asyn
   await expect(page.locator("#tag-2027-03-14")).toBeInViewport();
 });
 
+test("back from a recipe the chooser suggests, the chooser again", async ({ page }) => {
+  // A suggestion looked at led to "Entdecken" (6 December 2026).
+  const chooser = "/woche/auswahl?w=2027-03-08&d=2027-03-09&m=lunch&modus=replace";
+  await page.goto(chooser);
+  const suggestions = page.getByRole("region", { name: "Vorschläge" });
+  await suggestions.locator("a[href^='/rezepte/']").first().click();
+  await expect(page).toHaveURL(RECIPE_PAGE);
+  await page.getByRole("link", { name: "← Mittagessen planen" }).click();
+  await expect(page).toHaveURL(chooser);
+  await expect(page.getByRole("heading", { name: "Mittagessen planen" })).toBeVisible();
+
+  // A list narrowed by a filter keeps it on the way back.
+  await page.goto(`${chooser}&kategorie=hauptgericht`);
+  await page.locator("main li a[href^='/rezepte/']").first().click();
+  await expect(page).toHaveURL(RECIPE_PAGE);
+  await page.getByRole("link", { name: "← Mittagessen planen" }).click();
+  await expect(page).toHaveURL(/\/woche\/auswahl\?.*kategorie=hauptgericht/);
+});
+
 test("a shelf is scrolled sideways as it was after going back", async ({ page }) => {
   // The made-up cookbook's shelves fit a wide screen whole: narrow enough to scroll them.
   await page.setViewportSize({ width: 640, height: 900 });
