@@ -158,6 +158,9 @@ are in [SHOPPING.md](SHOPPING.md).
   what it holds, Sunday's coffee when planned or being chosen for, the meal being chosen for
   marked, each a link to choose for it instead. It stays while the meal's page is torn off
   and scrolls on its own, so that a week is planned with the library open.
+- A recipe opened from the chooser, a suggestion or a row found, leads back to the chooser
+  ("← Mittagessen planen", `fromChooser`), with its filter and place on the page; before
+  6 December 2026 it led to "Entdecken", out of the planning.
 - A recipe in the chooser is a row (`RecipeRow`, also in the search as one types): its name
   on two lines at most, breaking where a compound joins (`.dish-name`); time, servings and
   kind of dish on one line, where a fact that does not fit is left out whole, the kind

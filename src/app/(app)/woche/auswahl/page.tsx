@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ViewTransition, type ReactNode } from "react";
 import { ArrowIcon } from "@/components/icons";
+import { ListMemory } from "@/components/list-return";
 import { RecipeRow } from "@/components/recipe-card";
 import {
   activeChips,
@@ -37,6 +38,7 @@ import { weekBalance } from "@/domain/recommend/balance";
 import { suggest, tagsOfWeek, varietyTags } from "@/domain/recommend/suggest";
 import { monthOf } from "@/domain/season/calendar";
 import { foodText, SIDE_FOODS } from "@/domain/vesper";
+import { fromChooser } from "@/lib/origin";
 import { MEAL_ADD, MEAL_NAME, MEAL_PLAN, slotText, whyText } from "@/lib/plan-text";
 import { requireHousehold } from "@/server/auth";
 import { today } from "@/lib/today";
@@ -161,6 +163,8 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
     ? { w: week, ziel: "extra" }
     : { w: week, d: date, m: meal, modus: mode };
   const href = (next: RecipeFilter) => filterHref("/woche/auswahl", next, keep);
+  // A recipe looked at from here leads back here.
+  const from = fromChooser(week, extra ? "extra" : { date, meal, mode });
   const reset = isNoFilter({ ...filter, text: "" })
     ? null
     : href({ ...NO_FILTER, text: filter.text });
@@ -177,7 +181,7 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
     </>
   );
   const row = (recipe: RecipeSummary, note?: string) => (
-    <RecipeRow key={recipe.id} recipe={recipe} category={nameOf(recipe)} note={note}>
+    <RecipeRow key={recipe.id} recipe={recipe} category={nameOf(recipe)} note={note} from={from}>
       <form action={extra ? planExtra : planRecipe}>
         {where}
         <input type="hidden" name="recipe" value={recipe.id} />
@@ -221,6 +225,8 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
         default="none"
       >
         <div className="min-w-0">
+          {/* Back from a recipe, the list is where it was left, with its filter. */}
+          <ListMemory />
           <BackLink href={back}>Wochenplan</BackLink>
           <p className="eyebrow mt-3">
             {extra ? weekRange(week) : `${weekdayLong(date)}, ${dayAndMonth(date)}`}
@@ -377,6 +383,7 @@ export default async function ChoosePage(props: PageProps<"/woche/auswahl">) {
               plan={{
                 action: extra ? planExtra : planRecipe,
                 fields: extra ? { week } : { week, date, meal, mode, bleiben: "1" },
+                from,
               }}
             />
           </section>

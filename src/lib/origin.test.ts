@@ -8,6 +8,7 @@ import {
   FROM_ROULETTE,
   FROM_STACK,
   fromBookshelf,
+  fromChooser,
   fromDiscover,
   FROM_STATISTICS,
   fromFieldChecks,
@@ -26,6 +27,9 @@ const read = (query: string, recipeId?: string) => {
     book: params.get("buch") ?? undefined,
     edition: params.get("ausgabe") ?? undefined,
     category: params.get("art") ?? undefined,
+    meal: params.get("m") ?? undefined,
+    mode: params.get("modus") ?? undefined,
+    target: params.get("ziel") ?? undefined,
   });
 };
 
@@ -122,6 +126,32 @@ describe("where a recipe was opened from", () => {
   it("is the library for everything else", () => {
     expect(read("")).toEqual({ href: "/rezepte", label: "Entdecken" });
     expect(read("?von=irgendwo")).toEqual({ href: "/rezepte", label: "Entdecken" });
+  });
+
+  it("leads back to the page that chooses for the meal", () => {
+    expect(
+      read(fromChooser("2026-10-12", { date: "2026-10-13", meal: "lunch", mode: "replace" })),
+    ).toEqual({
+      href: "/woche/auswahl?w=2026-10-12&d=2026-10-13&m=lunch&modus=replace",
+      label: "Mittagessen planen",
+    });
+    expect(
+      read(fromChooser("2026-10-12", { date: "2026-10-18", meal: "dinner", mode: "add" })).href,
+    ).toBe("/woche/auswahl?w=2026-10-12&d=2026-10-18&m=dinner&modus=add");
+    expect(read(fromChooser("2026-10-12", "extra"))).toEqual({
+      href: "/woche/auswahl?w=2026-10-12&ziel=extra",
+      label: "Außerdem einplanen",
+    });
+  });
+
+  it("leads to the week where the chooser's meal is not one of it", () => {
+    expect(read("?von=auswahl&w=2026-10-12&tag=2026-10-20&m=lunch").href).toBe(
+      "/woche?w=2026-10-12",
+    );
+    expect(read("?von=auswahl&w=2026-10-12&tag=2026-10-13&m=fruehstueck").href).toBe(
+      "/woche?w=2026-10-12",
+    );
+    expect(read("?von=auswahl&w=//boese.example&ziel=extra").href).toBe("/woche");
   });
 
   it("takes nothing from the address but a week", () => {

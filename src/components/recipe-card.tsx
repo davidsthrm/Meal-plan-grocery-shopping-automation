@@ -144,10 +144,13 @@ export function RecipeRow({
   recipe,
   category,
   note,
+  from = "",
   children,
 }: {
   recipe: RecipeSummary;
   category: string | null;
+  /** Where the recipe is opened from, for its way back (`src/lib/origin.ts`). */
+  from?: string;
   /** A line under the facts, such as why the recipe is suggested. */
   note?: string;
   children?: ReactNode;
@@ -155,7 +158,7 @@ export function RecipeRow({
   return (
     <li className="flex items-center gap-3 px-4 py-3">
       <Link
-        href={`/rezepte/${recipe.id}`}
+        href={`/rezepte/${recipe.id}${from}`}
         prefetch
         transitionTypes={[FORWARD]}
         className="flex min-w-0 flex-1 items-center gap-3"
