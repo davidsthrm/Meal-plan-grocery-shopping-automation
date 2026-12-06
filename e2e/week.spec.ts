@@ -1,6 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
-import { choose, meal, onePane, openPen, openRecipe, plan, weekMore } from "./helpers";
+import {
+  backToWeek,
+  choose,
+  meal,
+  onePane,
+  openPen,
+  openRecipe,
+  plan,
+  weekMore,
+  writeDown,
+} from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await resetHousehold();
@@ -181,26 +191,22 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   // One tap away, like eating out.
   await choose(page, "Dienstag Mittag");
   await page.getByRole("button", { name: "Oma Heidrun" }).click();
-  // The page for one meal stays and says what was planned; only then back to the week.
-  await expect(page.getByText("Geplant: Oma Heidrun")).toBeVisible();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  // The pane goes on to the next meal and says what was planned.
+  await expect(page.getByRole("dialog", { name: "Dienstag Abend" }).getByRole("status")).toHaveText(
+    "Dienstag Mittag: Oma Heidrun",
+  );
+  await backToWeek(page);
   await expect(meal(page, "Dienstag Mittag")).toContainText("Oma Heidrun");
   await expect(meal(page, "Dienstag Mittag")).not.toContainText("Noch kein Rezept dazu");
   // Typed in, it is the same meal.
   await choose(page, "Mittwoch Mittag");
-  await page.getByLabel("Eigener Eintrag").fill("oma heidrun");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await expect(page.getByText("Geplant: Oma Heidrun")).toBeVisible();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await writeDown(page, "oma heidrun");
   await expect(meal(page, "Mittwoch Mittag")).toContainText("Oma Heidrun");
   await expect(meal(page, "Mittwoch Mittag")).not.toContainText("Noch kein Rezept dazu");
 
   // Anything else that needs no recipe says so once.
   await choose(page, "Donnerstag Abend");
-  await page.getByLabel("Eigener Eintrag").fill("Pizza bestellen");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await expect(page.getByText("Geplant: Pizza bestellen")).toBeVisible();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await writeDown(page, "Pizza bestellen");
   await expect(meal(page, "Donnerstag Abend")).toContainText("Noch kein Rezept dazu");
   await (
     await openPen(page, "Donnerstag Abend")

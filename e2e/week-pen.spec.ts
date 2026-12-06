@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { choose, closePen, meal, open, openPen, persons, plan } from "./helpers";
+import { choose, closePen, meal, open, openPen, persons, plan, writeDown } from "./helpers";
 
 // While planning, a meal is one line with one pen, and the pen holds what the row of signs
 // held; a meal moves to another place of its week or swaps with the meal there (decided on
@@ -98,14 +98,15 @@ test("two meals swap, each with its persons and its side", async ({ page }) => {
   await page.goto(`/woche?w=${WEEK}`);
   // Monday's lunch with a spelt baguette, cooked for five.
   await choose(page, "Montag Mittag");
-  await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await page
+  await writeDown(page, "pilzrisotto");
+  const pane = await openPen(page, "Montag Mittag");
+  await pane.getByRole("link", { name: "Etwas dazu" }).click();
+  await pane
     .getByRole("region", { name: "Dazu, ohne Rezept" })
     .getByRole("button", { name: "Dinkelbaguette dazu" })
     .click();
-  await expect(page.getByRole("status").first()).toContainText("Pilzrisotto + 1 Dinkelbaguette");
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await expect(pane).toContainText("Dazu zu: Pilzrisotto + 1 Dinkelbaguette");
+  await closePen(page);
   await (
     await persons(page, "Montag Mittag")
   )

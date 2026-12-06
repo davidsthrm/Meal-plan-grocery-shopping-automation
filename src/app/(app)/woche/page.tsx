@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { SegmentPill } from "@/components/segment-pill";
 import { WeekDone } from "@/components/week-done";
 import { BACK, FORWARD, SWAP } from "@/lib/transitions";
@@ -57,7 +58,9 @@ import {
   mealsOf,
   MEALS,
   namedMeal,
+  nextOpenMeal,
   openMealsAfter,
+  readMealPlace,
   slotKey,
   weekPlanned,
   type Meal,
@@ -74,11 +77,13 @@ import {
   type Suggestion,
 } from "@/domain/recommend/suggest";
 import { monthOf } from "@/domain/season/calendar";
+import { readFilter } from "@/domain/library/filter";
 import { foodText } from "@/domain/vesper";
 import {
   kindGroupName,
   MEAL_NAME,
   mealPlaceText,
+  mealText,
   recipeTone,
   plannedText,
   slotText,
@@ -93,7 +98,8 @@ import { loadSeasonalFoods, withSeason } from "@/server/season";
 import { isSaved, loadExtras, loadHistory, loadWeek } from "@/server/planning/week";
 import { createSessionClient } from "@/server/supabase/server";
 import { onTablet } from "@/server/tablet";
-import { MealPen } from "./meal-pen";
+import { ChooserPane } from "./chooser-pane";
+import { ChooseHere, MealPen } from "./meal-pen";
 import { MealRows } from "./meal-rows";
 import { MealSection, MealUndoBar } from "./meal-undo";
 import type { GridMeal } from "./move-meal";
@@ -243,6 +249,40 @@ export default async function WeekPage(props: PageProps<"/woche">) {
     const list = first ? [first, ...ranked] : ranked;
     proposal = list.length > 0 ? list[draw % list.length] : undefined;
   }
+  // The meal whose pane chooses a recipe (`waehlen`), or, after a pick in an open meal's
+  // pane (`weiter`), the next open meal of the week, with what was just picked.
+  const justPicked = placing || showExtras ? null : readMealPlace(one(params.weiter), week);
+  const choosing =
+    placing || showExtras
+      ? null
+      : justPicked
+        ? nextOpenMeal(justPicked, taken, addDays(week, 6))
+        : readMealPlace(one(params.waehlen), week);
+  const picked = justPicked && slotAt(justPicked.date, justPicked.meal);
+  const chooser = choosing && (
+    <ChooserPane
+      household={household}
+      week={week}
+      date={choosing.date}
+      meal={choosing.meal}
+      mode={!justPicked && one(params.modus) === "add" ? "add" : "replace"}
+      filter={justPicked ? readFilter({}) : readFilter(params)}
+      done={
+        picked && justPicked
+          ? {
+              text: `${weekdayLong(justPicked.date)} ${MEAL_NAME[justPicked.meal]}: ${mealText(picked, (id) => recipeOf.get(id)?.title)}`,
+              foods:
+                picked.kind === "free_text"
+                  ? {
+                      what: `${weekdayLong(justPicked.date)} ${MEAL_NAME[justPicked.meal]}`,
+                      href: `/woche/lebensmittel?w=${week}&d=${justPicked.date}&m=${justPicked.meal}`,
+                    }
+                  : null,
+            }
+          : null
+      }
+    />
+  );
   const wishes = library.recipes.filter(
     (recipe) => recipe.wanted && !context.planned.has(recipe.id),
   );
@@ -295,7 +335,7 @@ export default async function WeekPage(props: PageProps<"/woche">) {
           proposal={question?.date === date && question.meal === meal ? proposal : undefined}
           hint={hinted.has(`${date}.${meal}`) ? pickAt(date, meal) : undefined}
           draw={draw}
-          canAsk={date >= now && meal !== "coffee" && !saved}
+          chooser={choosing?.date === date && choosing.meal === meal ? chooser : undefined}
           recipeOf={recipeOf}
           placing={placing}
           later={laterMeals(date, meal)}
@@ -880,8 +920,8 @@ interface CellProps {
   hint: Suggestion | undefined;
   /** How often another suggestion was asked for. */
   draw: number;
-  /** Whether a suggestion can be asked for: not for a meal that is over. */
-  canAsk: boolean;
+  /** The chooser of a recipe, when the address names this meal for it (`waehlen`). */
+  chooser: ReactNode | undefined;
   recipeOf: ReadonlyMap<string, RecipeSummary>;
   /** The recipe that is being put somewhere, if the page was opened for that. */
   placing: RecipeSummary | null;
@@ -905,7 +945,7 @@ function MealCell({
   proposal,
   hint,
   draw,
-  canAsk,
+  chooser,
   recipeOf,
   placing,
   later,
@@ -924,7 +964,10 @@ function MealCell({
       <input type="hidden" name="meal" value={meal} />
     </>
   );
-  const choose = `/woche/auswahl?w=${week}&d=${date}&m=${meal}&modus=replace`;
+  // Choosing for the meal is done in its pane: the address names the meal, and the page
+  // comes back with the chooser in it.
+  const choose = (mode: "replace" | "add") =>
+    `/woche?w=${week}&waehlen=${date}.${meal}${mode === "add" ? "&modus=add" : ""}`;
   const what = `${weekdayLong(date)} ${MEAL_NAME[meal]}`;
   // From tablet width on lunch and dinner stand side by side under the day, coffee below
   // lunch. On the board each is a row across the week, Sunday's coffee a row of its own
@@ -1010,7 +1053,9 @@ function MealCell({
 
   // What the pane holds: for a planned meal everything the pen's sheet holds on a phone;
   // for a suggestion taking it, another one or choosing; for an open meal choosing or asking.
-  const rows = slot ? (
+  const rows = chooser ? (
+    chooser
+  ) : slot ? (
     <>
       {/* A typed meal without a recipe: the page can be photographed right now, while the
           week is planned, or the recipe pasted or typed, and it takes the place of the text. */}
@@ -1044,6 +1089,7 @@ function MealCell({
         leftoversOn={leftoversOn}
         moves={moves}
         what={what}
+        choose={choose}
       />
     </>
   ) : shown ? (
@@ -1085,24 +1131,13 @@ function MealCell({
         <BookIcon />
         Rezept ansehen
       </Link>
-      <Link href={choose} className="pen-row">
+      <Link href={choose("replace")} scroll={false} className="pen-row" data-keep-open>
         <PenIcon />
         Selbst wählen
       </Link>
     </>
   ) : (
-    <>
-      <Link href={choose} className="pen-row">
-        <BookIcon />
-        Rezept wählen
-      </Link>
-      {canAsk && (
-        <Link href={ask(0)} scroll={false} className="pen-row" data-keep-open>
-          <DiceIcon />
-          Was könnten wir kochen?
-        </Link>
-      )}
-    </>
+    <ChooseHere href={choose("replace")} />
   );
 
   return (
@@ -1171,6 +1206,8 @@ function MealCell({
           label={slot ? undefined : `${what} planen`}
           whole
           sign={slot || shown ? null : <PlusIcon />}
+          opened={Boolean(chooser)}
+          leave={chooser ? `/woche?w=${week}` : undefined}
         >
           {rows}
         </MealPen>

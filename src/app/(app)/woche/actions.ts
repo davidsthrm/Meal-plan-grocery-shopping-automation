@@ -66,9 +66,14 @@ function backToWeek(week: string, day?: string): never {
 /**
  * After a meal was planned: back to the week, or, when it was planned on the meal's own page
  * (the form says `bleiben`), back to that page, which says what is planned now and leads on
- * to the next meal.
+ * to the next meal. Planned in an open meal's pane (`weiter`), the week opens the pane of the
+ * next open meal, which says what was just planned (6 December 2026).
  */
 function afterPlanning(form: FormData, input: { week: string; date: string; meal: string }): never {
+  if (form.get("weiter") === "1") {
+    revalidatePath("/woche");
+    redirect(`/woche?w=${input.week}&weiter=${input.date}.${input.meal}`);
+  }
   if (form.get("bleiben") !== "1") backToWeek(input.week, input.date);
   revalidatePath("/woche");
   redirect(
@@ -522,10 +527,14 @@ export async function describeExtra(form: FormData): Promise<void> {
 
 /**
  * Back to where a food was added or removed: the page of a meal's foods, or the recipe chooser
- * when it was tapped there next to the recipes (the form says `zurueck`).
+ * when it was tapped there next to the recipes (the form says `zurueck`): its page on a
+ * phone, the meal's pane on the week on an iPad and a laptop.
  */
 function backToFoods(form: FormData, input: { week: string; date: string; meal: string }): never {
   revalidatePath("/woche");
+  if (form.get("zurueck") === "woche") {
+    redirect(`/woche?w=${input.week}&waehlen=${input.date}.${input.meal}&modus=add`);
+  }
   if (form.get("zurueck") === "auswahl") {
     const mode = form.get("mode") === "add" ? "add" : "replace";
     redirect(

@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { onPhone, resetLibrary, signIn } from "./fixtures";
-import { choose, closePen, meal, onePane, openPen, openRecipe, persons, weekMore } from "./helpers";
+import {
+  backToWeek,
+  choose,
+  closePen,
+  meal,
+  onePane,
+  openPen,
+  openRecipe,
+  persons,
+  weekMore,
+  writeDown,
+} from "./helpers";
 
 // A week far enough ahead that every meal of it is still to come.
 const WEEK = "2027-03-01";
@@ -84,12 +95,14 @@ test("Sunday has a place for coffee and cake", async ({ page }) => {
   await expect(page.getByText("Zitronen-Mohn-Kuchen")).toHaveCount(0);
 
   await choose(page, "Sonntag Kaffee & Kuchen");
-  await expect(page.getByRole("heading", { name: "Kaffee & Kuchen planen" })).toBeVisible();
-  await page
+  const pane = page.getByRole("dialog", { name: "Sonntag Kaffee & Kuchen" });
+  // A cake has no "Ohne Rezept".
+  await expect(pane.getByRole("region", { name: "Ohne Rezept" })).toHaveCount(0);
+  await pane
     .getByRole("region", { name: "Vorschläge" })
     .getByRole("button", { name: "Zitronen-Mohn-Kuchen einplanen" })
     .click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await backToWeek(page);
   await expect(meal(page, "Sonntag Kaffee & Kuchen")).toContainText("1 Springform (Ø 26 cm)");
 });
 
@@ -175,14 +188,15 @@ test("a meal with a recipe takes bread to go with it, which the bakery's note bu
   await page.goto(`/woche?w=${WEEK}`);
   // Sunday's lunch: a recipe from the library, then a spelt baguette with it.
   await choose(page, "Sonntag Mittag");
-  await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  const sides = page.getByRole("region", { name: "Dazu, ohne Rezept" });
+  await writeDown(page, "pilzrisotto");
+  // "Etwas dazu" in the meal's pane: the chooser, and beside the recipe what has none.
+  const pane = await openPen(page, "Sonntag Mittag");
+  await pane.getByRole("link", { name: "Etwas dazu" }).click();
+  const sides = pane.getByRole("region", { name: "Dazu, ohne Rezept" });
   await sides.getByRole("button", { name: "Dinkelbaguette dazu" }).click();
-  await expect(page.getByRole("status").first()).toContainText("Pilzrisotto + 1 Dinkelbaguette");
+  await expect(pane).toContainText("Dazu zu: Pilzrisotto + 1 Dinkelbaguette");
   await expect(sides.getByRole("button", { name: "Dinkelbaguette entfernen" })).toBeVisible();
-
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await closePen(page);
   const sunday = meal(page, "Sonntag Mittag");
   await expect(sunday).toContainText("Dazu: 1 Dinkelbaguette");
   // Another person at the table keeps the bread.
@@ -213,17 +227,13 @@ test("a typed meal becomes its recipe, or a new recipe typed in by hand", async 
 
   // The library has this one: typing its name plans the recipe.
   await choose(page, "Dienstag Abend");
-  await page.getByLabel("Eigener Eintrag").fill("pilzrisotto");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await writeDown(page, "pilzrisotto");
   await expect(meal(page, "Dienstag Abend")).toContainText("Pilzrisotto");
   await expect(meal(page, "Dienstag Abend")).toContainText("4 Personen");
 
   // This one it does not have: it stays as typed, and can be made a recipe from there.
   await choose(page, "Mittwoch Abend");
-  await page.getByLabel("Eigener Eintrag").fill("Pestonudeln");
-  await page.getByRole("button", { name: "Eintragen" }).click();
-  await page.getByRole("link", { name: "← Wochenplan" }).click();
+  await writeDown(page, "Pestonudeln");
   await expect(meal(page, "Mittwoch Abend")).toContainText("Pestonudeln");
   await (
     await openPen(page, "Mittwoch Abend")
