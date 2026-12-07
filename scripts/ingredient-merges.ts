@@ -20,6 +20,11 @@ export interface MergeGroup {
   keep: string;
   merge: string[];
   kind: MergeKind;
+  /**
+   * Whether the kept ingredient is in the Vorrat afterwards, where the household said so.
+   * Otherwise as the one the most recipes use (`mergedPantry`).
+   */
+  pantry?: boolean;
 }
 
 export const MERGE_GROUPS: MergeGroup[] = [

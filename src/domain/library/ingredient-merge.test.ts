@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { mergedGramsPer, mergedSynonyms, spellingCandidates } from "./ingredient-merge";
+import {
+  groupNumbers,
+  mergedGramsPer,
+  mergedPantry,
+  mergedSynonyms,
+  spellingCandidates,
+} from "./ingredient-merge";
 
 const item = (id: string, name: string, synonyms: string[] = []) => ({ id, name, synonyms });
 
@@ -66,5 +72,44 @@ describe("mergedGramsPer", () => {
       Stück: 250,
       ml: 1,
     });
+  });
+});
+
+describe("mergedPantry", () => {
+  it("follows the ingredient the most recipes use, the kept one on a tie", () => {
+    expect(
+      mergedPantry([
+        { pantry: false, recipes: 42 },
+        { pantry: true, recipes: 14 },
+      ]),
+    ).toBe(false);
+    expect(
+      mergedPantry([
+        { pantry: false, recipes: 1 },
+        { pantry: true, recipes: 3 },
+      ]),
+    ).toBe(true);
+    expect(
+      mergedPantry([
+        { pantry: true, recipes: 1 },
+        { pantry: false, recipes: 1 },
+      ]),
+    ).toBe(true);
+  });
+
+  it("does what the household said", () => {
+    expect(mergedPantry([{ pantry: false, recipes: 9 }], true)).toBe(true);
+  });
+});
+
+describe("groupNumbers", () => {
+  it("reads numbers and ranges", () => {
+    expect([...groupNumbers("1-3, 7,9-9")]).toEqual([1, 2, 3, 7, 9]);
+  });
+
+  it("refuses what is not one", () => {
+    expect(() => groupNumbers("1-3,x")).toThrow();
+    expect(() => groupNumbers("5-2")).toThrow();
+    expect(() => groupNumbers("")).toThrow();
   });
 });

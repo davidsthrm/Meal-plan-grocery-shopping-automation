@@ -82,3 +82,33 @@ export function mergedSynonyms(keep: CatalogName, merged: readonly CatalogName[]
 export function mergedGramsPer(keep: GramsPer, merged: readonly GramsPer[]): GramsPer {
   return Object.assign({}, ...[...merged].reverse(), keep);
 }
+
+/**
+ * Whether the kept ingredient is in the Vorrat once the others are merged into it: as the one
+ * the most recipes use is, the kept one where two tie. The household may say otherwise.
+ */
+export function mergedPantry(
+  members: readonly { pantry: boolean; recipes: number }[],
+  told?: boolean,
+): boolean {
+  if (told !== undefined) return told;
+  const most = members.reduce((best, one) => (one.recipes > best.recipes ? one : best));
+  return most.pantry;
+}
+
+/**
+ * The group numbers a command line names: "1-72,73,74" is 1 to 74. Throws on anything else,
+ * so that a typo merges nothing.
+ */
+export function groupNumbers(text: string): Set<number> {
+  const numbers = new Set<number>();
+  for (const part of text.split(",").map((one) => one.trim())) {
+    const range = /^(\d+)(?:-(\d+))?$/.exec(part);
+    if (!range) throw new Error(`not a group number or range: "${part}"`);
+    const from = Number(range[1]);
+    const to = Number(range[2] ?? range[1]);
+    if (to < from) throw new Error(`range goes backwards: "${part}"`);
+    for (let at = from; at <= to; at++) numbers.add(at);
+  }
+  return numbers;
+}
