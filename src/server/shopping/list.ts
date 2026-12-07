@@ -120,7 +120,7 @@ async function loadRecipes(db: Db, ids: string[]): Promise<Recipe[]> {
         db
           .from("recipe_ingredient")
           .select(
-            "recipe_id, position, ingredient_id, proposal_id, quantity, quantity_max, unit, is_approximate, is_optional, secondary_quantity, secondary_unit, secondary_scope, alternative_to, original_text, note",
+            "recipe_id, position, ingredient_id, proposal_id, quantity, quantity_max, unit, is_approximate, is_optional, secondary_quantity, secondary_unit, secondary_scope, alternative_to, original_text, note, name",
           )
           .in("recipe_id", ids)
           .order("recipe_id")
@@ -171,6 +171,7 @@ async function loadRecipes(db: Db, ids: string[]): Promise<Recipe[]> {
         optional: line.is_optional,
         originalText: line.original_text,
         note: line.note,
+        ownName: line.name,
         proposedName: line.proposal_id ? proposedName.get(line.proposal_id) : null,
       })),
   }));

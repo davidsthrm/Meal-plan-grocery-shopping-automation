@@ -13,13 +13,15 @@ import { MEAL_NAME } from "./plan-text";
 /** Why a line is on the list: the meal and recipe, or that someone typed it. */
 export function sourceText(contribution: Contribution): string {
   const { source } = contribution;
+  // What the recipe calls the product, where the line goes by another name.
+  const said = contribution.ownName ? ` („${contribution.ownName}“)` : "";
   switch (source.type) {
     case "recipe":
-      return `${weekdayShort(source.date)} ${MEAL_NAME[source.meal]}: ${source.recipeTitle}`;
+      return `${weekdayShort(source.date)} ${MEAL_NAME[source.meal]}: ${source.recipeTitle}${said}`;
     case "extra":
       return source.date
-        ? `Außerdem, ${weekdayShort(source.date)}: ${source.recipeTitle}`
-        : `Außerdem: ${source.recipeTitle}`;
+        ? `Außerdem, ${weekdayShort(source.date)}: ${source.recipeTitle}${said}`
+        : `Außerdem: ${source.recipeTitle}${said}`;
     case "food":
       return `${weekdayShort(source.date)} ${MEAL_NAME[source.meal]}: ${source.mealLabel}`;
     case "manual":
