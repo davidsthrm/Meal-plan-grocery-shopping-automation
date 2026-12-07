@@ -24,6 +24,9 @@ test.beforeEach(async ({ page }, info) => {
  * The button is still down when it returns.
  */
 async function dragOnto(page: Page, from: Locator, to: Locator) {
+  // Once the week has come back from closing the pane: a drag started before it is redrawn
+  // holds a meal that is replaced under it, and lifts nothing (7 December 2026).
+  await page.waitForLoadState("networkidle");
   const start = (await from.boundingBox())!;
   const end = (await to.boundingBox())!;
   const x = start.x + start.width - 12;
@@ -86,8 +89,9 @@ test("a click anywhere on a meal opens its pane beside the week, and so do a rig
   const pane = page.getByRole("dialog", { name: "Montag Mittag", exact: true });
   await expect(pane).toBeVisible();
   await expect(page).toHaveURL(/\/woche/);
-  // At the right edge, from the week's top (higher where its rows need it) to the screen's
-  // foot; the week ends where it begins.
+  // At the right edge, from the screen's top to its foot, whatever it holds; the week ends
+  // where it begins. It started at the week's top, half as tall as the chooser it turned
+  // into (7 December 2026).
   // Measured once it has come in: in its first frames, after a meal was planned through the
   // chooser, a box of another height stood there for about 130 ms (1 December 2026).
   const screen = page.viewportSize()!;
@@ -101,7 +105,7 @@ test("a click anywhere on a meal opens its pane beside the week, and so do a rig
     .toBe(true);
   const side = (await pane.boundingBox())!;
   const sheet = page.locator(".week-sheet");
-  expect(side.y).toBeLessThanOrEqual((await sheet.boundingBox())!.y + 2);
+  expect(side.y).toBeLessThan(2);
   await expect
     .poll(async () => {
       const box = (await sheet.boundingBox())!;
