@@ -266,8 +266,11 @@ export function WeekBoard({
     const down = (event: PointerEvent) => {
       if (!wide.matches || pending || drag || !event.isPrimary || event.button !== 0) return;
       const target = event.target as Element;
-      // Inside the meal's pane, or on a control of the meal other than its pen: theirs.
-      if (target.closest("dialog, button:not(.pen-button), input, select, textarea, label, form")) {
+      // Inside the meal's pane, or on a control of the meal other than its pen ("+ Rezept"):
+      // theirs.
+      if (
+        target.closest("dialog, a, button:not(.pen-button), input, select, textarea, label, form")
+      ) {
         return;
       }
       const cell = target.closest<HTMLElement>("[data-slot][data-place]");

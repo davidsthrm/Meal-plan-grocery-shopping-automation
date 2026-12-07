@@ -39,6 +39,14 @@ export function fromChooser(
   return `?${new URLSearchParams({ von: "auswahl", w: week, ...where })}`;
 }
 
+/**
+ * Where a typed meal's recipe is added, from the week or from Einkauf: the recipe added takes
+ * the place of the typed words.
+ */
+export function addRecipeFor(date: string, meal: string): string {
+  return `/rezepte/hinzufuegen?${new URLSearchParams({ d: date, m: meal })}`;
+}
+
 /** What a link to a recipe adds to its address when it stands among the favourites. */
 export const FROM_FAVORITES = "?von=favoriten";
 

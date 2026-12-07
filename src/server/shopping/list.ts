@@ -1,6 +1,7 @@
 import "server-only";
 import { PLACES, type CatalogIndex, type Place, type Shop } from "@/domain/catalog";
 import { addDays, isIsoDate, mondayOf, type IsoDate } from "@/domain/dates";
+import type { PlanSlot } from "@/domain/plan";
 import type { Recipe, RecipeIngredient } from "@/domain/recipe";
 import { buildShoppingList, moveKey, originsOf, partKey } from "@/domain/shopping-list/build";
 import {
@@ -102,6 +103,8 @@ interface WeekNotes {
    * server took after it may be missing from them (`shownDecision`).
    */
   readAt: number;
+  /** The meals planned in the week itself: Einkauf names those still without a recipe. */
+  slots: PlanSlot[];
 }
 
 /** The recipes of a week with their ingredient lines, as the list builder needs them. */
@@ -562,6 +565,7 @@ export async function loadShoppingNotes(
     supermarkets: favouriteSupermarkets(index.catalog.shops),
     choices: shopChoices(index, favouriteSupermarkets(index.catalog.shops)),
     history: historyOf(must(historyRows, "load where things were bought")),
+    slots: slots.filter((slot) => inWeek(slot.date)),
   };
 }
 

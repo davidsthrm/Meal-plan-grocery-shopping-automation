@@ -70,7 +70,8 @@ A few things are borrowed from the handwritten notes the app replaces, and only 
   notes (`ListIcon`) for "Auf den Einkaufszettel" and the cross, each sign 44px. One
   link at its foot, "Alle auf den Einkaufszettel". Chosen on 22 November 2026: with a pill
   under every entry, a caption and a green button, the note was a page of buttons.
-- A meal without a recipe carries a small yellow slip.
+- A typed meal still without a recipe is filled amber and says so, with "+ Rezept"; a
+  planned meal is filled pale green, an open one is the paper (7 December 2026).
 - Today is marked with a highlighter (`.marked`), "Heute" beside it in the green, far enough
   away for the mark to reach past the name. A drawn stroke of the same highlighter marks the
   open section in the header.
@@ -224,7 +225,8 @@ The paper metaphors in motion:
   the pane lay over the Merkzettel. The meal is scrolled into sight. The meal is a button over its whole place (`.pen-whole`): under a
   mouse a quiet tint of the ink, pressed or open the green's pastel with a ring of the
   green, both multiplied so that the meal's words stay as dark, so that the week shows which meal the pane is about; an open meal shows a "+" in
-  the muted ink at its foot, nothing more. Another meal tapped takes the pane without its
+  the muted ink at its foot, nothing more; a typed meal without a recipe its "+ Rezept"
+  above the button (see "Layout and screens"). Another meal tapped takes the pane without its
   entrance. Escape or "Fertig" closes it, and the focus goes back to the meal. Picked on 30
   November 2026 over signs in the cells, which were too many and too small, and over the
   panel at the meal, which lay over the week.
@@ -327,6 +329,21 @@ The paper metaphors in motion:
   columns, the rows ruled across, a hairline between the days, no box in a cell and no new
   colour. The parts above it stand in three rows beside "Heute" (`.week-page`, a grid of
   the page's own parts). Outside the layers, as it has to win over the list's utilities.
+- A planned meal is filled, on the board, the iPad's upright list and the phone's list
+  (`mealFill`): complete in the green's pastel (`--color-accent-soft`), a typed dish without
+  a recipe in the amber's (`--color-warn-soft`), its warning in the amber
+  (`--color-warn`, bold, small) with "+ Rezept" beside it, a small pill of the ink's tint
+  (`.recipe-missing`, `.recipe-add`). An open meal stays paper, a suggestion its dashed
+  rule; a suggestion taken is filled at once, a meal emptied pales with its fill. A soft
+  fill with a radius of 0.6rem, no edge and no shadow, the kind's edge on it; on the board
+  it lies where the meal's button does (`.pen-whole`), on the lists a little round the
+  meal. It is multiplied over the meal (`mix-blend-mode`), as the button's tint is: a fill
+  under the words would have made the meal a stacking context and shut the pane, a dialog
+  inside it, under the meals after it. The words keep their colours; on both fills the
+  muted ink has 4.7:1, the amber 4.9:1. "+ Rezept" is 28px tall and as tall as a finger
+  beyond it (`::after`), as a time in a step is, so that the board's rows stay as short;
+  it lies above the meal's button. Decided on 7 December 2026
+  ([PLANNING.md](PLANNING.md#the-plan-on-screen)).
 - On the board a planned meal says it can be picked up when a mouse points at it (the hand
   of grabbing, a quiet tint of the ink), and nothing moves on hover. Picked up, it lifts off
   the sheet, 3% larger with a soft shadow, and follows the pointer from where it was grabbed
