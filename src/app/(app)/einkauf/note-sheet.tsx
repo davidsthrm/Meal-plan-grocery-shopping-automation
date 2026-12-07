@@ -592,10 +592,10 @@ function DrugstoreForm({
 
 /**
  * One line of a note: a box to tick, the text, and behind it what it is for. Moving it,
- * changing its amount and note, and "Haben wir schon" are the arrow, the pen and the shelf at
- * the end of the line, and only there: the same buttons once more in the opened line made it
- * a wall of buttons (October 2026), and the forms it held, four on every line, became one
- * editor per note, the pen's (November 2026).
+ * changing its amount and note, and "haben wir noch, nur diese Woche" are the arrow, the pen
+ * and the bin at the end of the line, and only there: the same buttons once more in the
+ * opened line made it a wall of buttons (October 2026), and the forms it held, four on every
+ * line, became one editor per note, the pen's (November 2026).
  */
 function Line({
   view,
@@ -607,7 +607,7 @@ function Line({
   kinds,
 }: {
   view: ViewLine;
-  /** The line as its actions know it: shelf or bin, pen and arrow, swipe and the menu. */
+  /** The line as its actions know it: the bin, pen and arrow, and the swipe. */
   action: ActionLine;
   week: IsoDate;
   note: ShoppingTrip;
@@ -640,8 +640,8 @@ function Line({
     <ActionRow
       line={action}
       variant="note"
-      // At home, a line is not bought: the shelf in place of the shop's bin. What the
-      // drugstore's note holds is written by hand and has no "Haben wir schon".
+      // Still at home, a line is not bought this week: the bin says so, instead of removing.
+      // What the drugstore's note holds is written by hand, and its bin removes it.
       atHome={drugstore ? undefined : { action: markAtHome, fields: where }}
       edit={{
         planned: line.purchase,
