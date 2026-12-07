@@ -70,7 +70,8 @@ A few things are borrowed from the handwritten notes the app replaces, and only 
   notes (`ListIcon`) for "Auf den Einkaufszettel" and the cross, each sign 44px. One
   link at its foot, "Alle auf den Einkaufszettel". Chosen on 22 November 2026: with a pill
   under every entry, a caption and a green button, the note was a page of buttons.
-- A meal without a recipe carries a small yellow slip.
+- A typed meal still without a recipe is filled amber and says so, with "+ Rezept"; a
+  planned meal is filled pale green, an open one is the paper (7 December 2026).
 - Today is marked with a highlighter (`.marked`), "Heute" beside it in the green, far enough
   away for the mark to reach past the name. A drawn stroke of the same highlighter marks the
   open section in the header.
