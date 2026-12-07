@@ -189,7 +189,9 @@ specification of the receipt upload (not built yet).
   another one for the week ("Kaufe ich bei: Rewe", `shopping_line_state.shop_id`, the main
   one stored by name too, so that it wins over the kind): that supermarket then has a
   section of its own on the note, on paper and in the PDF (`sectionsByShop`). One without such a line has none. Where
-  the catalog buys a thing (`preferredShopId`) does not decide the section.
+  the catalog buys a thing (`preferredShopId`) does not decide the section. On the note and
+  in the view for the shop each section's head stands apart from the kinds of grocery, with
+  how many of its lines are open (look in [DESIGN.md](DESIGN.md#paper-and-notes)).
 - The logos stand
   wherever a supermarket is named (`ShopLogo`, the name's first letter without one): the
   supermarket note is named after the markets it is taken to, the main one first, and shows
@@ -351,7 +353,11 @@ specification of the receipt upload (not built yet).
   (October 2026). A note whose lines were only removed was not shopped. A done note pales,
   moves to the foot of the page under "Erledigt" (`arrangeNotes`), and carries a stamp with
   the name of whoever made the last tick (`NoteList.completed`, from
-  `shopping_line_state.checked_by` and the member's `display_name`). Nothing is stored for
+  `shopping_line_state.checked_by` and the member's `display_name`). There it is a small
+  tile with its supermarkets or place, its day and that stamp, without lines or counts; a
+  tap opens it as any note (`DoneTile`, look in
+  [DESIGN.md](DESIGN.md#paper-and-notes)). Chosen on 7 December 2026: as full notes the
+  errands done took as much room as those still to shop. Nothing is stored for
   it (`completion`): a line the plan adds afterwards opens the errand again, which is what
   it is, and so does a line typed onto the note. What was planned after the last tick does
   not: that errand has not bought it. The notes are worked out a second time with the
@@ -379,8 +385,14 @@ specification of the receipt upload (not built yet).
 - The notes still to do lie first, from today on in order of day and place, then one whose
   day is over with something still open. A note whose day is over and that has nothing on
   it is not shown: Monday's empty dm note said nothing on a Tuesday (October 2026). Nor is
-  an empty note while another one of the week has something on it, unless it is there to be
-  written on: the drugstore's, or one opened by hand.
+  an empty note while another one of the week has something on it, unless it was opened by
+  hand to be written on (`openedByHand`): the household found empty notes beside the ones to
+  shop with needless (October 2026). The drugstore's empty note is no exception any more: it
+  took a whole note's room on most days, and "Neuer Zettel" opens it when something is to be
+  bought there (7 December 2026). Opened there on the day of the household's dm errand, it
+  is that errand's note, shown, not a second one beside it. A dm note with something on it,
+  written, carried over from an earlier dm note or from the Merkzettel, is shown as any
+  other. A week with nothing on any note shows them all, the empty dm note too.
 - On the week the page opens on (the running week, from Saturday on the week ahead; not on
   a week chosen with the arrows) it starts with the next errand that is not done and has
   something open (`nextErrand`): its own note, first, as its tile would show it (its
@@ -409,7 +421,8 @@ specification of the receipt upload (not built yet).
   notes of the week as rows, in the order above: the next errand first under "Nächster
   Einkauf", what is still to do, the Merkzettel while it has entries, what is done under
   "Erledigt", each with its supermarkets or place, its day and how much is open, as its tile
-  has them (`NoteRow`); under them "Neuer Zettel", "Haben wir schon" and "Alle Zettel als
+  has them (`NoteRow`), a done one as one compact line with its stamp in place of the count,
+  as its small tile (7 December 2026); under them "Neuer Zettel", "Haben wir schon" and "Alle Zettel als
   PDF". At the right the open note: the same sheet as the note's own page (`NoteSheet`), with
   "Drucken", "Als PDF" and "Jetzt einkaufen". The week's arrows and "Zum Wochenplan" stay in
   the head above both. Below 64rem, a phone and an iPad upright, the page is as it was.
@@ -559,7 +572,10 @@ specification of the receipt upload (not built yet).
 - Any note can be opened by hand for a place on a day of the week from today on ("Neuer
   Zettel" under the notes, `daysToOpen`, `openNote`): dm on a Wednesday, the bakery on a
   Thursday. It is stored as its list with `shopping_list.opened_at` and lies among the notes
-  of its week while it is empty; "Leeren Zettel wegwerfen" puts it away again. It is no
+  of its week while it is empty; "Leeren Zettel wegwerfen" puts it away again. This is also
+  how the drugstore's note of its own day comes up while nothing is on it: since 7 December
+  2026 an empty dm note is hidden like any other empty note
+  ([the order of the notes](#when-an-errand-is-done-and-the-order-of-the-notes)). It is no
   errand the plan is bought on: what is planned goes where it always goes, and a line can
   be moved there.
   What is still open on a dm note whose day is over comes along to the next one from today
