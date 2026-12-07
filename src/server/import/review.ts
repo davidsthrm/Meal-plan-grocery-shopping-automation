@@ -189,6 +189,8 @@ export interface ReviewLine {
   approximate: boolean;
   alternativeTo: number | null;
   originalText: string;
+  /** The recipe's own name of a known product, where the catalog calls it otherwise. */
+  ownName: string | null;
   secondary: ReviewLineInput["secondary"];
 }
 
@@ -238,7 +240,7 @@ export async function loadReview(
     db
       .from("recipe_ingredient")
       .select(
-        "id, position, ingredient_id, quantity, quantity_max, unit, is_optional, is_approximate, alternative_to, original_text, note, secondary_quantity, secondary_unit, secondary_scope",
+        "id, position, ingredient_id, quantity, quantity_max, unit, is_optional, is_approximate, alternative_to, original_text, note, name, secondary_quantity, secondary_unit, secondary_scope",
       )
       .eq("recipe_id", job.recipe_id)
       .order("position"),
@@ -275,7 +277,7 @@ export async function loadReview(
     lines: rows.map((row, at) => ({
       // An unknown ingredient shows the name it was read with, so it can be corrected or kept.
       ingredient: row.ingredient_id
-        ? (names.get(row.ingredient_id) ?? "")
+        ? (row.name ?? names.get(row.ingredient_id) ?? "")
         : (extraction?.ingredients[at]?.name ?? row.original_text),
       known: row.ingredient_id !== null,
       quantity: row.quantity,
@@ -286,6 +288,7 @@ export async function loadReview(
       approximate: row.is_approximate,
       alternativeTo: row.alternative_to ? (positionOf.get(row.alternative_to) ?? null) : null,
       originalText: row.original_text,
+      ownName: row.name,
       secondary:
         row.secondary_quantity !== null && row.secondary_unit !== null
           ? {

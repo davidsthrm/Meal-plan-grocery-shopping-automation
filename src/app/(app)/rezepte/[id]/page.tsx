@@ -73,7 +73,7 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
     db
       .from("recipe_ingredient")
       .select(
-        "id, position, ingredient_id, quantity, quantity_max, unit, is_optional, alternative_to, original_text, note, ingredient(name, synonyms)",
+        "id, position, ingredient_id, quantity, quantity_max, unit, is_optional, alternative_to, original_text, note, name, ingredient(name, synonyms)",
       )
       .eq("recipe_id", id)
       .order("position"),
@@ -114,17 +114,19 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
   );
   const steps = recipe.prep_steps ?? [];
   const lineRows = must(lines, "load lines");
-  // What a line says: the household's word for a known ingredient, or the printed text.
+  // What a line says: the recipe's own name for a product the catalog calls otherwise, else
+  // the household's word for a known ingredient, or the printed text.
   const recipeLines: RecipeLine[] = lineRows.map((line) => {
     const known = line.ingredient ?? undefined;
-    const one = known ? nameForOne(known) : null;
+    const one = known && !line.name ? nameForOne(known) : null;
+    const name = line.name ?? known?.name ?? null;
     return {
       id: line.id,
       quantity: line.quantity,
       quantityMax: line.quantity_max,
       unit: line.unit as Unit | null,
-      name: known?.name ?? null,
-      one: one !== known?.name ? one : null,
+      name,
+      one: one !== name ? one : null,
       printed: line.original_text,
       note: line.note,
       alternative: line.alternative_to !== null,
@@ -151,7 +153,11 @@ export default async function RecipePage(props: PageProps<"/rezepte/[id]">) {
       const known = line.ingredient ?? undefined;
       return {
         known: known
-          ? { name: known.name, synonyms: known.synonyms, one: nameForOne(known) }
+          ? {
+              name: line.name ?? known.name,
+              synonyms: line.name ? [known.name, ...known.synonyms] : known.synonyms,
+              one: line.name ?? nameForOne(known),
+            }
           : null,
         originalText: line.original_text,
       };

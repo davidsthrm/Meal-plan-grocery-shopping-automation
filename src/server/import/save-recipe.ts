@@ -146,6 +146,7 @@ function lineRows(
           : null,
       original_text: line.originalText,
       note: line.note,
+      name: line.ownName ?? null,
     };
   });
 }

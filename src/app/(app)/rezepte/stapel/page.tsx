@@ -71,7 +71,7 @@ export default async function StackPage(props: PageProps<"/rezepte/stapel">) {
     ? must(
         await db
           .from("recipe_ingredient")
-          .select("recipe_id, position, original_text, ingredient(name, is_pantry_staple)")
+          .select("recipe_id, position, original_text, name, ingredient(name, is_pantry_staple)")
           .in(
             "recipe_id",
             dealt.map((recipe) => recipe.id),
@@ -83,7 +83,7 @@ export default async function StackPage(props: PageProps<"/rezepte/stapel">) {
   const ingredientsOf = new Map<string, string[]>();
   for (const line of lineRows) {
     if (line.ingredient?.is_pantry_staple) continue;
-    const name = line.ingredient?.name ?? productName(line.original_text);
+    const name = line.name ?? line.ingredient?.name ?? productName(line.original_text);
     const own = ingredientsOf.get(line.recipe_id) ?? [];
     if (name && !own.includes(name)) own.push(name);
     ingredientsOf.set(line.recipe_id, own);

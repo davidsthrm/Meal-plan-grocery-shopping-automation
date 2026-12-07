@@ -42,6 +42,12 @@ export interface RecipeIngredient {
    * know it: what the shopping list buys it as.
    */
   proposedName?: string | null;
+  /**
+   * The product as this recipe names it where that differs from the catalog's name: what a
+   * line merged into another ingredient showed before ("Kapstachelbeeren" on Physalis). The
+   * recipe and the shopping note show it instead of the catalog's name.
+   */
+  ownName?: string | null;
 }
 
 export type RecipeKind = "cookbook" | "quick_meal";

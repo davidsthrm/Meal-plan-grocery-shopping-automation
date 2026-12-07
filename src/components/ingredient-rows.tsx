@@ -25,6 +25,8 @@ interface IngredientRow {
   approximate: boolean;
   alternativeToKey: string | null;
   originalText: string;
+  /** The recipe's own name the line was opened with, kept while the name is not changed. */
+  ownName: string | null;
   secondary: ReviewLine["secondary"];
   /** Position in the recipe as it was read, to show that line's issues. Null for new rows. */
   readAt: number | null;
@@ -46,6 +48,7 @@ export function toRows(lines: ReviewLine[]): IngredientRow[] {
     approximate: line.approximate,
     alternativeToKey: line.alternativeTo !== null ? (keys[line.alternativeTo] ?? null) : null,
     originalText: line.originalText,
+    ownName: line.ownName,
     secondary: line.secondary,
     readAt: at,
   }));
@@ -69,6 +72,7 @@ export function rowsToLines(all: IngredientRow[]): ReviewLineInput[] {
       approximate: row.approximate,
       alternativeTo: target === -1 ? null : target,
       originalText: row.originalText,
+      ownName: row.ownName,
       secondary: row.secondary,
     };
   });
@@ -119,6 +123,7 @@ export function IngredientRows({
         approximate: false,
         alternativeToKey: null,
         originalText: "",
+        ownName: null,
         secondary: null,
         readAt: null,
       },
