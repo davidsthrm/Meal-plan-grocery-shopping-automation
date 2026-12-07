@@ -3,6 +3,7 @@ import { addDays, type IsoDate } from "../dates";
 import { lineWindow, windowProblems } from "./change-day";
 import { canMoveTo } from "./decisions";
 import { isRest, type ViewLine } from "./present";
+import { placeSells } from "./shop-choice";
 import { noteId, tripsBetween, type ShoppingDay, type ShoppingTrip } from "./trips";
 import { daysOf, type ShoppingLine } from "./types";
 
@@ -91,6 +92,38 @@ export function noteAfter(
   const from = trip.date < today ? today : addDays(trip.date, 1);
   const next = errandInTime(line, from, days, index);
   return next && canMoveTo(noteId(next), trip, today) ? next : null;
+}
+
+/**
+ * Where a line goes when the day chosen for it is too late for its first meal: the last of
+ * `notes`, the errands there are already, that sells it (`placeSells`), is in time for that
+ * meal (`lineWindow`: a lunch on a working day the day before, a dinner on its day) and is
+ * one the arrow could move it to (`canMoveTo`: none that is over). Its own place first on
+ * one day. Null for a line that belongs to no meal, and where no note is in time. Decided on
+ * 7 December 2026: the household sometimes buys on the meal's morning, so the app asks
+ * instead of refusing, and offers this note.
+ */
+export function lastNoteInTime(
+  line: ShoppingLine,
+  from: ShoppingTrip,
+  notes: readonly ShoppingTrip[],
+  today: IsoDate,
+  index: CatalogIndex,
+): ShoppingTrip | null {
+  const window = lineWindow(line, index);
+  if (!window) return null;
+  const own = (note: ShoppingTrip) => Number(note.place === from.place);
+  return (
+    notes
+      .filter(
+        (note) =>
+          note.date <= window.first.lastErrand &&
+          placeSells(note.place, line.aisleGroupId, index) &&
+          canMoveTo(noteId(note), from, today) !== null,
+      )
+      .sort((a, b) => a.date.localeCompare(b.date) || own(a) - own(b))
+      .at(-1) ?? null
+  );
 }
 
 /** The first errand from `from` on that sells the line and is in time for its meal. */
