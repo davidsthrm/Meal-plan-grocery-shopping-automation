@@ -86,13 +86,25 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await expect(sheet(page, BAKERY)).not.toContainText("· Bäcker");
   await all(page).click();
 
-  // The market can be done on another day. The note says which days would work and why
-  // another would not: the cucumber is for Monday.
+  // The market can be done on another day. The note says what speaks against a day: the
+  // cucumber is for Monday. Tuesday is asked about, not refused, and offers to buy what is
+  // needed before it on Monday's note (7 December 2026). Escape leaves it where it is.
   await tile(page, MARKET).click();
   await page.getByText("An einem anderen Tag einkaufen").click();
-  await expect(sheet(page, MARKET)).toContainText(
-    "Di 2. geht nicht: Gurke wird schon am Montag gebraucht.",
-  );
+  await expect(sheet(page, MARKET)).toContainText("Di 2.: Gurke wird schon am Montag gebraucht.");
+  await page.getByRole("button", { name: "Einkauf verlegen auf Dienstag, 2. März" }).click();
+  const tuesday = page.getByRole("dialog", { name: "Einkauf am Di 2." });
+  await expect(tuesday).toContainText("Gurke");
+  await expect(tuesday).toContainText("gebraucht. Wirklich erst am Di 2. kaufen?");
+  await expect(tuesday.getByRole("button", { name: "Ja, alles am Di 2." })).toBeVisible();
+  await expect(
+    tuesday.getByRole("button", {
+      name: /^Diese am Mo 1\. kaufen \(Zettel .+\), den Rest am Di 2\.$/,
+    }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(tuesday).toHaveCount(0);
+  await expect(sheet(page, MARKET)).toBeVisible();
   await page.getByRole("button", { name: "Einkauf verlegen auf Freitag, 26. Februar" }).click();
   await expect(sheet(page, MARKET_ON_FRIDAY)).toContainText("2x Karotten");
   // Done there: "Alles gekauft" ticks everything, and the note says so.
@@ -177,7 +189,16 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await cream.getByLabel("Datum wählen").selectOption("2027-03-05");
   await expect(cream).toContainText("Sahne wird schon am Dienstagmittag gebraucht.");
   await expect(cream.getByRole("radio", { name: "Metzger" })).toHaveCount(0);
-  await cream.getByRole("button", { name: "Abbrechen" }).click();
+  // Saving asks first, and offers the last note still in time: Monday's, where it is. That
+  // leaves it there (7 December 2026).
+  await cream.getByRole("button", { name: "Sahne auf Fr 5." }).click();
+  await expect(cream).toContainText(
+    "Wird am Dienstagmittag gebraucht. Wirklich erst am Fr 5. kaufen?",
+  );
+  await expect(cream.getByRole("button", { name: "Ja, am Fr 5." })).toBeFocused();
+  await cream.getByRole("button", { name: /^Am Mo 1\. kaufen · Zettel / }).click();
+  await expect(cream).toHaveCount(0);
+  await expect(sheet(page, MONDAY).getByText("300 ml Sahne")).toBeVisible();
   await all(page).click();
 
   // Ticking off, and the tick survives a change of the plan.
@@ -210,6 +231,35 @@ test("the week becomes a note for every errand, to pick up and work through @web
     expect(pdf.headers()["content-type"]).toBe("application/pdf");
     expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
   }
+});
+
+test("a note moved past a meal buys what that meal needs on the last note in time", async ({
+  page,
+}) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
+  // A cold supper on Monday with a cucumber: bought at Saturday's market before the week.
+  await page.goto(`/woche?w=${WEEK}`);
+  await choose(page, "Montag Abend");
+  await page.getByRole("button", { name: "Vesper" }).click();
+  await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
+  await page.getByRole("button", { name: "Gurke hinzufügen" }).click();
+  await expect(page.getByRole("button", { name: "Gurke entfernen" })).toBeVisible();
+
+  // The market on Tuesday instead: the cucumber would come a day late. Asked, the
+  // household buys it on Monday's supermarket note and the rest of the market on Tuesday.
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await tile(page, MARKET).click();
+  await page.getByText("An einem anderen Tag einkaufen").click();
+  await page.getByRole("button", { name: "Einkauf verlegen auf Dienstag, 2. März" }).click();
+  const tuesday = page.getByRole("dialog", { name: "Einkauf am Di 2." });
+  await expect(tuesday).toContainText(
+    "Gurke wird am Montag gebraucht. Wirklich erst am Di 2. kaufen?",
+  );
+  await tuesday.getByRole("button", { name: /^Diese am Mo 1\. kaufen \(Zettel / }).click();
+  await expect(tuesday).toHaveCount(0);
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(tile(page, MARKET)).toHaveCount(0);
+  await expect(tile(page, MONDAY)).toContainText("Gurke");
 });
 
 test("a meal planned after the shopping leaves the errand done @webkit", async ({ page }) => {
