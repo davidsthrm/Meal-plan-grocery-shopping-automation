@@ -24,6 +24,9 @@ test.beforeEach(async ({ page }, info) => {
  * The button is still down when it returns.
  */
 async function dragOnto(page: Page, from: Locator, to: Locator) {
+  // Once the week has come back from closing the pane: a drag started before it is redrawn
+  // holds a meal that is replaced under it, and lifts nothing (7 December 2026).
+  await page.waitForLoadState("networkidle");
   const start = (await from.boundingBox())!;
   const end = (await to.boundingBox())!;
   const x = start.x + start.width - 12;
