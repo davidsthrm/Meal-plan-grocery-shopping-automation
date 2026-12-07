@@ -495,6 +495,13 @@ specification of the receipt upload (not built yet).
   "Gurke" for the catalog's "Gurken" is "1 Gurke" and adds up with what recipes need
   (`namesOnePiece`). Named in the plural it stays a name. A food bought somewhere else than the catalog says is its own line
   (`<ingredient>@<trip>@<shop>`). What someone asked for by name is never assumed to be at home.
+- A typed meal without a recipe (`needsRecipe`) has no ingredients on any note. One line
+  above the notes says so, under the week's head, on a phone and above both panes from
+  64rem (not over a note picked up on a phone, nor printed): "⚠ Ohne Rezept, Zutaten
+  fehlen: Pestonudeln (Di)", each meal with "+ Rezept", which adds its recipe as on the week
+  ([PLANNING.md](PLANNING.md#the-plan-on-screen)). Every such meal of the week shown,
+  also one whose day is over. Decided on 7 December 2026, so that nobody takes the list for
+  complete.
 
 ## The drugstore (dm) and notes opened by hand
 

@@ -116,7 +116,8 @@ are in [SHOPPING.md](SHOPPING.md).
 ## Meals and foods
 
 - A typed meal whose text is the title of a recipe is planned as that recipe. Any other typed
-  meal stays text and says "Noch kein Rezept dazu". "Hochladen" opens the upload for that
+  meal stays text and says "Achtung: Noch kein Rezept vorhanden", with "+ Rezept" (see "The
+  plan on screen"; it still needs a recipe, `needsRecipe`). "Hochladen" opens the upload for that
   meal: the batch remembers it (`import_batch.for_date`, `for_meal`), and once every photo is
   read and the recipe approved, by itself or after review, the recipe stands on the meal
   instead of the text (`placeForMeal`). One recipe read is the one; of several on a page it
@@ -366,6 +367,19 @@ week on a phone" below).
   kind or it has no recipe. A meal without a recipe ("Vesper", leftovers, a meal away) has
   the grey dot of no kind in front, no picture. An open meal has no edge and says "noch
   offen".
+- The week reads planned and open at a glance, on every device (the board, the iPad's
+  upright list and the phone's list): a planned meal that is complete is filled with the
+  green's pastel, its recipes there or none needed (Vesper, Reste, Auswärts, Oma Heidrun,
+  Keiner daheim, leftovers, a typed meal marked "Braucht kein Rezept"); a typed dish that
+  still needs a recipe (`needsRecipe`, `src/domain/plan.ts`) is filled with the amber's and
+  says so in the amber: "Achtung: Noch kein Rezept vorhanden" on the lists, "⚠ Kein Rezept"
+  on the board (the sentence for a screen reader), with "+ Rezept" beside it, which opens
+  the meal's "Rezept hinzufügen", so that the recipe added replaces the typed words. An open
+  meal stays paper with its "+", a suggestion not taken its dashed rule. The kind's edge
+  stays on the fill (`mealFill`, [DESIGN.md](DESIGN.md#layout-and-screens)). Not while a
+  recipe is placed. Decided on 7 December 2026: it was not visible which meals were still
+  open, and a typed meal's ingredients are missing from the list; Einkauf says so too
+  ([SHOPPING.md](SHOPPING.md#extras-and-foods-of-meals-without-a-recipe)).
 - While planning, a planned meal is one line: its kind's edge and name ("Mittag" beside the
   dish on a phone, above it from `sm` on, as on an open meal), the dot and the dish's name
   (`.dish-name`, two lines at most), how many it is for as a quiet word ("4 Pers.", "4
@@ -373,8 +387,8 @@ week on a phone" below).
   of its own says that below the dish), and on a phone one pen of 44px (`MealPen`). On an
   iPad and a laptop the meal itself is its pen (see "The meal's pane"). Below the line
   stands only what else the meal holds, as words: "Dazu: 1 Dinkelbaguette", "+ 4
-  Extra-Portionen für Reste am Di Abend", a typed meal's foods, and "Noch kein Rezept dazu",
-  whose two ways are in the pane. Until 30 November 2026 the persons were a stepper on the
+  Extra-Portionen für Reste am Di Abend", a typed meal's foods, and that it has no recipe yet
+  with "+ Rezept" (above), its two ways also in the pane. Until 30 November 2026 the persons were a stepper on the
   line from the tablet width on, and the two ways stood under the line. Decided on 25
   November 2026 from drawn drafts: with its stepper and a row of five signs a planned meal
   was about 150 points tall on a phone, the page held about 80 controls, and a week was four
@@ -434,7 +448,9 @@ week on a phone" below).
   meal a line with its name small and its dishes bold with their kind's dot, a dish with a
   recipe a link to it, 44px tall, a meal without one its words, an open one "offen";
   Sunday's coffee only when something is planned for it (`weekStrip`). At the end of its
-  line a planned meal has its pen, an open one a quiet "+" that opens the chooser. In the
+  line a planned meal has its pen, an open one a quiet "+" that opens the chooser. A planned
+  meal is filled green, a typed one without a recipe amber with "Achtung: Noch kein Rezept
+  vorhanden" and "+ Rezept" under its words (see "The plan on screen"). In the
   running week it starts with today, as the iPad's sheet does. Under the pad "← Vorige
   Woche" and "Nächste Woche →".
 - A meal's pen opens the same sheet as on the iPad, from the foot of the screen (`MealRows`,
@@ -485,6 +501,11 @@ week on a phone" below).
   and too small, from 30 November for a day; before that the pen stood in a cell's top
   corner). A tap anywhere on a meal opens its pane, and so does a right-click; see "The
   meal's pane". Its dish's name is no link on the board: the recipe is a row of the pane.
+  The one exception, decided on 7 December 2026: a typed meal without a recipe shows
+  "⚠ Kein Rezept" and "+ Rezept" under its dish (see "The plan on screen"). The link lies
+  above the meal's button, beside it in the cell and not inside it: a tap on "+ Rezept"
+  adds the recipe, a tap elsewhere on the meal opens its pane, and a press on it drags
+  nothing.
 - While planning a meal is dragged to another place of its week: pressed and moved a few
   pixels with a mouse, or held for a moment with a finger, so that a finger still scrolls
   and taps. A drop does what "Auf einen anderen Tag" does (`moveMeal`, the same server action
