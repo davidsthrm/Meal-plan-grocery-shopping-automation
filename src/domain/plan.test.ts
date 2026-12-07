@@ -7,6 +7,7 @@ import {
   cookedServings,
   mealsOf,
   namedMeal,
+  needsRecipe,
   nextMealToday,
   nextOpenMeal,
   openMealsAfter,
@@ -25,6 +26,29 @@ describe("namedMeal", () => {
   it("takes any other text for a meal of its own", () => {
     expect(namedMeal("Pizza bestellen")).toBeUndefined();
     expect(namedMeal("Fällt aus")).toBeUndefined();
+  });
+});
+
+describe("needsRecipe", () => {
+  const at = { id: "s1", date: "2026-12-08", meal: "lunch" } as const;
+
+  it("is a typed dish the cookbook has no recipe for", () => {
+    expect(needsRecipe({ ...at, kind: "free_text", label: "Pestonudeln" })).toBe(true);
+  });
+
+  it("is no meal that needs none: a named one, leftovers, away or skipped", () => {
+    expect(needsRecipe({ ...at, kind: "free_text", label: " vesper" })).toBe(false);
+    expect(needsRecipe({ ...at, kind: "leftovers", ofSlotId: null })).toBe(false);
+    // "Braucht kein Rezept" makes a typed meal one away from the kitchen.
+    expect(needsRecipe({ ...at, kind: "away", label: "Pizza bestellen" })).toBe(false);
+    expect(needsRecipe({ ...at, kind: "skipped" })).toBe(false);
+  });
+
+  it("is no meal with a recipe, and no open one", () => {
+    expect(needsRecipe({ ...at, kind: "recipes", items: [{ recipeId: "r1", servings: 4 }] })).toBe(
+      false,
+    );
+    expect(needsRecipe(undefined)).toBe(false);
   });
 });
 

@@ -100,6 +100,18 @@ export function namedMeal(text: string): (typeof MEALS_WITHOUT_RECIPE)[number] |
   return MEALS_WITHOUT_RECIPE.find((entry) => entry.label.toLowerCase() === typed);
 }
 
+/**
+ * Whether a planned meal still needs a recipe: a dish typed in that the cookbook does not
+ * have. Its ingredients are missing from the shopping list. A meal named as one that never
+ * has a recipe (`namedMeal`) needs none, nor does one marked "Braucht kein Rezept", which is
+ * a meal away from then on. The week and Einkauf say it (7 December 2026).
+ */
+export function needsRecipe(
+  slot: PlanSlot | null | undefined,
+): slot is Extract<PlanSlot, { kind: "free_text" }> {
+  return slot?.kind === "free_text" && !namedMeal(slot.label);
+}
+
 /** The meals every day has. */
 export const MEALS: readonly Meal[] = ["lunch", "dinner"];
 
