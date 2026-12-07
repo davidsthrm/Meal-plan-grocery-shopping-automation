@@ -1165,3 +1165,35 @@ export async function closeFilters(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await page.locator("details[data-word][open]").waitFor({ state: "detached" });
 }
+
+/**
+ * Gives a line of a test household's recipe its own name, the word the recipe prints where
+ * the catalog keeps one product under another name. Returns the recipe's id.
+ */
+export async function nameRecipeLine(
+  title: string,
+  ingredient: string,
+  name: string,
+): Promise<string> {
+  const household = await testHousehold();
+  const recipe = check(
+    await db.from("recipe").select("id").eq("household_id", household).eq("title", title).single(),
+    "find recipe",
+  );
+  const product = check(
+    await db
+      .from("ingredient")
+      .select("id")
+      .eq("household_id", household)
+      .eq("name", ingredient)
+      .single(),
+    "find ingredient",
+  );
+  const named = await db
+    .from("recipe_ingredient")
+    .update({ name })
+    .eq("recipe_id", recipe.id)
+    .eq("ingredient_id", product.id);
+  if (named.error) throw new Error(`name line: ${named.error.message}`);
+  return recipe.id;
+}
