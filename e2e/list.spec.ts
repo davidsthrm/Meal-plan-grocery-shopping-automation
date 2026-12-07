@@ -99,7 +99,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await expect(tuesday.getByRole("button", { name: "Ja, alles am Di 2." })).toBeVisible();
   await expect(
     tuesday.getByRole("button", {
-      name: /^Diese am Mo 1\. kaufen \(Zettel .+\), den Rest am Di 2\.$/,
+      name: /^Diese am Mo 1\. · Zettel .+$/,
     }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
@@ -276,7 +276,7 @@ test("a note moved past a meal buys what that meal needs on the last note in tim
 }) => {
   test.skip(onPhone(page), "an iPad or a laptop");
   const asked = await marketOnTuesday(page);
-  await asked.getByRole("button", { name: /^Diese am Mo 1\. kaufen \(Zettel / }).click();
+  await asked.getByRole("button", { name: /^Diese am Mo 1\. · Zettel / }).click();
   await expect(asked).toHaveCount(0);
   // The cucumber on Monday's supermarket note, the rest of the market on Tuesday.
   await page.goto(`/einkauf?w=${WEEK}`);

@@ -12,7 +12,7 @@ export interface LateAsk {
   question: string;
   /** "Ja, alles am Mi 9." */
   yes: string;
-  /** "Diese am Di 8. kaufen (Zettel Aldi), den Rest am Mi 9.", or none where none can. */
+  /** "Diese am Di 8. · Zettel Aldi", or none where none can. The rest goes with the errand. */
   earlier: string | null;
   /** Where each goes, small, where that is not said in `earlier`. */
   lines: string[];

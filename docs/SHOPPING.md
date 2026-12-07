@@ -300,11 +300,12 @@ specification of the receipt upload (not built yet).
   note is needed before the day is said beside it too, and the day asks first when tapped
   (`tooLateOn`, `NoteDay`): "Gouda, Hack werden am Mittwochmittag gebraucht. Wirklich erst
   am Mi 9. kaufen?", with "Ja, alles am Mi 9.", which moves the errand as any day does, and
-  "Diese am Di 8. kaufen (Zettel Aldi), den Rest am Mi 9.": each line needed earlier goes to
-  the last other note still to shop that sells it and is in time for it (`lastNoteInTime`,
-  as for the arrow below), and the errand moves with the rest. Where they go to different
-  notes it reads "Diese früher kaufen, den Rest am Mi 9." and names each line's note in
-  small text; a line with no note in time is said and stays with the errand, and where none
+  "Diese am Di 8. · Zettel Aldi": each line needed earlier goes to the last other note still
+  to shop that sells it and is in time for it (`lastNoteInTime`, as for the arrow below),
+  and the errand moves with the rest. Where they go to different notes it reads "Diese
+  früher kaufen" and names each line's note in small text. The button said "…, den Rest am
+  Mi 9." too and took two lines on a phone; the question's title already names the new day
+  (7 December 2026); a line with no note in time is said and stays with the errand, and where none
   has one only "Ja" is offered. "Abbrechen" or Escape leaves the errand where it is. The
   server works the lines and their notes out again; a form without scripts moves it all.
   Each line's move is stored on the list of the note it is on by itself, and then, once the

@@ -1520,7 +1520,7 @@ describe("an errand done on a day after its meal, as the household chose", () =>
   });
 
   it("buys it on the note chosen instead, not on one before that", () => {
-    // "Diese am Di 8. kaufen (Zettel Markt)".
+    // "Diese am Di 8. · Zettel Markt".
     expect(moved([MON, TUE_MARKET, TUE], TUE_MARKET)).toEqual([`${noteId(TUE_MARKET)} hack@later`]);
   });
 });

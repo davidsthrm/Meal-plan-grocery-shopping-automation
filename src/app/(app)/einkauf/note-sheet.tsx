@@ -547,8 +547,8 @@ function lateAsk(late: readonly TooLate[], day: IsoDate, choices: readonly ShopC
       going.length === 0
         ? null
         : one
-          ? `Diese am ${dayName(one.date)} kaufen (Zettel ${shop(one)}), den Rest am ${on}`
-          : `Diese früher kaufen, den Rest am ${on}`,
+          ? `Diese am ${dayName(one.date)} · Zettel ${shop(one)}`
+          : "Diese früher kaufen",
     lines:
       going.length === 0
         ? ["Kein Zettel davor ist noch rechtzeitig."]
