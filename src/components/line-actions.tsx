@@ -34,7 +34,7 @@ import { windowProblems, type LineWindow } from "@/domain/shopping-list/change-d
 import type { ShopChoice } from "@/domain/shopping-list/shop-choice";
 import { noteId, readNoteId, type ShoppingTrip } from "@/domain/shopping-list/trips";
 import { convert, type Amount, type Unit } from "@/domain/units";
-import { dayName, PLACE_LOOK, problemText } from "@/lib/list-text";
+import { dayName, PLACE_LOOK, problemText, whenNeeded } from "@/lib/list-text";
 import { useOnline } from "./connection";
 import { MoveIcon, PenIcon, TickIcon, TrashIcon, UndoIcon } from "./icons";
 import { SubmitButton } from "./submit-button";
@@ -92,6 +92,11 @@ export interface ActionLine extends PageLine {
    * where it stays on this note, not bought.
    */
   next: string | null;
+  /**
+   * Where a move to a day too late for its first meal offers it instead: the last note still
+   * to shop that is in time and sells it (`lastNoteInTime`). Null where none is.
+   */
+  earlier: string | null;
   /** When its meals need it and how long it keeps: what a move warns of. Null: any day. */
   window: LineWindow | null;
   /** Said after the name, small: the shop it was named for ("Bäcker"). */
@@ -1311,16 +1316,21 @@ function MoveForm({
   const [all, setAll] = useState(false);
   // A day tapped is a day meant; one left as the form started may only not have been thought of.
   const [dayPicked, setDayPicked] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"nearby" | "late" | null>(null);
   const setDay = (each: IsoDate) => {
     setDayOnly(each);
     setDayPicked(true);
-    setAsking(false);
+    setAsking(null);
   };
   const setShop = (each: string) => {
     setShopOnly(each);
-    setAsking(false);
+    setAsking(null);
   };
+  // The answers of a question take the place of the button that asked it: focus goes there.
+  const question = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (asking) question.current?.querySelector("button")?.focus();
+  }, [asking]);
   const picked = choices.find((choice) => choice.id === shop);
   const quick = quickDays(days, note.date, today);
   const later = days.filter((each) => !quick.includes(each));
@@ -1334,20 +1344,31 @@ function MoveForm({
     target && noteId(target) !== noteId(note)
       ? windowProblems(line.window, target, "too-late")[0]
       : undefined;
-  const wordsOn = (date: IsoDate) =>
+  const wordsOn = (date: IsoDate, choice = picked) =>
     [
       date !== note.date ? `auf ${dayName(date)}` : null,
-      shop !== here?.id && picked ? `bei ${picked.name}` : null,
+      choice && choice.id !== here?.id ? `bei ${choice.name}` : null,
     ].filter(Boolean);
   const words = wordsOn(day);
   // The place has a note on another day already: asked whether the line joins it, before a
   // second note for the same shop starts on a day nobody chose (December 2026).
   const nearby = target && !dayPicked ? notesNearby(target, note, host.errands, today) : [];
+  // Too late for its first meal: asked first, with the last note still in time that sells it,
+  // at the shop chosen where that note is of its place (decided 7 December 2026).
+  const late = warning?.kind === "too-late" ? warning : undefined;
+  const sooner = late && line.earlier ? readNoteId(line.earlier) : null;
+  const soonerAt =
+    sooner &&
+    (picked?.place === sooner.place
+      ? picked
+      : choices.find((choice) => choice.place === sooner.place));
+  // That note is where it is now: going there leaves it there.
+  const stays = sooner && noteId(sooner) === noteId(note) && soonerAt?.id === here?.id;
 
-  const go = (date: IsoDate) => {
-    if (!picked) return;
-    const to = noteId({ date, place: picked.place });
-    const words = wordsOn(date);
+  const go = (date: IsoDate, choice = picked) => {
+    if (!choice) return;
+    const to = noteId({ date, place: choice.place });
+    const words = wordsOn(date, choice);
     if (rest) {
       host.act(
         line,
@@ -1358,7 +1379,7 @@ function MoveForm({
           remainder: {
             kind: "moved",
             to,
-            shopId: picked.shopId,
+            shopId: choice.shopId,
             amount: rest.rest,
             entryId: deviceId(),
           },
@@ -1369,7 +1390,7 @@ function MoveForm({
     } else {
       host.act(
         line,
-        { kind: "moved", to, shopId: picked.shopId },
+        { kind: "moved", to, shopId: choice.shopId },
         decision,
         `${line.label} ${words.join(" ")}`,
       );
@@ -1449,8 +1470,26 @@ function MoveForm({
           {all && others.map(shopRow)}
         </div>
       </fieldset>
-      {asking && picked ? (
-        <div role="group" aria-labelledby="move-ask" className="space-y-2">
+      {asking === "late" && late ? (
+        <div ref={question} role="group" aria-labelledby="move-ask" className="space-y-2">
+          <p id="move-ask" className="font-semibold">
+            Wird am {whenNeeded(late)} gebraucht. Wirklich erst am {dayName(day)} kaufen?
+          </p>
+          <button type="button" className="btn btn-primary w-full" onClick={() => go(day)}>
+            Ja, am {dayName(day)}
+          </button>
+          {sooner && soonerAt && !(stays && rest) && (
+            <button
+              type="button"
+              className="btn w-full"
+              onClick={() => (stays ? onDone() : go(sooner.date, soonerAt))}
+            >
+              Am {dayName(sooner.date)} kaufen · Zettel {soonerAt.name}
+            </button>
+          )}
+        </div>
+      ) : asking === "nearby" && picked ? (
+        <div ref={question} role="group" aria-labelledby="move-ask" className="space-y-2">
           <p id="move-ask" className="font-semibold">
             {picked.name} hat schon einen Zettel{" "}
             {nearby.map((each) => `am ${dayName(each.date)}`).join(" und ")}
@@ -1474,7 +1513,9 @@ function MoveForm({
           type="button"
           className="btn btn-primary w-full"
           disabled={same || !target}
-          onClick={() => (nearby.length > 0 ? setAsking(true) : go(day))}
+          onClick={() =>
+            nearby.length > 0 ? setAsking("nearby") : late ? setAsking("late") : go(day)
+          }
         >
           {same ? "Tag oder Geschäft wählen" : `${rest ? "Rest" : line.label} ${words.join(" ")}`}
         </button>

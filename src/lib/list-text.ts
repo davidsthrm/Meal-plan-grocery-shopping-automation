@@ -84,7 +84,9 @@ export function dayName(date: IsoDate): string {
 }
 
 /** The day a line is needed too early for an errand: "Mittwoch", "Mittwochmittag". */
-function whenNeeded(problem: Extract<DayProblem, { kind: "too-late" }>): string {
+export function whenNeeded(
+  problem: Pick<Extract<DayProblem, { kind: "too-late" }>, "neededOn" | "lunch">,
+): string {
   return `${weekdayLong(problem.neededOn)}${problem.lunch ? "mittag" : ""}`;
 }
 

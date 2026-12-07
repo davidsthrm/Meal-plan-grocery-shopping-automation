@@ -23,7 +23,7 @@ import {
 } from "@/components/ticks";
 import type { AisleGroup, CatalogIndex, Shop } from "@/domain/catalog";
 import { addDays, type IsoDate } from "@/domain/dates";
-import { noteAfter } from "@/domain/shopping-list/at-home";
+import { lastNoteInTime, noteAfter } from "@/domain/shopping-list/at-home";
 import { blocks, dayProblems, lineWindow, noteDays } from "@/domain/shopping-list/change-day";
 import { decisionOf, plannedOf } from "@/domain/shopping-list/decisions";
 import { DRUGSTORE_ITEMS, FOR_WHOM_MAX, QUANTITY_MAX } from "@/domain/shopping-list/drugstore";
@@ -133,12 +133,15 @@ interface RowContext {
   /** For where "Nicht bekommen" sends a line (`noteAfter`). */
   today: IsoDate;
   days: readonly ShoppingDay[];
+  /** The notes still to shop: where a line goes that would be too late (`lastNoteInTime`). */
+  errands: readonly ShoppingTrip[];
 }
 
 function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
-  const { trip, index, supermarkets, choices, history, today, days } = context;
+  const { trip, index, supermarkets, choices, history, today, days, errands } = context;
   const item = itemKey(view.line);
   const next = noteAfter(view.line, trip, today, days, index);
+  const earlier = lastNoteInTime(view.line, trip, errands, today, index);
   const stands = choiceOf(
     trip.place,
     trip.place === "supermarket" ? (supermarketOf(view, supermarkets)?.id ?? null) : null,
@@ -161,6 +164,7 @@ function actionLineOf(view: ViewLine, context: RowContext): ActionLine {
     // and the line it is the rest of would go along (`withRests`).
     movable: trip.place !== "drugstore" && !isRest(view.line.key),
     next: next && noteId(next),
+    earlier: earlier && noteId(earlier),
     window: lineWindow(view.line, index),
     hint: chosenShop(index, view),
   };
@@ -252,6 +256,7 @@ export function NoteSheet({
     history,
     today: now,
     days: shoppingDays,
+    errands,
   };
   const notBought = view.notBought.map((entry) => ({
     line: actionLineOf(entry.view, context),
