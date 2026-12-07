@@ -161,6 +161,12 @@ export function TickedPart({
 /**
  * Sections and kinds of grocery as each view draws them. Under "Gekauft" their names say so
  * ("Obst & Gemüse, gekauft"): the same name twice on a page is two regions of one name.
+ *
+ * On a note taken to several supermarkets each one's head is set apart from the kinds of
+ * grocery: a large gap before every shop after the first, a heavy rule of the ink above its
+ * name, the name and logo larger, and how many of its lines are open at the right. With a
+ * thin line under a name of the text's size and the gap of a kind of grocery, a new shop read
+ * as one more kind of grocery (7 December 2026).
  */
 function Sections({
   sections,
@@ -174,17 +180,34 @@ function Sections({
   const named = (name: string) => (bought ? `${name}, gekauft` : name);
   const rows = (group: TickedSection["groups"][number]) =>
     group.lines.map((line) => <Fragment key={line.key}>{line.row}</Fragment>);
+  const head = (section: TickedSection, shop: NonNullable<TickedSection["shop"]>) => (
+    <>
+      <span className="print:hidden">
+        <ShopLogo shop={shop} size={36} />
+      </span>
+      {shop.name}
+      {!bought && (
+        <span className="ml-auto text-sm font-normal text-muted tabular-nums">
+          {section.groups.reduce((sum, group) => sum + group.lines.length, 0)}
+          <span className="sr-only"> offen</span>
+        </span>
+      )}
+    </>
+  );
 
   if (variant === "store") {
-    return sections.map((section) => (
+    return sections.map((section, index) => (
       <section
         key={section.shop?.id ?? "alle"}
         aria-label={section.shop ? named(section.shop.name) : undefined}
       >
         {section.shop && (
-          <h3 className="mx-2 mt-5 flex items-center gap-2.5 border-b border-line pb-2 text-lg font-bold tracking-tight">
-            <ShopLogo shop={section.shop} size={32} />
-            {section.shop.name}
+          <h3
+            className={`mx-2 flex items-center gap-2.5 border-t-2 border-current pt-2.5 text-lg font-bold tracking-tight ${
+              index > 0 ? "mt-8" : "mt-5"
+            }`}
+          >
+            {head(section, section.shop)}
           </h3>
         )}
         {section.groups.map((group) => (
@@ -196,18 +219,15 @@ function Sections({
       </section>
     ));
   }
-  return sections.map((section) => (
+  return sections.map((section, index) => (
     <section
       key={section.shop?.id ?? "alle"}
       aria-label={section.shop ? named(section.shop.name) : undefined}
-      className="mt-4"
+      className={index > 0 && section.shop ? "mt-8" : "mt-4"}
     >
       {section.shop && (
-        <h2 className="mb-2 flex items-center gap-2 border-b border-line pb-1.5 text-base font-bold tracking-tight print:text-black">
-          <span className="print:hidden">
-            <ShopLogo shop={section.shop} size={32} />
-          </span>
-          {section.shop.name}
+        <h2 className="mb-2 flex items-center gap-2.5 border-t-2 border-current pt-2 text-lg font-bold tracking-tight print:text-black">
+          {head(section, section.shop)}
         </h2>
       )}
       {/* One column on screen, so that an opened line has the sheet's whole width; on paper
