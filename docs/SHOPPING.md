@@ -295,11 +295,23 @@ specification of the receipt upload (not built yet).
   the real errands are held against it (`tests/acceptance/sample-weeks.test.ts`).
 - "An einem anderen Tag einkaufen" does a whole errand on another day, earlier or later:
   from today, or six days before it, to three days after it (`noteDays`). A day is ruled
-  out only when it is over or something on the note is needed before it (`blocks`); that
-  something would not keep so long is said beside the day and stops nothing: the catalog's
-  shelf lives are estimates. A decision the server
-  refuses says so at the foot ("nicht gespeichert"), and another shop on the same note keeps
-  the line on it while it is stored (`leavesNote`), not "→ Di".
+  out only when it is over (`blocks`); that something would not keep so long is said beside
+  the day and stops nothing: the catalog's shelf lives are estimates. That something on the
+  note is needed before the day is said beside it too, and the day asks first when tapped
+  (`tooLateOn`, `NoteDay`): "Gouda, Hack werden am Mittwochmittag gebraucht. Wirklich erst
+  am Mi 9. kaufen?", with "Ja, alles am Mi 9.", which moves the errand as any day does, and
+  "Diese am Di 8. kaufen (Zettel Aldi), den Rest am Mi 9.": each line needed earlier goes to
+  the last other note still to shop that sells it and is in time for it (`lastNoteInTime`,
+  as for the arrow below), and the errand moves with the rest. Where they go to different
+  notes it reads "Diese früher kaufen, den Rest am Mi 9." and names each line's note in
+  small text; a line with no note in time is said and stays with the errand, and where none
+  has one only "Ja" is offered. "Abbrechen" or Escape leaves the errand where it is. The
+  server works the lines and their notes out again; a form without scripts moves it all.
+  Before, such a day was refused. Decided 7 December 2026: the household sometimes buys on
+  the meal's morning, Wednesday lunch's things on Wednesday morning; the app asks instead of
+  refusing, and offers the latest note in time. A decision the server refuses says so at the
+  foot ("nicht gespeichert"), and another shop on the same note keeps the line on it while
+  it is stored (`leavesNote`), not "→ Di".
 - A note not shopped by 21:00 on its day goes on to the next day by itself (`rollOn`,
   `rollOnErrands`), every evening again until it is shopped: on 1 December 2026 Monday's
   Aldi and Metzger notes stayed open, nothing bought, and had to be moved to Tuesday by
@@ -428,8 +440,16 @@ specification of the receipt upload (not built yet).
   after it (`moveDays`, `canMoveTo`): bought earlier (the salad for Sunday on Wednesday,
   toilet paper on the main errand) or later, also where the plan needs it earlier: the
   decision is the household's. The form says what would come too late or not keep
-  (`lineWindow`, `windowProblems`), and stops nothing. It starts on the note's own day, or
-  on today where that is over (`moveStartDay`): started on a day that was over, the server
+  (`lineWindow`, `windowProblems`), and stops nothing. A day too late for the line's first
+  meal asks first on saving: "Wird am Mittwochmittag gebraucht. Wirklich erst am Mi 9.
+  kaufen?", with "Ja, am Mi 9." and "Am Di 8. kaufen · Zettel Aldi", the last note still to
+  shop that sells it (`placeSells`) and is in time for that meal (`lastNoteInTime`,
+  `ActionLine.earlier`), at the shop chosen where that note is of its place. Where that note
+  is the line's own, the line stays there; where none is in time, only "Ja" is offered.
+  "Abbrechen" or Escape leaves the line. Decided 7 December 2026: the household sometimes
+  buys on the meal's morning, Wednesday lunch's things on Wednesday morning; the app asks
+  instead of refusing (here: instead of only warning in small type), and offers the latest
+  note in time. It starts on the note's own day, or on today where that is over (`moveStartDay`): started on a day that was over, the server
   refused the move and the Wiener stayed at the butcher. The arrow is the one way to move a
   line, and the bin on a food note the one way to say it is at home this week: "Lieber
   woanders kaufen" and "Bei EDEKA kaufen" in the opened line said the same once more
