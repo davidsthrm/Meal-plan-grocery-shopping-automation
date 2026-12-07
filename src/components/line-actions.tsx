@@ -1068,7 +1068,10 @@ function NoteForm({
   const origin = edit.written ? "geschrieben" : "geplant";
   const save = useRef<HTMLButtonElement>(null);
   const pantry = edit.pantry;
-  const toPantry = async (form: FormData) => {
+  // The choice is set here: a button sending the form to a function of the page does not
+  // add its own name and value, and the server could not read which one was pressed.
+  const toPantry = (staple: boolean) => async (form: FormData) => {
+    form.set("staple", staple ? "1" : "0");
     try {
       await markStaple(form);
     } finally {
@@ -1218,21 +1221,14 @@ function NoteForm({
                 <TickIcon />
               </span>
               <PantryText title="Im Vorrat" />
-              <SubmitButton
-                className="link min-h-11 shrink-0 text-sm"
-                name="staple"
-                value="0"
-                formAction={toPantry}
-              >
+              <SubmitButton className="link min-h-11 shrink-0 text-sm" formAction={toPantry(false)}>
                 Nicht mehr im Vorrat
               </SubmitButton>
             </div>
           ) : (
             <SubmitButton
               className="flex min-h-11 w-full items-center gap-2 text-left"
-              name="staple"
-              value="1"
-              formAction={toPantry}
+              formAction={toPantry(true)}
             >
               <span className="tickbox" data-on={false} aria-hidden>
                 <TickIcon />
