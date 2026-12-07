@@ -914,9 +914,38 @@ export async function setStaple(name: string, staple: boolean): Promise<void> {
 }
 
 /**
+ * Makes shops of the test household's catalog its supermarkets, the main one first, as the
+ * settings do, and the kinds of grocery each is chosen for (`kinds`, by name):
+ * `useSupermarkets(["Aldi", "E-Center"], { "E-Center": ["Eier"] })`. `resetHousehold` takes
+ * them back.
+ */
+export async function useSupermarkets(
+  names: string[],
+  kinds: Record<string, string[]> = {},
+): Promise<void> {
+  const household = await testHousehold();
+  const groups = check(
+    await db.from("aisle_group").select("id, name").eq("household_id", household),
+    "load aisle groups",
+  );
+  for (const [rank, name] of names.entries()) {
+    const ids = (kinds[name] ?? []).map((kind) => groups.find((group) => group.name === kind)!.id);
+    const stored = await db
+      .from("shop")
+      .update({ supermarket_rank: rank + 1, aisle_group_ids: ids })
+      .eq("household_id", household)
+      .eq("name", name)
+      .select("id");
+    if (stored.error || stored.data.length !== 1) {
+      throw new Error(`use supermarket ${name}: ${stored.error?.message ?? "not found"}`);
+    }
+  }
+}
+
+/**
  * Puts the test household back to how a household starts: the app's own shopping days, no
- * invitations, and nobody in it but the test user. Accounts that joined in a test are
- * removed altogether.
+ * supermarkets named, no invitations, and nobody in it but the test user. Accounts that
+ * joined in a test are removed altogether.
  */
 export async function resetHousehold(): Promise<void> {
   const household = await testHousehold();
@@ -925,6 +954,13 @@ export async function resetHousehold(): Promise<void> {
     .update({ shopping_days: null, first_week: null })
     .eq("id", household);
   if (cleared.error) throw new Error(`reset shopping days: ${cleared.error.message}`);
+  // Only shops a test made supermarkets: each update raises the library's version.
+  const shops = await db
+    .from("shop")
+    .update({ supermarket_rank: null, aisle_group_ids: [] })
+    .eq("household_id", household)
+    .not("supermarket_rank", "is", null);
+  if (shops.error) throw new Error(`reset supermarkets: ${shops.error.message}`);
   await db.from("household_invite").delete().eq("household_id", household);
   const members = check(
     await db.from("household_member").select("user_id").eq("household_id", household),

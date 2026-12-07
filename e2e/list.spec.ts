@@ -68,11 +68,11 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await expect(page.getByRole("heading", { name: "1.–7. März" })).toBeVisible();
   // Every errand with something on it is a note: the market before the week, because it
   // buys for Monday and Tuesday, the supermarket on Monday, and the butcher and the bakery on
-  // the day of the meal that needs something from them. Neither has a day of its own. And dm
-  // on Saturday, which the plan never fills, to be written on. Friday's supermarket and
-  // Saturday's market have nothing on them and are left out.
-  await expect(page.getByRole("list", { name: "Zettel" }).getByRole("link")).toHaveCount(5);
-  await expect(tile(page, DRUGSTORE)).toContainText("Noch nichts notiert");
+  // the day of the meal that needs something from them. Neither has a day of its own.
+  // Friday's supermarket, Saturday's market and dm, which the plan never fills, have nothing
+  // on them and are left out (dm since 7 December 2026: "Neuer Zettel" opens it).
+  await expect(page.getByRole("list", { name: "Zettel" }).getByRole("link")).toHaveCount(4);
+  await expect(tile(page, DRUGSTORE)).toHaveCount(0);
   // What is fresh comes from the market, the meat from the butcher on its day before.
   // A note shows its first lines while it lies among the others.
   await expect(tile(page, MARKET)).toContainText("2x Karotten");
@@ -116,7 +116,7 @@ test("the week becomes a note for every errand, to pick up and work through @web
   ).toBeVisible();
   await all(page).click();
   await expect(tile(page, MARKET)).toHaveCount(0);
-  await expect(tile(page, MARKET_ON_FRIDAY)).toContainText("Erledigt");
+  await expect(tile(page, MARKET_ON_FRIDAY)).toHaveAccessibleName(/: erledigt$/);
   // An errand done lies at the foot, apart from what is still to do.
   const friday = { name: new RegExp(`^${MARKET_ON_FRIDAY}`) };
   await expect(
@@ -214,8 +214,8 @@ test("the week becomes a note for every errand, to pick up and work through @web
   await expect(open(page, "Dienstag Mittag")).toBeVisible();
   await page.goto(`/einkauf?w=${WEEK}`);
   await expect(tile(page, MARKET_ON_FRIDAY)).not.toContainText("2x Karotten");
-  await expect(tile(page, MARKET_ON_FRIDAY)).toContainText("Erledigt");
-  await expect(tile(page, BUTCHER)).toContainText("1 gekauft");
+  await expect(tile(page, MARKET_ON_FRIDAY)).toHaveAccessibleName(/: erledigt$/);
+  await expect(tile(page, BUTCHER)).toHaveAccessibleName(/: erledigt$/);
 
   // All notes are one file, and every note is a file of its own from its page.
   await expect(page.getByRole("link", { name: "Alle Zettel als PDF" })).toHaveAttribute(
@@ -301,8 +301,7 @@ test("a meal planned after the shopping leaves the errand done @webkit", async (
   // come and buys it.
   await planMeal("Kartoffelsuppe", "2027-03-03", "dinner");
   await page.goto(`/einkauf?w=${WEEK}`);
-  await expect(tile(page, MONDAY)).toContainText("Erledigt");
-  await expect(tile(page, MONDAY)).toContainText("1 gekauft");
+  await expect(tile(page, MONDAY)).toHaveAccessibleName(/: erledigt$/);
   await expect(tile(page, "Supermarkt, Freitag, 26. Februar")).toContainText("Sahne");
 });
 
@@ -329,7 +328,7 @@ test("what the plan adds after a line is bought is open beside it @webkit", asyn
   await expect(cream.filter({ hasText: bought! })).toHaveCount(2);
   await expect(done).toHaveCount(0);
   await all(page).click();
-  await expect(tile(page, MONDAY)).not.toContainText("Erledigt");
+  await expect(tile(page, MONDAY)).not.toHaveAccessibleName(/: erledigt$/);
 
   // Cooked for fewer than was bought for: nothing opens, the line says what was bought.
   await cookFor(2);
@@ -415,6 +414,64 @@ test("a note for any place is opened on a day of choice, and put away while empt
   await choose("Donnerstag, 4. März");
   await page.getByRole("button", { name: "Zettel anlegen" }).click();
   await expect(sheet(page, "Bäcker, Donnerstag, 4. März")).toContainText("Nichts zu kaufen.");
+});
+
+test("an empty dm note is hidden, and Neuer Zettel opens that errand's note on its day @webkit", async ({
+  page,
+}) => {
+  const choose = (name: string) =>
+    page.locator("label", { has: page.getByRole("radio", { name, exact: true }) }).click();
+  await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(tile(page, MONDAY)).toBeVisible();
+  // Nothing on it while Monday's note has something: Saturday's dm takes no room.
+  await expect(tile(page, DRUGSTORE)).toHaveCount(0);
+
+  // "Neuer Zettel" still offers dm on its own Saturday, and opens that errand's note.
+  await page.getByText("Neuer Zettel").click();
+  await choose("dm");
+  await choose("Samstag, 6. März");
+  await page.getByRole("button", { name: "Zettel anlegen" }).click();
+  await expect(page).toHaveURL(/zettel=2027-03-06\.drugstore/);
+  await expect(sheet(page, DRUGSTORE)).toContainText("Noch nichts notiert.");
+  await all(page).click();
+  // One dm note on Saturday, not a second one beside the errand's.
+  await expect(
+    page.getByRole("list", { name: /Zettel$/ }).getByRole("link", { name: /^dm, / }),
+  ).toHaveCount(1);
+  await expect(tile(page, DRUGSTORE)).toHaveCount(1);
+
+  // Put away while empty, it is hidden again.
+  await tile(page, DRUGSTORE).click();
+  await page.getByRole("button", { name: "Leeren Zettel wegwerfen" }).click();
+  await expect(tile(page, MONDAY)).toBeVisible();
+  await expect(tile(page, DRUGSTORE)).toHaveCount(0);
+});
+
+test("a note done is a small tile under Erledigt, with the stamp of who ticked last @webkit", async ({
+  page,
+}) => {
+  await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await sheet(page, MONDAY).getByRole("button", { name: "Einkauf erledigt" }).click();
+  await allBought(page);
+  await expect(
+    sheet(page, MONDAY).getByRole("status").filter({ hasText: "Erledigt" }),
+  ).toBeVisible();
+  await all(page).click();
+  const done = page
+    .getByRole("list", { name: "Erledigte Zettel" })
+    .getByRole("link", { name: new RegExp(`^${MONDAY}: erledigt$`) });
+  // Its place, its day and the stamp, "✓ Lena": no lines, no counts.
+  await expect(done).toContainText("Mo 1.");
+  await expect(done.locator(".done-stamp")).toHaveText(/^✓ \S/);
+  await expect(done).not.toContainText("Eier");
+  await expect(done).not.toContainText("gekauft");
+  // Small, as a meal of the week, not a whole note.
+  expect((await done.boundingBox())!.height).toBeLessThan(110);
+  // A tap opens it as any note.
+  await done.click();
+  await expect(sheet(page, MONDAY)).toBeVisible();
 });
 
 test("what was not bought at the drugstore comes along to its next note @webkit", async ({

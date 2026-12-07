@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { planAsExtra, planMeal, resetHousehold, resetLibrary, signIn } from "./fixtures";
 import { sheet, tile } from "./helpers";
 
 // From 64rem (1024px) on, an iPad held across and a laptop, Einkauf lies in two panes: the
@@ -11,7 +11,7 @@ import { sheet, tile } from "./helpers";
 // A week far enough ahead that every errand of it is still to come.
 const WEEK = "2027-03-01";
 const MONDAY = "Supermarkt, Montag, 1. März";
-const DRUGSTORE = "dm, Samstag, 6. März";
+const BUTCHER = "Metzger, Montag, 1. März";
 
 test.beforeEach(async ({ page }, info) => {
   test.skip(!["desktop", "tablet-webkit"].includes(info.project.name), "two panes from 64rem on");
@@ -113,6 +113,9 @@ test("choosing a note changes the right pane and the address, not the left one",
   // Low, so that the notes' pane scrolls.
   await page.setViewportSize({ width: 1280, height: 420 });
   await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
+  // A second note on Monday: the butcher's, for Tuesday's steak. An empty dm note is not
+  // among the rows since 7 December 2026.
+  await planMeal("Pfeffersteak", "2027-03-02", "dinner");
   await page.goto(`/einkauf?w=${WEEK}`);
   // A week the arrows lead to has no next errand: its first note is open.
   await expect(sheet(page, MONDAY)).toBeVisible();
@@ -125,11 +128,11 @@ test("choosing a note changes the right pane and the address, not the left one",
     pane.scrollTop = 40;
     pane.dataset.kept = "yes";
   });
-  await row(page, DRUGSTORE).click();
-  await expect(page).toHaveURL(/zettel=2027-03-06\.drugstore/);
-  await expect(sheet(page, DRUGSTORE)).toContainText("Noch nichts notiert.");
+  await row(page, BUTCHER).click();
+  await expect(page).toHaveURL(/zettel=2027-03-01\.butcher/);
+  await expect(sheet(page, BUTCHER)).toContainText("Rindersteaks");
   await expect(sheet(page, MONDAY)).toHaveCount(0);
-  await expect(row(page, DRUGSTORE)).toHaveAttribute("aria-current", "true");
+  await expect(row(page, BUTCHER)).toHaveAttribute("aria-current", "true");
   await expect(row(page, MONDAY)).not.toHaveAttribute("aria-current");
   // The same pane, where it was: not drawn anew, not scrolled, still open.
   expect(await notesPane(page).evaluate((pane) => [pane.dataset.kept, pane.scrollTop])).toEqual([
@@ -140,7 +143,7 @@ test("choosing a note changes the right pane and the address, not the left one",
 
   // With a row in focus, arrow up and down open the note above or below, in place of the
   // address: Back goes to where the tap came from.
-  await row(page, DRUGSTORE).focus();
+  await row(page, BUTCHER).focus();
   await page.keyboard.press("ArrowUp");
   await expect(page).toHaveURL(new RegExp(`zettel=${WEEK}\\.supermarket`));
   await expect(sheet(page, MONDAY)).toBeVisible();
@@ -193,4 +196,27 @@ test("below 64rem the notes are tiles and one is picked up over the page, as bef
     await expect(page.getByRole("link", { name: "← Alle Zettel" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "1.–7. März" })).toHaveCount(0);
   }
+});
+
+test("a note done is one compact row under Erledigt, with its stamp", async ({ page }) => {
+  await planAsExtra("Zitronen-Mohn-Kuchen", WEEK);
+  await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+  await expect.poll(() => saidWide(page)).toBe(true);
+  await sheet(page, MONDAY).getByRole("button", { name: "Einkauf erledigt" }).click();
+  await page
+    .getByRole("dialog", { name: /noch offen$/ })
+    .getByRole("button", { name: "Alles gekauft" })
+    .click();
+  const done = page
+    .getByRole("list", { name: "Erledigte Zettel" })
+    .getByRole("link", { name: new RegExp(`^${MONDAY}: erledigt$`) });
+  await expect(async () => {
+    await page.reload();
+    await expect(done).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  // Its place, its day and the stamp, "✓ Lena", on one line: no count.
+  await expect(done).toContainText("Mo 1.");
+  await expect(done.locator(".done-stamp")).toHaveText(/^✓ \S/);
+  await expect(done).not.toContainText("gekauft");
+  expect((await done.boundingBox())!.height).toBeLessThan(56);
 });

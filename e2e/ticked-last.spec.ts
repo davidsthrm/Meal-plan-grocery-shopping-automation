@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { planAsExtra, resetHousehold, resetLibrary, signIn, useSupermarkets } from "./fixtures";
 import { sheet } from "./helpers";
 
 // A week far enough ahead that every errand of it is still to come.
@@ -135,4 +135,35 @@ test("on the note ticked lines go to its very end, and an opened one stays until
   // Read again, the eggs are there at once.
   await page.reload();
   await expect(rows(region(sheet(page, MONDAY), "Gekauft"), "Eier")).toHaveCount(1);
+});
+
+/**
+ * The second supermarket of a note stands apart from the kinds of grocery before it: a heavy
+ * rule of the ink above its name (`level`: its heading), how many of its lines are open beside
+ * the name, and a much larger gap before it than between two kinds of grocery.
+ */
+async function expectShopBreak(within: Locator, level: number) {
+  const center = region(within, "E-Center");
+  await expect(center).toContainText("Eier");
+  const head = center.getByRole("heading", { level });
+  const rule = await head.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { width: style.borderTopWidth, ink: style.borderTopColor === style.color };
+  });
+  expect(rule).toEqual({ width: "2px", ink: true });
+  await expect(head).toContainText(`${await center.locator("[data-line]").count()} offen`);
+  const lastKind = (await region(within, "Aldi").getByRole("region").last().boundingBox())!;
+  const gap = (await head.boundingBox())!.y - (lastKind.y + lastKind.height);
+  expect(gap).toBeGreaterThanOrEqual(28);
+}
+
+test("a note for two supermarkets breaks clearly between them, on the note and in the shop", async ({
+  page,
+}) => {
+  // The eggs are bought at the E-Center, everything else at Aldi.
+  await useSupermarkets(["Aldi", "E-Center"], { "E-Center": ["Eier"] });
+  await page.reload();
+  await expect(region(sheet(page, MONDAY), "Aldi")).toContainText("Weintrauben");
+  await expectShopBreak(sheet(page, MONDAY), 2);
+  await expectShopBreak(await openShop(page), 3);
 });
