@@ -233,33 +233,56 @@ test("the week becomes a note for every errand, to pick up and work through @web
   }
 });
 
-test("a note moved past a meal buys what that meal needs on the last note in time", async ({
-  page,
-}) => {
-  test.skip(onPhone(page), "an iPad or a laptop");
-  // A cold supper on Monday with a cucumber: bought at Saturday's market before the week.
+/**
+ * A cold supper on Monday with a cucumber, bought at Saturday's market before the week, and
+ * that market asked to be done on Tuesday instead: the cucumber would come a day late.
+ */
+async function marketOnTuesday(page: Page) {
   await page.goto(`/woche?w=${WEEK}`);
   await choose(page, "Montag Abend");
   await page.getByRole("button", { name: "Vesper" }).click();
   await page.getByRole("link", { name: "Montag Abend: Lebensmittel" }).click();
   await page.getByRole("button", { name: "Gurke hinzufügen" }).click();
   await expect(page.getByRole("button", { name: "Gurke entfernen" })).toBeVisible();
-
-  // The market on Tuesday instead: the cucumber would come a day late. Asked, the
-  // household buys it on Monday's supermarket note and the rest of the market on Tuesday.
   await page.goto(`/einkauf?w=${WEEK}`);
   await tile(page, MARKET).click();
   await page.getByText("An einem anderen Tag einkaufen").click();
   await page.getByRole("button", { name: "Einkauf verlegen auf Dienstag, 2. März" }).click();
-  const tuesday = page.getByRole("dialog", { name: "Einkauf am Di 2." });
-  await expect(tuesday).toContainText(
+  const asked = page.getByRole("dialog", { name: "Einkauf am Di 2." });
+  await expect(asked).toContainText(
     "Gurke wird am Montag gebraucht. Wirklich erst am Di 2. kaufen?",
   );
-  await tuesday.getByRole("button", { name: /^Diese am Mo 1\. kaufen \(Zettel / }).click();
-  await expect(tuesday).toHaveCount(0);
+  return asked;
+}
+
+const MARKET_ON_TUESDAY = "Markt, Dienstag, 2. März";
+
+test("a note moved past a meal with Ja buys that meal's things on the new day", async ({
+  page,
+}) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
+  const asked = await marketOnTuesday(page);
+  await asked.getByRole("button", { name: "Ja, alles am Di 2." }).click();
+  await expect(asked).toHaveCount(0);
+  // Bought on Tuesday morning, as the household said: not on Monday's note.
+  await page.goto(`/einkauf?w=${WEEK}`);
+  await expect(tile(page, MARKET)).toHaveCount(0);
+  await expect(tile(page, MARKET_ON_TUESDAY)).toContainText("Gurke");
+  await expect(tile(page, MONDAY).filter({ hasText: "Gurke" })).toHaveCount(0);
+});
+
+test("a note moved past a meal buys what that meal needs on the last note in time", async ({
+  page,
+}) => {
+  test.skip(onPhone(page), "an iPad or a laptop");
+  const asked = await marketOnTuesday(page);
+  await asked.getByRole("button", { name: /^Diese am Mo 1\. kaufen \(Zettel / }).click();
+  await expect(asked).toHaveCount(0);
+  // The cucumber on Monday's supermarket note, the rest of the market on Tuesday.
   await page.goto(`/einkauf?w=${WEEK}`);
   await expect(tile(page, MARKET)).toHaveCount(0);
   await expect(tile(page, MONDAY)).toContainText("Gurke");
+  await expect(tile(page, MARKET_ON_TUESDAY).filter({ hasText: "Gurke" })).toHaveCount(0);
 });
 
 test("a meal planned after the shopping leaves the errand done @webkit", async ({ page }) => {
