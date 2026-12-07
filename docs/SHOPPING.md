@@ -83,7 +83,13 @@ specification of the receipt upload (not built yet).
   Di 27. Supermarkt" with "Dort mitkaufen" under the lines was taken out: the household did
   not need it (October 2026). The arrow of a line moves it.
 - The household's word is shown, not the recipe's (Karotten for Möhren). Synonyms map to one
-  catalog ingredient. One piece takes the singular when the catalog lists it among the other
+  catalog ingredient. The exception is a recipe line that keeps its own name, which a line
+  merged into another ingredient does ([RECIPES.md](RECIPES.md#duplicate-ingredients)): a
+  line all of whose recipes use that same name goes by it ("Kapstachelbeeren", merged into
+  Physalis, when only that recipe asks for them); where recipes name it differently, the line
+  goes by the catalog's name and the opened line says the recipe's name beside its meal
+  ("Di Abend: Bollywood-Becher („Kapstachelbeeren“)"). Merged, the recipe had read "Physalis"
+  on the note (7 December 2026). Such a name has no singular of its own. One piece takes the singular when the catalog lists it among the other
   names: "1 Zitrone", and "1x Apfel" for "Äpfel" (it read "1x Äpfel" until November 2026).
   A name the catalog does not know keeps the form it was printed in: no plural is guessed,
   "Käse" would become "Käsen". What is bought often in pieces belongs in the catalog with

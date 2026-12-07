@@ -473,7 +473,9 @@ after.
   The favourite is the same heart as on a card, next to its title, and a pen next to
   "Zutaten" opens the form to change it ("Rezept ändern"). Under its facts it says when it
   was last cooked (`lastCooked`: the latest meal before today it was on, from the whole plan
-  history), or "Noch nie gekocht". Its ingredients stand in the order the cookbook prints
+  history), or "Noch nie gekocht". A line names its product as the catalog does, or by its
+  own name where it keeps one ([Duplicate ingredients](#duplicate-ingredients)). Its
+  ingredients stand in the order the cookbook prints
   them: `recipe_ingredient.position`, written in reading order by every way a recipe is
   saved. A recipe on the plan of the week the household is in (`currentWeeks`: the running
   week, from Thursday on also the coming one), as a meal or as an extra, says "Eingeplant"
@@ -547,3 +549,37 @@ after.
   recipe, carries over favourite, wish, the household's own tags and a missing category,
   marks the duplicate's import job as discarded and deletes the duplicate. "Beide behalten"
   is stored in `recipe_pair_kept`.
+
+## Duplicate ingredients
+
+- The catalog had many ingredients that are one product under two names (7 December 2026,
+  1,366 ingredients): spelling ("Samabal Oelek", "Tunfischfilet"), a recipe's "A oder B" that
+  became an ingredient ("Weiß- oder Rotweinessig"), or two names ("Kapstachelbeeren" and
+  "Physalis", "Schweinelende" and "Schweinefilet"). Each appeared in the Vorrat and on the
+  notes as two things. Spelling alone found three of them (`spellingCandidates`), so the
+  groups were read by hand and listed in `scripts/ingredient-merges.ts`, by kind; only real
+  duplicates are combined, never neighbours such as Gouda and Bergkäse, fresh Jalapeños and
+  the rings from the jar, or Sardinen and Ölsardinen.
+- What a recipe says stays: a recipe line keeps its own name for the product
+  (`recipe_ingredient.name`) where it differs from the catalog's, and the recipe page, the
+  cooking view, the recipe stack and the shopping note show it instead
+  ([SHOPPING.md](SHOPPING.md#lines-and-amounts) for the note). Saved in the form, a line
+  keeps its own name while the name is left as it was (`readReview`); changed, it goes by
+  what was typed. New imports and typed recipes set none: they go by the catalog's word as
+  before.
+- `npm run library:merge-ingredients -- "<name>"` lists the groups with the recipes that use
+  each ingredient, the Vorrat marks, the shops, what else points at them, and the amounts
+  the kept ingredient cannot add up (those stay a line of their own on the note, as they did
+  as two ingredients). `--groups 1-72,74` shows only those, and with `--apply` merges them,
+  after a backup of the same day. Each ingredient is merged in one transaction by
+  `merge_ingredient` (migration `20261207000100_ingredient_own_name.sql`, for the secret key
+  only): recipe lines, foods of meals, receipts, proposals, "whole of" links, the keys of
+  ticks and notes on shopping notes (the kept ingredient's tick wins where a note had both)
+  and shop choices (their counts add up) point at the kept ingredient, which takes the
+  merged one's names as other names, so imports keep mapping them, and its weights for
+  units it had none for (`mergedGramsPer`).
+- The kept ingredient is in the Vorrat as the one the most recipes use is, the kept one on a
+  tie (`mergedPantry`); a group can say otherwise (`pantry`).
+- A part of what is bought whole is merged into it only where none of its lines counts
+  pieces: "4 Chicoréeblätter" in pieces would buy four heads of Chicorée, and
+  "Krustenbrotscheiben" in pieces whole loaves.
