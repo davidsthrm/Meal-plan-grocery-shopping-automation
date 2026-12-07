@@ -197,24 +197,41 @@ test("a meal at grandma's or one that is ordered asks for no recipe", async ({ p
   );
   await backToWeek(page);
   await expect(meal(page, "Dienstag Mittag")).toContainText("Oma Heidrun");
-  await expect(meal(page, "Dienstag Mittag")).not.toContainText("Noch kein Rezept dazu");
+  await expect(meal(page, "Dienstag Mittag")).not.toContainText("Noch kein Rezept vorhanden");
+  // Complete: the meal is filled in the green's pastel.
+  await expect(meal(page, "Dienstag Mittag")).toHaveClass(/meal-complete/);
   // Typed in, it is the same meal.
   await choose(page, "Mittwoch Mittag");
   await writeDown(page, "oma heidrun");
   await expect(meal(page, "Mittwoch Mittag")).toContainText("Oma Heidrun");
-  await expect(meal(page, "Mittwoch Mittag")).not.toContainText("Noch kein Rezept dazu");
+  await expect(meal(page, "Mittwoch Mittag")).not.toContainText("Noch kein Rezept vorhanden");
 
-  // Anything else that needs no recipe says so once.
+  // Anything else that needs no recipe says so once, in the amber, with "+ Rezept" in the
+  // meal itself, above its pen: a tap on it adds the recipe.
   await choose(page, "Donnerstag Abend");
   await writeDown(page, "Pizza bestellen");
-  await expect(meal(page, "Donnerstag Abend")).toContainText("Noch kein Rezept dazu");
+  await expect(meal(page, "Donnerstag Abend")).toContainText("Noch kein Rezept vorhanden");
+  await expect(meal(page, "Donnerstag Abend")).toHaveClass(/meal-no-recipe/);
+  await meal(page, "Donnerstag Abend")
+    .getByRole("link", { name: "Donnerstag Abend: Rezept hinzufügen" })
+    .click();
+  await expect(page).toHaveURL(/\/rezepte\/hinzufuegen\?d=2027-03-04&m=dinner/);
+  await expect(page.getByRole("heading", { name: "Pizza bestellen" })).toBeVisible();
+  // Einkauf says it above the notes: its ingredients are on none.
+  await page.goto("/einkauf?w=2027-03-01");
+  await expect(page.getByText("Ohne Rezept, Zutaten fehlen:")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Donnerstag Abend: Rezept hinzufügen" }),
+  ).toHaveAttribute("href", "/rezepte/hinzufuegen?d=2027-03-04&m=dinner");
+  await page.goto("/woche?w=2027-03-01");
   await (
     await openPen(page, "Donnerstag Abend")
   )
     .getByRole("button", { name: "Donnerstag Abend: braucht kein Rezept" })
     .click();
   await expect(meal(page, "Donnerstag Abend")).toContainText("Pizza bestellen");
-  await expect(meal(page, "Donnerstag Abend")).not.toContainText("Noch kein Rezept dazu");
+  await expect(meal(page, "Donnerstag Abend")).not.toContainText("Noch kein Rezept vorhanden");
+  await expect(meal(page, "Donnerstag Abend")).toHaveClass(/meal-complete/);
 });
 
 test("the household sets its shopping days, and the notes follow", async ({ page }) => {

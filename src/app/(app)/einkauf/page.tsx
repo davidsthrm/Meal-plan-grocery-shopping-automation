@@ -19,9 +19,12 @@ import {
   weekRange,
   type IsoDate,
   hasWeekBefore,
+  weekdayLong,
+  weekdayShort,
   weekShown,
 } from "@/domain/dates";
 import { familyName } from "@/domain/family";
+import { byDayAndMeal, needsRecipe } from "@/domain/plan";
 import { groupAtHome, type AtHomeGroup } from "@/domain/shopping-list/at-home";
 import { ROLL_ON_FROM } from "@/domain/shopping-list/roll-on";
 import { marketsOfNote, namesText } from "@/domain/shopping-list/supermarkets";
@@ -36,6 +39,8 @@ import {
 } from "@/domain/shopping-list/week-notes";
 import { noteName, PLACE_NAME, whenText } from "@/lib/list-text";
 import { hasErrandFrom, pagesForTheShop } from "@/lib/offline-pages";
+import { addRecipeFor } from "@/lib/origin";
+import { MEAL_NAME } from "@/lib/plan-text";
 import { printRules } from "@/lib/note-paper";
 import { momentNow, today } from "@/lib/today";
 import { TICKS_WAITING_COOKIE } from "@/lib/tick-sync";
@@ -107,10 +112,12 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
       first[0].supermarkets,
     ));
   const [
-    { notes, atHome, index, members, supermarkets, readAt, choices, history },
+    { notes, atHome, index, members, supermarkets, readAt, choices, history, slots },
     noted,
     runningNotes,
   ] = rolled ? await read() : first;
+  // Typed meals without a recipe: their ingredients are on no note.
+  const withoutRecipe = slots.filter(needsRecipe).sort(byDayAndMeal);
   // The notes of the running week are kept on the device for the shop, and the next errand
   // with them when it lies in the week after. From Saturday on the week ahead keeps today's
   // notes of the running week with its own.
@@ -261,6 +268,30 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
           </Link>
         </nav>
       </div>
+
+      {/* Said once above the notes, on a phone and beside the open note alike, so that nobody
+          takes the list for complete (7 December 2026). */}
+      {withoutRecipe.length > 0 && (
+        <p
+          className={`recipe-missing mt-3 ${picked ? "max-lg:hidden" : ""} ${shown ? "print:hidden" : ""}`}
+        >
+          <span>
+            <span aria-hidden>⚠ </span>Ohne Rezept, Zutaten fehlen:
+          </span>
+          {withoutRecipe.map((slot) => (
+            <span key={slot.id} className="inline-flex items-center gap-1.5">
+              {slot.label} ({weekdayShort(slot.date)})
+              <Link
+                href={addRecipeFor(slot.date, slot.meal)}
+                className="recipe-add"
+                aria-label={`${weekdayLong(slot.date)} ${MEAL_NAME[slot.meal]}: Rezept hinzufügen`}
+              >
+                + Rezept
+              </Link>
+            </span>
+          ))}
+        </p>
+      )}
 
       <div className={shown ? "panes" : undefined}>
         {/* The notes of the week: tiles, or on a wide screen rows beside the open one. */}
