@@ -564,11 +564,13 @@ summary,
   }
   /*
    * A row taller than one line (a typed meal's warning and "+ Rezept" under it) keeps "Abend"
-   * on the line of its dish and the pen at its top: centred, both stood in the middle of the
-   * amber (7 December 2026).
+   * on the line of its dish and the pen at its top, with room above and below inside the
+   * amber: centred, both stood in its middle, and "+ Rezept" reached past its edge (7
+   * December 2026).
    */
   .week-line-meal.meal-no-recipe {
     align-items: baseline;
+    padding-block: 0.6rem;
   }
   .week-line-meal.meal-no-recipe > :last-child {
     align-self: start;
