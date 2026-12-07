@@ -213,9 +213,7 @@ The paper metaphors in motion:
   fades.
 - A meal's pane on an iPad and a laptop (`ActionSheet` as a `pane`, `.action-sheet[data-pane]`,
   [PLANNING.md](PLANNING.md#the-meals-pane)) stands at the right edge, `--pane-width` (21rem)
-  wide, from the week's top edge down to the screen's foot, higher where its rows need the
-  room (below the week's top a laptop's screen left it 480px), or from the screen's top once
-  the page is scrolled past it; a hairline and a rounded corner at its top left, a soft shadow
+  wide, from the screen's top to its foot, whatever it holds; a hairline and a rounded corner at its top left, a soft shadow
   towards the page. It comes in from the right in 260ms on `--ease-drawer` and goes back
   there in 200ms; asked for less motion, it fades. It is a dialog that is not modal: nothing
   is dimmed and the page stays in use. Only the week makes room for it (`.week-sheet` ends

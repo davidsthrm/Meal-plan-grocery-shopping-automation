@@ -129,8 +129,6 @@ export function MealPen({
           title={what}
           closeLabel="Fertig"
           pane={whole}
-          // The pane starts at the week's top: what is above it keeps its width.
-          anchor={whole ? button?.closest<HTMLElement>(".week-sheet") : undefined}
           still={open === "again"}
           onClose={() => {
             openMeal = null;

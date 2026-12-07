@@ -38,10 +38,11 @@ const TABLET = "(width >= 46rem) and (height >= 30rem)";
  * back closes it either way; inside it, Tab goes from row to row and stays there.
  *
  * As a `pane`, from the tablet width on it stands at the right edge of the screen instead,
- * from the top of its `anchor` down (higher where its rows need it), or from the screen's top
- * once the page is scrolled past it, and the page beside it stays in use: the week makes room for it (`.week-sheet`), so
- * that the meal it is about stays in sight, and another meal tapped takes its place in it
- * (30 November 2026). Escape, "Fertig" or a step back closes it.
+ * from its top to its foot, and the page beside it stays in use: the week makes room for it
+ * (`.week-sheet`), so that the meal it is about stays in sight, and another meal tapped takes
+ * its place in it (30 November 2026). Escape, "Fertig" or a step back closes it. It started at
+ * the week's top and climbed only where its rows needed the room, so a suggestion's pane was
+ * half as tall as the chooser it turned into (7 December 2026).
  */
 export function ActionSheet({
   title,
@@ -92,17 +93,9 @@ export function ActionSheet({
       if (beside) element.show();
       else element.showModal();
     }
-    if (!anchor) return;
+    if (!anchor || beside) return;
     const wide = window.matchMedia(TABLET);
     const place = () => {
-      if (beside) {
-        // From the week's top, or higher where its rows need the room, never past the
-        // screen's top: below the week's top a laptop's screen left it 480px.
-        const rows = (element.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
-        const top = Math.min(anchor.getBoundingClientRect().top, window.innerHeight - rows - 1);
-        element.style.top = `${Math.max(0, top)}px`;
-        return;
-      }
       if (!wide.matches) {
         delete element.dataset.atAnchor;
         element.style.top = element.style.left = element.style.transformOrigin = "";
