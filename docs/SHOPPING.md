@@ -287,8 +287,13 @@ specification of the receipt upload (not built yet).
   the new day (`withMovedErrands`), so what the plan adds later goes there, what keeps from
   there is bought there, and the note of its own day is gone. A moved errand reaches the
   meals it buys fresh for from its own day (`ShoppingTrip.reachFrom`): the market moved from
-  Saturday to Friday still buys Tuesday's carrots. The decisions on its lines
-  and what was typed onto it go along. Moving only the lines left the errand on Monday for
+  Saturday to Friday still buys Tuesday's carrots. An errand done later buys for the meals
+  of its own day on, also those before its new day (`boughtFrom`): Tuesday's errand done on
+  Wednesday with "Ja, alles am Mi 9." buys Wednesday lunch's Hack on Wednesday. Worked out
+  from Wednesday, the Hack went to Monday's note, from which it would not keep, though the
+  household had said Wednesday (found 7 December 2026). So what the plan adds later for a
+  meal between the two days goes on that errand too, as on its own day. The decisions on
+  its lines and what was typed onto it go along. Moving only the lines left the errand on Monday for
   the rules: milk for Sunday would not keep from Monday and got an errand of its own on
   Friday, though the family shopped on Tuesday (October 2026). Its lines are moved as well,
   for a note that is no standing errand (the bakery on a meal's day). Any note can be done on its own day by these rules: whole weeks on
