@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PLACES } from "@/domain/catalog";
 import { isIsoDate, mondayOf, planningWeek } from "@/domain/dates";
-import { noteToBuyOn, tooLateOn } from "@/domain/shopping-list/at-home";
+import { noteToBuyOn, strayLines, tooLateOn } from "@/domain/shopping-list/at-home";
 import { originsOf } from "@/domain/shopping-list/build";
 import { blocks, dayProblems, noteDays } from "@/domain/shopping-list/change-day";
 import { readDrugstoreEntry } from "@/domain/shopping-list/drugstore";
@@ -329,6 +329,17 @@ export async function changeNoteDay(form: FormData): Promise<void> {
     target,
   );
   await moveErrand(db, household, note.trip, input.day);
+  // Worked out with the errand on its new day, a note before the one chosen can draw a line
+  // the errand bought, and the move stored on the old day's list no longer finds it: stored
+  // again from where it lands (7 December 2026).
+  const chosen = [...earlier, ...rest.map((entry) => ({ line: entry, to: target }))];
+  const after = (await loadShoppingNotes(db, household, input.week)).notes.flatMap((each) =>
+    each.view.groups.flatMap((group) => group.lines).map((entry) => entry.line),
+  );
+  for (const { line: entry, to } of strayLines(chosen, after)) {
+    const landed = { date: entry.shoppingDate, place: entry.place };
+    await moveLines(db, household, [{ key: entry.key, origins: originsOf(entry, landed) }], to);
+  }
   goTo({ ...input, note: noteId(target) });
 }
 

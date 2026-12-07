@@ -155,6 +155,33 @@ export function tooLateOn(
   });
 }
 
+/**
+ * The lines of an errand moved to another day that the week, worked out with it there,
+ * puts on a note before the one chosen for them (`chosen`: each line of the note, with the
+ * note it was sent to). A move is stored by the note a line would be on by itself, and that
+ * changes with the errand: Wednesday lunch's Hack of Tuesday's errand, done on Wednesday
+ * with "Ja, alles", went to Monday's note ("later"), and its move stored on Tuesday's no
+ * longer found it (7 December 2026). Each `after` line whose parts all come from one chosen
+ * line, with that line's note: a line that holds what the note it lands on buys anyway is
+ * left there, as moving it would take that along.
+ */
+export function strayLines(
+  chosen: readonly { line: ShoppingLine; to: ShoppingTrip }[],
+  after: readonly ShoppingLine[],
+): { line: ShoppingLine; to: ShoppingTrip }[] {
+  const part = (contribution: ShoppingLine["contributions"][number]) =>
+    JSON.stringify(contribution.source);
+  return after.flatMap((line) => {
+    const from = chosen.find(({ line: was }) => {
+      const parts = new Set(was.contributions.map(part));
+      return line.contributions.every((each) => parts.has(part(each)));
+    });
+    return line.contributions.length > 0 && from && line.shoppingDate < from.to.date
+      ? [{ line, to: from.to }]
+      : [];
+  });
+}
+
 /** The first errand from `from` on that sells the line and is in time for its meal. */
 function errandInTime(
   line: ShoppingLine,
