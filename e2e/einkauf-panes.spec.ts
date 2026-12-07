@@ -207,6 +207,10 @@ test("a note done is one compact row under Erledigt, with its stamp", async ({ p
     .getByRole("dialog", { name: /noch offen$/ })
     .getByRole("button", { name: "Alles gekauft" })
     .click();
+  // Saved once the note says so: a reload before it lost the ticks.
+  await expect(sheet(page, MONDAY).getByRole("status").filter({ hasText: "Erledigt" })).toBeVisible(
+    { timeout: 20_000 },
+  );
   const done = page
     .getByRole("list", { name: "Erledigte Zettel" })
     .getByRole("link", { name: new RegExp(`^${MONDAY}: erledigt$`) });
