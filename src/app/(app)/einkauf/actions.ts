@@ -4,14 +4,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { PLACES } from "@/domain/catalog";
-import { isIsoDate, mondayOf } from "@/domain/dates";
-import { noteToBuyOn } from "@/domain/shopping-list/at-home";
+import { isIsoDate, mondayOf, planningWeek } from "@/domain/dates";
+import { noteToBuyOn, tooLateOn } from "@/domain/shopping-list/at-home";
 import { originsOf } from "@/domain/shopping-list/build";
 import { blocks, dayProblems, noteDays } from "@/domain/shopping-list/change-day";
 import { readDrugstoreEntry } from "@/domain/shopping-list/drugstore";
 import { isRest } from "@/domain/shopping-list/present";
 import { noteId, readNoteId, type ShoppingTrip } from "@/domain/shopping-list/trips";
-import { coversOf } from "@/domain/shopping-list/types";
+import { coversOf, type ShoppingLine } from "@/domain/shopping-list/types";
 import { daysToOpen } from "@/domain/shopping-list/week-notes";
 import { parseQuantity } from "@/domain/quantity";
 import { isUnit } from "@/domain/units";
@@ -271,12 +271,17 @@ export async function completeListNote(form: FormData): Promise<void> {
 
 /**
  * Does an errand on another day, earlier or later: every line of its note moves to the note
- * of that day at the same place. Refused when something on the note would be too late; that
- * something would not keep so long is only said. The page offers only the days that work,
- * and this checks it again.
+ * of that day at the same place. Refused only for a day that is over; that something would
+ * be too late or not keep so long is said, and asked about on the page. With `earlier`, what
+ * is needed before that day goes to the last other note still in time for it
+ * (`tooLateOn`), worked out here again, and the rest goes with the errand. A form without
+ * scripts moves it all.
  */
 export async function changeNoteDay(form: FormData): Promise<void> {
-  const input = read(place.extend({ day: z.string().refine(isIsoDate) }), form);
+  const input = read(
+    place.extend({ day: z.string().refine(isIsoDate), earlier: z.enum(["1"]).optional() }),
+    form,
+  );
   const household = await requireHousehold();
   const db = await createSessionClient();
   const { notes, index } = await loadShoppingNotes(db, household, input.week);
@@ -291,12 +296,36 @@ export async function changeNoteDay(form: FormData): Promise<void> {
   ) {
     goTo(input);
   }
+  // What is needed before that day, asked about on the page: worked out here again, from the
+  // notes the page offers, those still to shop of the week and of the running week where the
+  // page reads it too (from Saturday on).
+  let earlier: { line: ShoppingLine; to: ShoppingTrip }[] = [];
+  if (input.earlier) {
+    const running = mondayOf(now);
+    const more =
+      input.week === planningWeek(now) && input.week !== running
+        ? (await loadShoppingNotes(db, household, running)).notes
+        : [];
+    const open = [...more, ...notes].filter((each) => each.completed === null);
+    earlier = tooLateOn(
+      lines,
+      note.trip,
+      target,
+      open.map((each) => each.trip),
+      now,
+      index,
+    ).flatMap(({ line: entry, to }) => (to ? [{ line: entry, to }] : []));
+  }
+  for (const { line: entry, to } of earlier) {
+    await moveLines(db, household, [{ key: entry.key, origins: originsOf(entry, note.trip) }], to);
+  }
+  const rest = lines.filter((entry) => !earlier.some((each) => each.line === entry));
   // The lines go, and so does the errand: what the plan needs later is bought on the new day
   // by itself, and what keeps from there, such as milk for Sunday, needs no errand of its own.
   await moveLines(
     db,
     household,
-    lines.map((entry) => ({ key: entry.key, origins: originsOf(entry, note.trip) })),
+    rest.map((entry) => ({ key: entry.key, origins: originsOf(entry, note.trip) })),
     target,
   );
   await moveErrand(db, household, note.trip, input.day);

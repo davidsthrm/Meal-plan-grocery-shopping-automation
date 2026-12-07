@@ -1,6 +1,6 @@
 import { normalizeName, type AisleGroup, type CatalogIndex } from "../catalog";
 import { addDays, type IsoDate } from "../dates";
-import { lineWindow, windowProblems } from "./change-day";
+import { lineWindow, windowProblems, type DayProblem } from "./change-day";
 import { canMoveTo } from "./decisions";
 import { isRest, type ViewLine } from "./present";
 import { placeSells } from "./shop-choice";
@@ -124,6 +124,35 @@ export function lastNoteInTime(
       .sort((a, b) => a.date.localeCompare(b.date) || own(a) - own(b))
       .at(-1) ?? null
   );
+}
+
+/** A line of an errand that would be too late on another day, and where it can go instead. */
+export interface TooLate {
+  line: ShoppingLine;
+  problem: Extract<DayProblem, { kind: "too-late" }>;
+  /** The last other note still in time that sells it (`lastNoteInTime`), or none. */
+  to: ShoppingTrip | null;
+}
+
+/**
+ * What of an errand moved to `target` ("An einem anderen Tag einkaufen") is needed before
+ * that day, each with the last other note in time for it. A line bought shortly before its
+ * meal anyway is not asked about, as `dayProblems` leaves it.
+ */
+export function tooLateOn(
+  lines: readonly ShoppingLine[],
+  from: ShoppingTrip,
+  target: ShoppingTrip,
+  notes: readonly ShoppingTrip[],
+  today: IsoDate,
+  index: CatalogIndex,
+): TooLate[] {
+  const others = notes.filter((note) => noteId(note) !== noteId(from));
+  return lines.flatMap((line) => {
+    const [problem] = windowProblems(lineWindow(line, index), target, "skip");
+    if (problem?.kind !== "too-late") return [];
+    return [{ line, problem, to: lastNoteInTime(line, from, others, today, index) }];
+  });
 }
 
 /** The first errand from `from` on that sells the line and is in time for its meal. */

@@ -23,7 +23,7 @@ import {
 } from "@/components/ticks";
 import type { AisleGroup, CatalogIndex, Shop } from "@/domain/catalog";
 import { addDays, type IsoDate } from "@/domain/dates";
-import { lastNoteInTime, noteAfter } from "@/domain/shopping-list/at-home";
+import { lastNoteInTime, noteAfter, tooLateOn, type TooLate } from "@/domain/shopping-list/at-home";
 import { blocks, dayProblems, lineWindow, noteDays } from "@/domain/shopping-list/change-day";
 import { decisionOf, plannedOf } from "@/domain/shopping-list/decisions";
 import { DRUGSTORE_ITEMS, FOR_WHOM_MAX, QUANTITY_MAX } from "@/domain/shopping-list/drugstore";
@@ -56,16 +56,12 @@ import {
   PLACE_NAME,
   problemText,
   sourceText,
+  whenNeeded,
   whenText,
 } from "@/lib/list-text";
 import { chosenShop, type NoteList } from "@/server/shopping/list";
-import {
-  addDrugstoreEntry,
-  addListEntry,
-  changeNoteDay,
-  markAtHome,
-  putAwayListNote,
-} from "./actions";
+import { addDrugstoreEntry, addListEntry, markAtHome, putAwayListNote } from "./actions";
+import { NoteDay, type LateAsk } from "./note-day";
 
 /** The heading every note has: where, and when. */
 export function NoteHead({
@@ -231,14 +227,18 @@ export function NoteSheet({
     .sort((a, b) => a.sortOrder - b.sortOrder)
     .map(({ id, name }) => ({ id, name }));
   // The errand on another day, earlier or later: which days work, which would leave
-  // something too long before its meal (said, not stopped), and why the others do not.
+  // something too long before its meal (said, not stopped), which come after something is
+  // needed (said, and asked about when tapped), and why the others do not.
   const lines = view.groups.flatMap((group) => group.lines).map((entry) => entry.line);
   const days = noteDays(trip.date, now).map((day) => {
-    const problems = dayProblems(lines, { date: day, place: trip.place }, now, index);
+    const target = { date: day, place: trip.place };
+    const problems = dayProblems(lines, target, now, index);
+    const late = tooLateOn(lines, trip, target, errands, now, index);
     return {
       day,
       blocked: problems.filter(blocks),
       warned: problems.filter((problem) => !blocks(problem)),
+      ask: late.length > 0 ? lateAsk(late, day, choices) : null,
     };
   });
   // A supermarket note has a section per supermarket where the household moved something
@@ -467,17 +467,20 @@ export function NoteSheet({
                 >
                   {days
                     .filter((option) => option.blocked.length === 0)
-                    .map(({ day }) => (
-                      <form key={day} action={changeNoteDay}>
-                        <Where week={week} note={note.id} />
-                        <input type="hidden" name="day" value={day} />
-                        <SubmitButton
-                          className="chip"
-                          label={`Einkauf verlegen auf ${dayTitle({ date: day })}`}
-                        >
-                          {dayWord(day, now)}
-                        </SubmitButton>
-                      </form>
+                    .map(({ day, ask }) => (
+                      <NoteDay
+                        key={day}
+                        fields={
+                          <>
+                            <Where week={week} note={note.id} />
+                            <input type="hidden" name="day" value={day} />
+                          </>
+                        }
+                        label={`Einkauf verlegen auf ${dayTitle({ date: day })}`}
+                        ask={ask}
+                      >
+                        {dayWord(day, now)}
+                      </NoteDay>
                     ))}
                 </div>
                 <ul className="mt-2 space-y-1 text-sm text-muted">
@@ -513,6 +516,50 @@ export function NoteSheet({
 function moreText(count: number): string {
   if (count < 2) return "";
   return ` Dasselbe gilt für ${count - 1} ${count === 2 ? "weitere Zeile" : "weitere Zeilen"}.`;
+}
+
+/**
+ * What a day asks where something on the note is needed before it: all on that day, or what
+ * is needed earlier on the last note still in time for each (`tooLateOn`). Decided on 7
+ * December 2026: the household sometimes buys on the meal's morning, and is asked instead
+ * of refused.
+ */
+function lateAsk(late: readonly TooLate[], day: IsoDate, choices: readonly ShopChoice[]): LateAsk {
+  const names = late.map(({ line }) => line.label);
+  const first = [...late].sort(
+    (a, b) =>
+      a.problem.neededOn.localeCompare(b.problem.neededOn) ||
+      Number(b.problem.lunch) - Number(a.problem.lunch),
+  )[0].problem;
+  const once = late.every(({ problem }) => whenNeeded(problem) === whenNeeded(first));
+  const on = dayName(day);
+  // The note by the shop it is bought at: the main supermarket for the supermarket's.
+  const shop = (to: ShoppingTrip) =>
+    choices.find((choice) => choice.place === to.place)?.name ?? PLACE_NAME[to.place];
+  const going = late.flatMap(({ line, to }) => (to ? [{ line, to }] : []));
+  const targets = [...new Set(going.map(({ to }) => noteId(to)))];
+  const one = targets.length === 1 ? going[0].to : null;
+  return {
+    title: `Einkauf am ${on}`,
+    question: `${names.join(", ")} ${names.length === 1 ? "wird" : "werden"} ${once ? "am" : "ab"} ${whenNeeded(first)} gebraucht. Wirklich erst am ${on} kaufen?`,
+    yes: `Ja, alles am ${on}`,
+    earlier:
+      going.length === 0
+        ? null
+        : one
+          ? `Diese am ${dayName(one.date)} kaufen (Zettel ${shop(one)}), den Rest am ${on}`
+          : `Diese früher kaufen, den Rest am ${on}`,
+    lines:
+      going.length === 0
+        ? ["Kein Zettel davor ist noch rechtzeitig."]
+        : one && going.length === late.length
+          ? []
+          : late.map(({ line, to }) =>
+              to
+                ? `${line.label}: am ${dayName(to.date)}, Zettel ${shop(to)}`
+                : `${line.label}: kein Zettel davor, bleibt dabei`,
+            ),
+  };
 }
 
 /** "Heute", "Morgen", or the day: a chip for doing the errand on another day. */
