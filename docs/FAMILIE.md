@@ -44,6 +44,10 @@ wieder mit Netz.
 
 - Was einer plant oder abhakt, sehen alle anderen gleich mit.
 - Was zu Hause ausgeht, kommt auf den **Merkzettel** (oben, der gelbe Zettel).
+- Haben wir noch? Der **Mülleimer** an einer Zeile streicht sie nur für diese Woche; sie
+  steht dann unter „Haben wir schon“, mit „Doch kaufen“. Was immer im Haus ist (Salz, Öl),
+  setzt du mit dem **Stift** auf **„Immer im Vorrat“**: dann steht es jede Woche als
+  vorhanden da.
 - **„Einkauf erledigt“** fragt, wenn noch etwas offen ist: **„Alles gekauft“**, oder
   **„Nicht bekommen“**, dann kommt, was fehlte, auf den nächsten Einkauf.
 - Ein neues Rezept aus dem Kochbuch fotografierst du unter **Rezepte** mit **„+ Rezept“**.

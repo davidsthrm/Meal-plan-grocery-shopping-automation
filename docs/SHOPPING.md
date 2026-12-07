@@ -431,10 +431,10 @@ specification of the receipt upload (not built yet).
   (`lineWindow`, `windowProblems`), and stops nothing. It starts on the note's own day, or
   on today where that is over (`moveStartDay`): started on a day that was over, the server
   refused the move and the Wiener stayed at the butcher. The arrow is the one way to move a
-  line, and the shelf the one way to say it is at home: "Lieber woanders kaufen" and "Bei
-  EDEKA kaufen" in the opened line said the same once more (October 2026). An opened line
-  says only what it is for: its Menge, Notiz and Gehört zu, four forms on every line, became
-  the one sheet of the pen (November 2026).
+  line, and the bin on a food note the one way to say it is at home this week: "Lieber
+  woanders kaufen" and "Bei EDEKA kaufen" in the opened line said the same once more
+  (October 2026). An opened line says only what it is for: its Menge, Notiz and Gehört zu,
+  four forms on every line, became the one sheet of the pen (November 2026).
 - A line moved to another shop while its day was left as the form started asks first where
   that shop has a note of its own on another day (`notesNearby`): "Aldi hat schon einen
   Zettel am Mi 2.", with "Auf den Zettel vom Mi 2." and "Neuer Zettel am Sa 5.". It offers
@@ -446,6 +446,13 @@ specification of the receipt upload (not built yet).
 
 ## At home ("Haben wir schon")
 
+- Two things are told apart: a line still at home this week, and a thing always at home.
+  The bin on a food note's line says the first (`markAtHome`, `shopping_line_state.at_home`,
+  for that note only); the line's pen says the second ("Immer im Vorrat", below). Decided 7
+  December 2026: the shelf read as Vorrat, a lasting setting, so a line the household still
+  had at home seemed learned for good; the bin says "not this week", and the lasting Vorrat
+  is one deliberate step in the pen. The household had struck Gouda with the shelf, thought
+  the app had learned it, and the next week there was no Gouda at home.
 - What is needed and at home is one list for the whole week, under the notes ("Haben wir
   schon"), not one per note: each thing once, by kind of grocery, without the note it would
   be on (`groupAtHome`). "Doch kaufen" puts every line it stands for back on its note while
@@ -460,6 +467,14 @@ specification of the receipt upload (not built yet).
   grocery (`pantryByAisle`), with a search that follows while typing through the whole
   catalog (`searchCatalog`), to take each out or put it in with one tap. The household found
   the 180 staples as chips on the settings page unstructured.
+- The pen of a line on a food note puts its ingredient in the Vorrat as well, for a line the
+  catalog knows: a row under "Speichern", "Immer im Vorrat" with "jede Woche als vorhanden"
+  in small, or "Im Vorrat" with "Nicht mehr im Vorrat" for a staple (`markStaple`, through
+  `storePantryStaple`, as on the Vorrat page). It goes at once, not with "Speichern", and the
+  sheet closes. A line of the plan for it then stands under "Haben wir schon" this week and
+  the weeks after (`defaultAtHome`), unless the household said otherwise of that line on
+  that note ("Doch kaufen"). Not on the drugstore's note, nor for a typed line the catalog
+  does not know.
 
 ## Free entries
 
@@ -593,11 +608,11 @@ specification of the receipt upload (not built yet).
   2026): it goes where "Doch kaufen" sends a line ([At home](#at-home-haben-wir-schon),
   `noteToBuyOn`, `placeRests`), the next errand from today on that sells it and is in time
   for its meal, else the supermarket today. As the days go by it goes along to the next
-  such errand, until it is ticked, removed or put on the shelf, and then stays on the note
+  such errand, until it is ticked, removed or struck with the bin, and then stays on the note
   where that was. It stays on its own note where it was decided there before its day was
   over, and where all its meals are past. What cannot be taken from what was bought (bought
   by the piece and needed in grams, bought without an amount) is open whole. An amount
-  written by hand stays as it is. The rest is ticked, removed or put on the shelf by itself
+  written by hand stays as it is. The rest is ticked, removed or struck with the bin by itself
   (its key is the line's with "+250g", and away from its own note also that note's,
   "~2026-11-30.supermarket"), is at home where its line is, and has no arrow: a move is
   stored for the parts of planned lines and applied before they are summed, and a rest is
@@ -639,21 +654,26 @@ The service worker, kept pages and forms without a connection: see [ARCHITECTURE
   every key, "1,5" kg became 15 (audit, 24 November 2026). On a note it changes how much is to be
   bought and the note beside it, in one sheet saved with "Speichern" (Menge, Notiz, and
   "Gehört zu" for a typed line the catalog does not know; not on the drugstore's note,
-  whose sections come from what was written), and needs a connection like every form but
+  whose sections come from what was written), with "Immer im Vorrat" under it for a line
+  the catalog knows ([At home](#at-home-haben-wir-schon)), and needs a connection like every form but
   a tick. There it opened the shop's sheet and bought the line: what was bought is said in
   "Jetzt einkaufen" only (David, 21 November 2026). A swipe to the right buys, to the left
   removes. A finger held still opens nothing, and lifted it is a tap: a held row opened the
   same actions as a menu until 29 November 2026, and the three signs beside the row do that
-  job. On a note, planned and looked over before the shop, the shelf
-  takes the bin's place ("Haben wir schon", `ShelfIcon`, a shelf with a box on each board,
-  lighter since the audit of 24 November 2026; the `markAtHome` form, so it works
-  before any script): a swipe to the left says the same, on a calm grey instead
-  of the warning red. Only a line written by hand can still be removed there, from its pen's
-  sheet ("Entfernen" under "Speichern"), for a slip of the pen; the drugstore's note, which has no "Haben wir schon", keeps
-  the bin. The household found the bin there meant "not bought", which is decided in the
-  shop (October 2026). Each decision can be taken back for five seconds from the bar
-  at the foot ("Widerrufen"): also "Haben wir schon" ("Salz: haben wir schon", put back on
-  the note), a swipe to the right ("Kartoffeln gekauft"), and
+  job. On a food note, planned and looked over before the shop, the bin does not remove: it
+  says the line is still at home, for this note and week only (`TrashIcon`, named
+  "<Zutat>: haben wir noch, nur diese Woche"; the `markAtHome` form, so it works before any
+  script), and the line goes to "Haben wir schon" under the notes, with "Doch kaufen". A
+  swipe to the left says the same ("Haben wir noch"), on a calm grey instead of the warning
+  red. From October 2026 to 7 December 2026 a shelf stood there instead ("Haben wir schon",
+  `ShelfIcon`): the household found a bin that removed meant "not bought", which is decided
+  in the shop (October 2026); but the shelf read as Vorrat, a lasting setting ([At
+  home](#at-home-haben-wir-schon)). Only a line written by hand can still be removed there,
+  from its pen's sheet ("Entfernen" under "Speichern"), for a slip of the pen; on the
+  drugstore's note, which has no "Haben wir schon", the bin removes. Each decision can be
+  taken back for five seconds from the bar at the foot ("Widerrufen"): also the bin on a
+  food note ("Salz gestrichen", put back on the note), a swipe to the right ("Kartoffeln
+  gekauft"), and
   "Einkauf erledigt", which opens exactly the lines it decided ("7 Einträge als gekauft");
   only the box is a quiet tick. A line put on the shelf was gone from the note, and "Einkauf
   erledigt" ticked a whole note for good (audit, 24 November 2026). On the note "Einkauf
