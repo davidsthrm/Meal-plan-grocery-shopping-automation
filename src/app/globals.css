@@ -4220,6 +4220,23 @@ summary,
     gap: 0.5rem;
     padding: 0.7rem 0.85rem;
   }
+  /*
+   * Its search on a line of its own, and the filter's words two by two below it, in equal
+   * halves: in the pane's 21rem they went on beside the field in three ragged lines, "Mehr"
+   * alone in the last (picked from drafts on 7 December 2026).
+   */
+  .chooser-pane form > label {
+    flex-basis: 100%;
+  }
+  .chooser-pane form .filter-word {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+  }
+  .chooser-pane form .filter-word-head {
+    width: 100%;
+    max-width: none;
+    justify-content: space-between;
+  }
   .chooser-done {
     display: flex;
     align-items: center;

@@ -283,7 +283,10 @@ after.
     cut short when long) and looks on; "Mehr" reads "Mehr · 2". So there is no row of chips
     above the list there, and "Zurücksetzen" stands at the end of the words while anything
     is on. The row goes on in a second line where the words do not fit beside the field,
-    which keeps 13rem at least.
+    which keeps 13rem at least. In a meal's pane the field has a line of its own and the
+    words stand two by two below it, in equal halves (`.chooser-pane`): in its 21rem they
+    went on beside the field in three ragged lines, "Mehr" alone in the last (picked from
+    drafts on 7 December 2026).
   - On a phone "Filter" stays in the search row (its sign, the word where there is room, how
     many are on) and opens one sheet from the foot (`ActionSheet`, so it is pulled down,
     closed by a tap beside it and by a step back like every sheet): the switches of
