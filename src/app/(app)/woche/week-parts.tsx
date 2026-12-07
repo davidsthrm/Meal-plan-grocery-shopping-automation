@@ -2,10 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { addDays, dayAndMonth, mondayOf, weekdayLong, type IsoDate } from "@/domain/dates";
 import type { RecipeSummary } from "@/domain/library/summary";
-import { cookedServings, mealsOf, type Meal, type PlanSlot } from "@/domain/plan";
+import { cookedServings, mealsOf, needsRecipe, type Meal, type PlanSlot } from "@/domain/plan";
 import { progress, type BalanceLine } from "@/domain/recommend/balance";
 import { foodText } from "@/domain/vesper";
-import { fromPlan } from "@/lib/origin";
+import { addRecipeFor, fromPlan } from "@/lib/origin";
 import {
   GROUP_NAME,
   MEAL_NAME,
@@ -223,6 +223,43 @@ export function Today({
  * ("Cur-rysahne", 22 November 2026).
  */
 const DISH_SIZE = "text-base sm:text-lg";
+
+/**
+ * The fill of a planned meal: the green's pastel once it is complete, the amber's while a
+ * typed dish still has no recipe (`needsRecipe`). An open meal stays paper. Decided on 7
+ * December 2026: it was not visible which meals were still open, and a typed meal's
+ * ingredients are missing from the list.
+ */
+export function mealFill(slot: PlanSlot | null | undefined): string {
+  return !slot ? "" : needsRecipe(slot) ? "meal-no-recipe" : "meal-complete";
+}
+
+/**
+ * Says that a typed meal has no recipe yet, with "+ Rezept" beside it: the recipe added
+ * takes the place of the words, as the pane's "Rezept hinzufügen" does. On the board the
+ * short form, "⚠ Kein Rezept"; a screen reader hears the sentence there too. The link lies
+ * above the meal's pen (`.recipe-add`), not inside it: a tap on it adds the recipe, a tap
+ * elsewhere on the meal opens its pane (7 December 2026).
+ */
+export function RecipeMissing({ date, meal, what }: { date: IsoDate; meal: Meal; what: string }) {
+  return (
+    <div className="recipe-missing">
+      <p>
+        <span className="lg:sr-only">Achtung: Noch kein Rezept vorhanden</span>
+        <span aria-hidden className="max-lg:hidden">
+          ⚠ Kein Rezept
+        </span>
+      </p>
+      <Link
+        href={addRecipeFor(date, meal)}
+        className="recipe-add"
+        aria-label={`${what}: Rezept hinzufügen`}
+      >
+        + Rezept
+      </Link>
+    </div>
+  );
+}
 
 /**
  * A meal without a recipe ("Vesper", leftovers, a meal away) with the grey dot of no kind in

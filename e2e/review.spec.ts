@@ -110,7 +110,7 @@ test("a meal planned as text gets its recipe from an upload started there", asyn
   await writeDown(page, "Topinambursuppe");
 
   // The cookbook has no such recipe: the meal says so and offers to upload the page.
-  await expect(lunch).toContainText("Noch kein Rezept dazu");
+  await expect(lunch).toContainText("Noch kein Rezept vorhanden");
   await (
     await openPen(page, "Mittwoch Mittag")
   )
@@ -131,7 +131,7 @@ test("a meal planned as text gets its recipe from an upload started there", asyn
   // Approved, the recipe stands on the meal instead of the text.
   await page.waitForURL("**/woche?w=2027-03-01**");
   await expect(lunch).toContainText("Topinambursuppe");
-  await expect(lunch).not.toContainText("Noch kein Rezept dazu");
+  await expect(lunch).not.toContainText("Noch kein Rezept vorhanden");
   // The batch has done what it was uploaded for.
   await page.goto(`/import/${waiting.batchId}`);
   await expect(page.getByText("übernommen", { exact: true })).toBeVisible();

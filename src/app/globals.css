@@ -1619,6 +1619,95 @@ summary,
     background: color-mix(in srgb, var(--kind, #e9e5de) 50%, var(--kind-ink, #5f5a52));
   }
   /*
+   * A planned meal is filled (`mealFill`): the green's pastel once it is complete, the
+   * amber's while a typed dish still needs a recipe; an open meal and a suggestion stay paper,
+   * a suggestion taken is filled at once. A soft fill with a small radius, no edge and no
+   * shadow, under the kind's edge and the words, on every device. Decided on 7 December 2026:
+   * it was not visible which meals were still open. On the board as the meal's pen lies
+   * (`.pen-whole`), on the list round the meal. Multiplied over the meal, as the pen's tint
+   * is, so that its words stay as dark: a fill under them would need the meal to be a
+   * stacking context, and that would shut the meal's pane, a dialog inside it, under the
+   * meals that follow.
+   */
+  .meal-complete,
+  .meal-no-recipe {
+    position: relative;
+  }
+  .meal-complete::after,
+  .meal-no-recipe::after,
+  .meal-cell:has(> [data-doing="plan"])::after {
+    content: "";
+    position: absolute;
+    inset: 0.15rem;
+    border-radius: 0.6rem;
+    background: var(--color-accent-soft);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+  }
+  .meal-no-recipe::after {
+    background: var(--color-warn-soft);
+  }
+  @media (width < 64rem) {
+    .meal-cell::after {
+      inset: -0.3rem -0.5rem -0.3rem -0.35rem;
+    }
+  }
+  .week-line-meal::after {
+    inset: 0.15rem -0.5rem;
+  }
+  /*
+   * A typed meal without a recipe says so in the amber, with "+ Rezept" beside it, a small
+   * pill (`RecipeMissing`). The one link in a cell of the board: it lies above the meal's pen
+   * (`.pen-whole`), not inside it, so that a tap on it adds the recipe and a tap elsewhere
+   * opens the pane. As tall as a finger beyond its pill (`::after`), as a time in a step is.
+   */
+  .recipe-missing {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.6rem;
+    margin-top: 0.35rem;
+    color: var(--color-warn);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .recipe-add {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    min-height: 1.75rem;
+    align-items: center;
+    padding: 0 0.7rem;
+    border-radius: 999px;
+    background: rgb(35 33 29 / 0.065);
+    color: var(--color-ink);
+    font-weight: 700;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform 120ms var(--ease-out),
+      background-color 120ms ease;
+  }
+  .recipe-add::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.25rem;
+  }
+  .recipe-add:active {
+    transform: scale(0.96);
+    transition-duration: 60ms;
+  }
+  .recipe-add:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .recipe-add:hover {
+      background: rgb(35 33 29 / 0.1);
+    }
+  }
+  /*
    * A suggestion: a line with a dashed rule under it, so that it does not read as planned.
    * A class and not utilities, so that "Übernehmen" can take the rule away.
    */
@@ -3519,7 +3608,7 @@ summary,
  */
 /* A form of the meal's pane goes with the pane, at once: the meal says what it did until the
    page comes back (`data-doing` on its pen, `MealPen`). "Übernehmen": rule and reasons go,
-   the suggestion reads as planned. Edge: `.meal-cell`. */
+   the suggestion reads as planned. Edge and fill: `.meal-cell`, `.meal-complete`. */
 .meal-cell:has(> [data-doing="plan"]) .suggestion {
   border-color: transparent;
   padding: 0;
@@ -3538,6 +3627,7 @@ summary,
 .meal-cell:has(> [data-doing="clear"]) > :not(.eyebrow, .pen-button, dialog),
 .meal-cell:has([data-does="place"] [data-pending]) > :not(.eyebrow, .meal-actions),
 .meal-cell:has(> [data-doing="clear"])::before,
+.meal-cell:has(> [data-doing="clear"])::after,
 .meal-cell:has([data-does="place"] [data-pending])::before {
   opacity: 0.45;
   transition: opacity 150ms ease;

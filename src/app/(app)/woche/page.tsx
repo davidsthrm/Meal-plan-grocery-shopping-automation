@@ -57,7 +57,7 @@ import {
   LEFTOVER_DAYS,
   mealsOf,
   MEALS,
-  namedMeal,
+  needsRecipe,
   nextOpenMeal,
   openMealsAfter,
   readMealPlace,
@@ -90,7 +90,7 @@ import {
   TARGETS_SEEN,
   whyText,
 } from "@/lib/plan-text";
-import { fromPlan } from "@/lib/origin";
+import { addRecipeFor, fromPlan } from "@/lib/origin";
 import { hourNow, today } from "@/lib/today";
 import { loadSelf, requireHousehold } from "@/server/auth";
 import { loadLibrary, mealToCook } from "@/server/library";
@@ -104,7 +104,16 @@ import { MealRows } from "./meal-rows";
 import { MealSection, MealUndoBar } from "./meal-undo";
 import type { GridMeal } from "./move-meal";
 import { PhoneWeek } from "./phone-week";
-import { Balance, gridMeals, hasToday, KindTitle, SlotName, Today } from "./week-parts";
+import {
+  Balance,
+  gridMeals,
+  hasToday,
+  KindTitle,
+  mealFill,
+  RecipeMissing,
+  SlotName,
+  Today,
+} from "./week-parts";
 import { SheetButton } from "./sheet-button";
 import { WeekBoard } from "./week-board";
 import {
@@ -983,9 +992,10 @@ function MealCell({
   const first = slot?.kind === "recipes" ? recipeOf.get(slot.items[0]?.recipeId ?? "") : undefined;
   // Every planned meal has an edge: grey where its dish has no kind or it has no recipe.
   const edge = first ? (recipeTone(first)?.className ?? "kind-none") : slot ? "kind-none" : "";
-  const cell = `meal-cell min-w-0 ${column} ${edge}`;
+  // A planned meal is filled: green once complete, amber while it still needs a recipe.
+  const cell = `meal-cell min-w-0 ${column} ${edge} ${mealFill(slot)}`;
   // A typed meal the cookbook has no recipe for.
-  const noRecipe = slot?.kind === "free_text" && !namedMeal(slot.label);
+  const noRecipe = needsRecipe(slot);
 
   // A meal reads as what there is: its dishes, how many they are for where it is not the
   // household, what goes with them. Everything that changes it is in its pane (`MealPen`),
@@ -1047,7 +1057,7 @@ function MealCell({
       {slot?.kind === "free_text" && (slot.foods?.length ?? 0) > 0 && (
         <p className="text-sm text-muted">{slot.foods?.map(foodText).join(", ")}</p>
       )}
-      {noRecipe && !placing && <p className="mt-1 text-sm text-note-ink">Noch kein Rezept dazu</p>}
+      {noRecipe && !placing && <RecipeMissing date={date} meal={meal} what={what} />}
     </>
   );
 
@@ -1062,7 +1072,7 @@ function MealCell({
       {noRecipe && (
         <>
           <Link
-            href={`/rezepte/hinzufuegen?${new URLSearchParams({ d: date, m: meal })}`}
+            href={addRecipeFor(date, meal)}
             className="pen-row"
             aria-label={`${what}: Rezept hinzufügen`}
           >

@@ -18,6 +18,7 @@ import {
   contentOf,
   cookedServings,
   LEFTOVER_DAYS,
+  needsRecipe,
   openMealsAfter,
   slotKey,
   weekStrip,
@@ -37,7 +38,15 @@ import { MealPen } from "./meal-pen";
 import { MealRows } from "./meal-rows";
 import { MealSection, MealUndoBar } from "./meal-undo";
 import { SheetButton } from "./sheet-button";
-import { Balance, gridMeals, hasToday, SlotName, Today } from "./week-parts";
+import {
+  Balance,
+  gridMeals,
+  hasToday,
+  mealFill,
+  RecipeMissing,
+  SlotName,
+  Today,
+} from "./week-parts";
 
 /**
  * The week on a phone: what there is today, large, and the week as a plain list on the pad.
@@ -112,7 +121,7 @@ export async function PhoneWeek({
             <MealSection
               key={meal}
               label={what}
-              className="week-line-meal"
+              className={`week-line-meal ${mealFill(slot)}`}
               week={week}
               date={date}
               meal={meal}
@@ -149,9 +158,12 @@ export async function PhoneWeek({
                   })}
                 </div>
               ) : slot ? (
-                <SlotName size="text-base" className="font-bold">
-                  {slotText(slot)}
-                </SlotName>
+                <div className="min-w-0">
+                  <SlotName size="text-base" className="font-bold">
+                    {slotText(slot)}
+                  </SlotName>
+                  {needsRecipe(slot) && <RecipeMissing date={date} meal={meal} what={what} />}
+                </div>
               ) : (
                 <p className="text-muted">offen</p>
               )}
