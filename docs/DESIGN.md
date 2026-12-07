@@ -142,7 +142,9 @@ The shopping notes of a week:
   paper's under it, the name at `text-lg` and the logo at 36px, and at the right how many of
   the shop's lines are open in muted figures. Chosen on 7 December 2026: with a thin line
   under a name of the text's size and the gap of a kind of grocery, the ruled line looked
-  like one of the note's own and a new shop read as one more kind of grocery.
+  like one of the note's own and a new shop read as one more kind of grocery. The PDF of the
+  notes draws the same: a 24pt gap, a 2pt rule above the name, the open count at the right
+  (`shoppingListPdf`).
 - A screen reader names a note's tile, the next errand's too, by what it shows: "Aldi &
   Rewe, Montag, 23. November", not "Supermarkt", which is nowhere on it (`shownName`;
   audit, 24 November 2026).

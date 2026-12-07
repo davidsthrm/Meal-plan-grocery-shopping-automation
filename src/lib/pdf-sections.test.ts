@@ -58,18 +58,18 @@ const outline = (part: PdfSection) =>
   "title" in part
     ? part.title
     : "shop" in part
-      ? `# ${part.shop}`
+      ? `# ${part.shop} (${part.open})`
       : `${part.heading}: ${part.lines.join(", ")}`;
 
 describe("pdfSections", () => {
-  it("names a supermarket once, above its kinds of grocery", () => {
+  it("names a supermarket once, above its kinds of grocery, with how many lines are open there", () => {
     const pdf = sections({ "sahne@main": { shopId: "rewe" } });
     expect(pdf.map(outline)).toEqual([
       "Aldi & Rewe: Montag, 12. Oktober",
-      "# Aldi",
+      "# Aldi (2)",
       "Obst & Gemüse: 2x Karotten",
       "Molkerei & Kühlregal: Milch",
-      "# Rewe",
+      "# Rewe (1)",
       "Molkerei & Kühlregal: 200 ml Sahne",
     ]);
   });
