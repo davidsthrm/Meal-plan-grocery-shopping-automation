@@ -903,6 +903,16 @@ export async function plannedItems(): Promise<{ id: string; servings: number }[]
   );
 }
 
+/** Puts an ingredient of the test household's catalog in the Vorrat, or takes it out. */
+export async function setStaple(name: string, staple: boolean): Promise<void> {
+  const stored = await db
+    .from("ingredient")
+    .update({ is_pantry_staple: staple })
+    .eq("household_id", await testHousehold())
+    .eq("name", name);
+  if (stored.error) throw new Error(`set staple: ${stored.error.message}`);
+}
+
 /**
  * Puts the test household back to how a household starts: the app's own shopping days, no
  * invitations, and nobody in it but the test user. Accounts that joined in a test are

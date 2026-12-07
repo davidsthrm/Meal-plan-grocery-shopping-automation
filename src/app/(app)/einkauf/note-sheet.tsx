@@ -300,6 +300,7 @@ export function NoteSheet({
             shop={chosenShop(index, line)}
             drugstore={drugstore}
             kinds={kinds}
+            staple={index.ingredientById.get(line.line.ingredientId ?? "")?.isPantryStaple ?? false}
           />
         ),
       })),
@@ -605,6 +606,7 @@ function Line({
   shop,
   drugstore,
   kinds,
+  staple,
 }: {
   view: ViewLine;
   /** The line as its actions know it: the bin, pen and arrow, and the swipe. */
@@ -617,6 +619,8 @@ function Line({
   drugstore: boolean;
   /** The kinds of grocery, in the order of a walk through the shop. */
   kinds: Pick<AisleGroup, "id" | "name">[];
+  /** Its ingredient is in the Vorrat, usually at home. */
+  staple: boolean;
 }) {
   const { line } = view;
   const here = noteId(note);
@@ -652,6 +656,11 @@ function Line({
         kind:
           !drugstore && line.ingredientId === null && typed.length > 0
             ? { entry: typed[0].id, current: line.aisleGroupId, kinds }
+            : null,
+        // What the catalog knows can be in the Vorrat; the drugstore's things are not food.
+        pantry:
+          !drugstore && line.ingredientId !== null
+            ? { ingredient: line.ingredientId, staple }
             : null,
       }}
       removable={drugstore || written}

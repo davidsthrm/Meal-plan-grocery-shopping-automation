@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { editLine } from "@/app/(app)/einkauf/actions";
+import { editLine, markStaple } from "@/app/(app)/einkauf/actions";
 import { ActionSheet, lessMotion, useCloseSheet } from "./action-sheet";
 import { addDays, type IsoDate } from "@/domain/dates";
 import { parseQuantity, quantityText } from "@/domain/quantity";
@@ -109,6 +109,8 @@ interface LineEdit {
   note: string;
   /** A typed line the catalog does not know: its entry, the kind it is under, the kinds. */
   kind: { entry: string; current: string; kinds: { id: string; name: string }[] } | null;
+  /** A line of the catalog on a food note: its ingredient, and whether it is in the Vorrat. */
+  pantry: { ingredient: string; staple: boolean } | null;
 }
 
 type Sheet =
@@ -1065,6 +1067,14 @@ function NoteForm({
     : quantity === null;
   const origin = edit.written ? "geschrieben" : "geplant";
   const save = useRef<HTMLButtonElement>(null);
+  const pantry = edit.pantry;
+  const toPantry = async (form: FormData) => {
+    try {
+      await markStaple(form);
+    } finally {
+      onDone();
+    }
+  };
 
   return (
     <form
@@ -1196,6 +1206,42 @@ function NoteForm({
       <SubmitButton ref={save} className="btn btn-primary w-full">
         Speichern
       </SubmitButton>
+      {/* The lasting Vorrat, one deliberate step apart from the bin's "only this week": the
+          shelf that said "Haben wir schon" read as this, and Gouda seemed learned for good
+          (7 December 2026). It goes at once, as on the Vorrat page, not with "Speichern". */}
+      {pantry && (
+        <div className="border-t border-rule pt-3">
+          <input type="hidden" name="ingredient" value={pantry.ingredient} />
+          {pantry.staple ? (
+            <div className="flex min-h-11 items-center gap-2">
+              <span className="tickbox" data-on aria-hidden>
+                <TickIcon />
+              </span>
+              <PantryText title="Im Vorrat" />
+              <SubmitButton
+                className="link min-h-11 shrink-0 text-sm"
+                name="staple"
+                value="0"
+                formAction={toPantry}
+              >
+                Nicht mehr im Vorrat
+              </SubmitButton>
+            </div>
+          ) : (
+            <SubmitButton
+              className="flex min-h-11 w-full items-center gap-2 text-left"
+              name="staple"
+              value="1"
+              formAction={toPantry}
+            >
+              <span className="tickbox" data-on={false} aria-hidden>
+                <TickIcon />
+              </span>
+              <PantryText title="Immer im Vorrat" />
+            </SubmitButton>
+          )}
+        </div>
+      )}
       {/* For a slip of the pen. It was in the menu a held row opened, which is gone since
           29 November 2026: the three signs beside a row do the rest. */}
       {removable && (
@@ -1215,6 +1261,16 @@ function NoteForm({
         <p className="text-sm text-warn">Offline: Das geht erst wieder mit Verbindung.</p>
       )}
     </form>
+  );
+}
+
+/** What the Vorrat row of the pen says, and in small what it does. */
+function PantryText({ title }: { title: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block font-semibold">{title}</span>
+      <span className="block text-sm text-muted">jede Woche als vorhanden</span>
+    </span>
   );
 }
 
