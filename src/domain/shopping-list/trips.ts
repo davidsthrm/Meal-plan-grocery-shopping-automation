@@ -124,6 +124,17 @@ export function freshPlaceFor(
  */
 export const AFTERNOON_WEEKDAYS: readonly number[] = [1, 2, 3, 4, 5];
 
+/**
+ * The day that says which meals an errand buys for: its own, also where it is done later
+ * (`reachFrom`). "Ja, alles am Mi 9.": Tuesday's errand done on Wednesday still buys
+ * Wednesday lunch's Hack, as the household chose; worked out from Wednesday, the Hack went
+ * to Monday's note, which was not in time for it (7 December 2026). An errand done earlier
+ * counts from the day it is done.
+ */
+function boughtFrom(trip: ShoppingTrip): IsoDate {
+  return trip.reachFrom !== undefined && trip.reachFrom < trip.date ? trip.reachFrom : trip.date;
+}
+
 /** Whether a need is eaten before the errands of its own day. */
 function beforeTheErrands(need: Need): boolean {
   return need.lunch === true && AFTERNOON_WEEKDAYS.includes(isoWeekday(need.date));
@@ -334,7 +345,7 @@ export function assignTrip(
     firstErrandFrom: rules.firstErrandFrom ?? null,
   };
   if (beforeTheErrands(need)) {
-    const earlier = trips.filter((trip) => trip.date < need.date);
+    const earlier = trips.filter((trip) => boughtFrom(trip) < need.date);
     const bought = assignOn(need, earlier, known, true);
     if (bought) return bought;
   }
@@ -383,7 +394,7 @@ function assignOn(
   const keeps = (trip: ShoppingTrip) =>
     need.shelfLifeDays === null || daysBetween(trip.date, need.date) <= need.shelfLifeDays;
   const before = (place: Place) =>
-    trips.filter((trip) => trip.place === place && trip.date <= need.date);
+    trips.filter((trip) => trip.place === place && boughtFrom(trip) <= need.date);
   // Done before the need was planned: that errand did not buy it.
   const doneBefore = (trip: ShoppingTrip) => {
     const done = doneAt.get(noteId(trip));

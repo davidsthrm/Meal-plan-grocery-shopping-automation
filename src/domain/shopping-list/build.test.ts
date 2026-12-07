@@ -12,6 +12,7 @@ import {
   noteId,
   singleTrip,
   tripsBetween,
+  withMovedErrands,
   type ShoppingTrip,
 } from "./trips";
 import type { ManualEntry, ShoppingLine } from "./types";
@@ -1448,5 +1449,67 @@ describe("several errands", () => {
     expect(() =>
       buildShoppingList({ index: testIndex, recipes: [], slots: [], trips: [] }),
     ).toThrow(/shopping day/);
+  });
+});
+
+describe("an errand done on a day after its meal, as the household chose", () => {
+  // Hack keeps a day, and this household buys its meat at the supermarket (`onDemand: []`).
+  const hack: Ingredient = {
+    ...(testIndex.ingredientById.get("steak") as Ingredient),
+    id: "hack",
+    name: "Hack",
+    defaultUnit: "g",
+    buyingMode: "weight",
+    shelfLifeDays: 1,
+  };
+  const index = createCatalogIndex({
+    ...testCatalog,
+    ingredients: [...testCatalog.ingredients, hack],
+  });
+  const MON = { date: "2026-12-07", place: "supermarket" as const };
+  const TUE = { date: "2026-12-08", place: "supermarket" as const };
+  const WED = "2026-12-09";
+  const bolognese = recipe("bolognese", [line("hack", 500, "g")]);
+  const lunch: PlanSlot = { ...slot(WED, "bolognese"), meal: "lunch" };
+  const notes = (trips: ShoppingTrip[], moves?: Map<string, ShoppingTrip>) =>
+    buildShoppingList({
+      index,
+      recipes: [bolognese],
+      slots: [lunch],
+      trips,
+      onDemand: [],
+      moves,
+    }).map((entry) => `${noteId({ date: entry.shoppingDate, place: entry.place })} ${entry.key}`);
+  // "Ja, alles am Mi 9.": the errand goes to Wednesday (`moveErrand`), and its lines are
+  // moved there as `changeNoteDay` stores them, on the list of Tuesday's own day.
+  const yes = (trips: ShoppingTrip[]) =>
+    notes(
+      withMovedErrands(trips, new Map([[noteId(TUE), WED]])),
+      new Map([[moveKey(TUE, "hack@main"), { date: WED, place: "supermarket" as const }]]),
+    );
+
+  it("buys on Wednesday what Tuesday's errand bought", () => {
+    expect(notes([TUE])).toEqual([`${TUE.date}.supermarket hack@main`]);
+    expect(yes([TUE])).toEqual([`${WED}.supermarket hack@main`]);
+  });
+
+  it("is not drawn to an errand before it, which was not in time for it either", () => {
+    // Monday's would not keep it until Wednesday: Tuesday's errand bought it.
+    expect(notes([MON, TUE])).toEqual([`${TUE.date}.supermarket hack@main`]);
+    expect(yes([MON, TUE])).toEqual([`${WED}.supermarket hack@main`]);
+  });
+
+  it("buys it on Monday's note where the household chose that instead", () => {
+    // "Diese am Mo 7. kaufen": stored on Tuesday's list, and taken along to Wednesday's by
+    // `moveErrand`, the list it is on by itself now.
+    const wed = { date: WED, place: "supermarket" as const };
+    const split = notes(
+      withMovedErrands([MON, TUE], new Map([[noteId(TUE), WED]])),
+      new Map([
+        [moveKey(TUE, "hack@main"), MON],
+        [moveKey(wed, "hack@main"), MON],
+      ]),
+    );
+    expect(split).toEqual([`${MON.date}.supermarket hack@main`]);
   });
 });
