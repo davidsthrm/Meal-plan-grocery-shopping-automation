@@ -3,12 +3,13 @@ import { cookies } from "next/headers";
 import { BACK, FORWARD } from "@/lib/transitions";
 import { BackLink } from "@/components/back-link";
 import Link from "next/link";
-import { ArrowIcon, NoteIcon, TickIcon } from "@/components/icons";
+import { ArrowIcon, NoteIcon } from "@/components/icons";
 import { PictogramIcon } from "@/components/pictogram";
 import { PrintButton } from "@/components/print-button";
 import { PdfLink } from "@/components/pdf-link";
 import { KeepForTheShop } from "@/components/service-worker";
 import { SheetHoles } from "@/components/sheet-holes";
+import { ShopLogo } from "@/components/shop-logo";
 import { SubmitButton } from "@/components/submit-button";
 import { TickCount } from "@/components/ticks";
 import type { Shop } from "@/domain/catalog";
@@ -37,7 +38,7 @@ import {
   noteOpen,
   nothingOnTheNotes,
 } from "@/domain/shopping-list/week-notes";
-import { noteName, PLACE_NAME, whenText } from "@/lib/list-text";
+import { dayName, noteName, PLACE_LOOK, PLACE_NAME, whenText } from "@/lib/list-text";
 import { hasErrandFrom, pagesForTheShop } from "@/lib/offline-pages";
 import { addRecipeFor } from "@/lib/origin";
 import { MEAL_NAME } from "@/lib/plan-text";
@@ -50,7 +51,7 @@ import { loadShoppingNotes, rollOnErrands, type NoteList } from "@/server/shoppi
 import { loadOwnRestock } from "@/server/shopping/restock";
 import { createSessionClient } from "@/server/supabase/server";
 import { buyAfterAll } from "./actions";
-import { NoteHead, NoteSheet, notBoughtText, pageLinesOf } from "./note-sheet";
+import { NoteHead, NoteSheet, pageLinesOf } from "./note-sheet";
 import { NoteRows } from "./note-rows";
 import { OpenNote } from "./open-note";
 import { WideScreen } from "./wide-screen";
@@ -176,15 +177,11 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   const ask = !wide && noteOpen(week, notes, inOrder, { asked, wide: true, next }) !== undefined;
   const marketsOf = (note: NoteList) =>
     note.trip.place === "supermarket" ? marketsOfNote(note.view, supermarkets) : [];
+  const justDone = (note: NoteList) =>
+    note.completed !== null && justFinished(note.completed.at, moment);
   const tile = (note: NoteList) => (
     <li key={note.id}>
-      <NoteTile
-        note={note}
-        week={week}
-        today={now}
-        markets={marketsOf(note)}
-        justDone={note.completed !== null && justFinished(note.completed.at, moment)}
-      />
+      <NoteTile note={note} week={week} today={now} markets={marketsOf(note)} />
     </li>
   );
   const row = (note: NoteList, of: IsoDate) => (
@@ -195,6 +192,7 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
       markets={marketsOf(note)}
       renderedAt={readAt}
       selected={note.id === shown?.note.id}
+      justDone={justDone(note)}
     />
   );
 
@@ -333,7 +331,6 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
                     week={next.week}
                     today={now}
                     markets={marketsOf(next.note)}
-                    justDone={false}
                   >
                     <p className="px-4 pt-1 pb-4">
                       <Link
@@ -424,11 +421,23 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
               <h2 id="erledigt" className="eyebrow">
                 Erledigt
               </h2>
+              {/* Small, as a meal of the week: two in a row on a phone, more where there is
+                  room. */}
               <ul
                 aria-label="Erledigte Zettel"
-                className="tiles mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+                className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
               >
-                {arranged.done.map(tile)}
+                {arranged.done.map((note) => (
+                  <li key={note.id}>
+                    <DoneTile
+                      note={note}
+                      week={week}
+                      today={now}
+                      markets={marketsOf(note)}
+                      justDone={justDone(note)}
+                    />
+                  </li>
+                ))}
               </ul>
             </section>
           )}
@@ -618,7 +627,8 @@ function entriesText(count: number): string {
 /**
  * A note as a row beside the open one, on a wide screen: its place or supermarkets and its
  * day, as its tile has them, and how much is open, with this device's ticks the page does not
- * know yet (`TickCount`). The open one is selected.
+ * know yet (`TickCount`). The open one is selected. A note done is one compact line, pale, as
+ * its small tile below 64rem: its supermarkets or place, its day and its stamp.
  */
 function NoteRow({
   note,
@@ -627,6 +637,7 @@ function NoteRow({
   markets,
   renderedAt,
   selected,
+  justDone,
 }: {
   note: NoteList;
   week: IsoDate;
@@ -634,21 +645,30 @@ function NoteRow({
   markets: Shop[];
   renderedAt: number;
   selected: boolean;
+  /** Finished moments ago: its stamp is pressed on (`justFinished`). */
+  justDone: boolean;
 }) {
   const lines = pageLinesOf(note.view);
-  return (
-    <Link
-      href={`/einkauf?w=${week}&zettel=${note.id}`}
-      aria-label={noteLabel(note, markets)}
-      aria-current={selected || undefined}
-      className="note-row"
-      data-row
-    >
+  const link = {
+    href: `/einkauf?w=${week}&zettel=${note.id}`,
+    "aria-label": noteLabel(note, markets),
+    "aria-current": selected || undefined,
+    "data-row": true,
+  };
+  return note.completed ? (
+    <Link {...link} className="note-row done-row">
+      <SmallMark note={note} markets={markets} />
+      <span className="min-w-0 truncate">
+        <span className="font-semibold">{shownName(note, markets)}</span>{" "}
+        <span className="text-sm text-muted">{shortDay(note, now)}</span>
+      </span>
+      <DoneStamp note={note} pressed={justDone} />
+    </Link>
+  ) : (
+    <Link {...link} className="note-row">
       <NoteHead note={note} today={now} markets={markets} />
       <span className="ml-auto shrink-0 text-sm text-muted tabular-nums">
-        {note.completed ? (
-          `${note.done} gekauft`
-        ) : lines.length === 0 ? (
+        {lines.length === 0 ? (
           nothingText(note)
         ) : (
           <TickCount page={{ week, note: note.id, renderedAt }} lines={lines} />
@@ -668,7 +688,6 @@ function NoteTile({
   week,
   today: now,
   markets,
-  justDone,
   children,
 }: {
   note: NoteList;
@@ -676,15 +695,13 @@ function NoteTile({
   today: IsoDate;
   /** The supermarkets a supermarket note is taken to, the main one first. */
   markets: Shop[];
-  /** Finished moments ago: its stamp is pressed on (`justFinished`). */
-  justDone: boolean;
   children?: React.ReactNode;
 }) {
   const lines = note.view.groups.flatMap((group) => group.lines);
   const more = lines.length - PREVIEW;
   const href = `/einkauf?w=${week}&zettel=${note.id}`;
   const label = noteLabel(note, markets);
-  const sheet = `sheet lift relative flex h-full flex-col ${note.completed ? "done-sheet" : ""}`;
+  const sheet = "sheet lift relative flex h-full flex-col";
   const face = (
     <>
       <SheetHoles />
@@ -697,18 +714,12 @@ function NoteTile({
         </span>
       ) : (
         // As tall as what is on it.
-        <span
-          className={`flex flex-1 flex-col px-4 pt-2.5 pb-3 ${note.completed ? "done-note" : ""}`}
-        >
+        <span className="flex flex-1 flex-col px-4 pt-2.5 pb-3">
           {/* How many are open stands beside the head: at the foot it took a row of its own. */}
           <span className="flex items-start justify-between gap-3">
             <NoteHead note={note} today={now} markets={markets} />
             <span className="mt-0.5 shrink-0 text-sm text-muted tabular-nums">
-              {note.completed
-                ? note.view.notBought.length > 0
-                  ? notBoughtText(note.view.notBought.length)
-                  : `${note.done} gekauft`
-                : `${note.open} offen${note.done > 0 ? `, ${note.done} gekauft` : ""}`}
+              {`${note.open} offen${note.done > 0 ? `, ${note.done} gekauft` : ""}`}
             </span>
           </span>
           <span className="mt-2 block flex-1 text-sm">
@@ -726,7 +737,6 @@ function NoteTile({
           {more > 0 && <span className="mt-1.5 text-sm text-muted">und {more} weitere</span>}
         </span>
       )}
-      {note.completed && <Stamp by={note.completed.by} pressed={justDone} />}
     </>
   );
   return children ? (
@@ -744,17 +754,73 @@ function NoteTile({
 }
 
 /**
- * The stamp on an errand that is done, with the name of whoever did it. Done moments ago, it
- * is pressed on (`.stamp-pressed`); on every later visit it is simply there.
+ * A note done, small under "Erledigt", as a meal of the week is: its supermarkets or place,
+ * its day and the stamp of who made the last tick, pale, without lines or counts. A tap opens
+ * it as any note. Chosen on 7 December 2026: as full tiles the errands done took as much room
+ * as those still to shop.
  */
-function Stamp({ by, pressed }: { by: string | null; pressed: boolean }) {
+function DoneTile({
+  note,
+  week,
+  today: now,
+  markets,
+  justDone,
+}: {
+  note: NoteList;
+  week: IsoDate;
+  today: IsoDate;
+  markets: Shop[];
+  /** Finished moments ago: its stamp is pressed on (`justFinished`). */
+  justDone: boolean;
+}) {
   return (
-    <span className={`stamp ${pressed ? "stamp-pressed" : ""}`}>
-      <span className="flex items-center gap-1.5 text-lg font-bold">
-        <TickIcon />
-        Erledigt
+    <Link
+      href={`/einkauf?w=${week}&zettel=${note.id}`}
+      aria-label={noteLabel(note, markets)}
+      className="done-tile"
+    >
+      <span className="flex w-full min-w-0 items-center gap-2">
+        <SmallMark note={note} markets={markets} />
+        <span className="truncate leading-tight font-semibold">{shownName(note, markets)}</span>
       </span>
-      {by && <span className="block text-sm">von {by}</span>}
+      <span className="mt-0.5 text-sm text-muted">{shortDay(note, now)}</span>
+      <DoneStamp note={note} pressed={justDone} />
+    </Link>
+  );
+}
+
+/** A note's day in few letters, "Mo 1.", or "Heute". */
+function shortDay(note: NoteList, now: IsoDate): string {
+  return note.trip.date === now ? "Heute" : dayName(note.trip.date);
+}
+
+/** The logos of a note's supermarkets, small, or its place's pictogram on its pastel. */
+function SmallMark({ note, markets }: { note: NoteList; markets: Shop[] }) {
+  const look = PLACE_LOOK[note.trip.place];
+  return markets.length > 0 ? (
+    <span className="flex shrink-0 -space-x-1.5">
+      {markets.slice(0, 3).map((shop) => (
+        <ShopLogo key={shop.id} shop={shop} size={24} />
+      ))}
+    </span>
+  ) : (
+    <span className={look.tone}>
+      <span className="badge size-6 rounded-[0.4rem]">
+        <PictogramIcon name={look.pictogram} className="h-[70%] w-[70%]" />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The stamp of an errand done: who made the last tick, "✓ Lena", or "✓ Erledigt" where that
+ * is not known. Done moments ago, it is pressed on (`.stamp-pressed`); on every later visit
+ * it is simply there.
+ */
+function DoneStamp({ note, pressed }: { note: NoteList; pressed: boolean }) {
+  return (
+    <span className={`done-stamp ${pressed ? "stamp-pressed" : ""}`}>
+      ✓ {note.completed?.by ?? "Erledigt"}
     </span>
   );
 }

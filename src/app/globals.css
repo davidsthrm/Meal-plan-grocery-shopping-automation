@@ -1454,31 +1454,57 @@ summary,
     animation: rubber 1.1s ease-in-out forwards;
   }
 
-  /* An errand that is done: its note pales, and a stamp says so and who did it. */
-  .done-note {
-    opacity: 0.5;
-  }
-  /* A finished errand lies on the green's pastel among the others: done, at a glance. */
-  .sheet.done-sheet {
+  /*
+   * An errand that is done is a small tile under "Erledigt" (`DoneTile`), as a meal of the
+   * week is: on the green's pastel, done at a glance, its words pale, and a stamp of who made
+   * the last tick. Beside the open note it is one compact row (`.done-row`). As full notes
+   * the errands done took as much room as those to shop (7 December 2026).
+   */
+  .done-tile {
+    display: flex;
+    min-height: 2.75rem;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0.5rem 0.7rem 0.6rem;
+    border-radius: 0.6rem;
     background: var(--color-accent-soft);
   }
-  .stamp {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    rotate: -9deg;
-    padding: 0.35rem 0.9rem;
-    border: 2.5px solid var(--color-accent);
-    border-radius: 0.5rem;
-    background: rgb(255 253 249 / 0.85);
+  .done-tile:active {
+    background: color-mix(in srgb, var(--color-accent-soft) 85%, var(--color-accent));
+  }
+  .done-tile:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .done-tile > :not(.done-stamp),
+  .done-row > :not(.done-stamp) {
+    opacity: 0.55;
+  }
+  .done-tile > .done-stamp {
+    margin-top: 0.4rem;
+  }
+  .note-row.done-row {
+    min-height: 2.75rem;
+  }
+  .done-row > .done-stamp {
+    margin-left: auto;
+  }
+  .done-stamp {
+    display: inline-block;
+    flex: none;
+    padding: 0 0.35rem;
+    border: 1.5px solid var(--color-accent);
+    border-radius: 0.3rem;
+    rotate: -3deg;
     color: var(--color-accent);
-    text-align: center;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.4;
     white-space: nowrap;
   }
   /*
-   * An errand done moments ago: the stamp comes down onto the note. Its place and its slant
-   * are `translate` and `rotate`, so the press is `transform` alone and adds to them.
+   * An errand done moments ago: the stamp comes down onto the note. Its slant is `rotate`,
+   * so the press is `transform` alone and adds to it.
    */
   .stamp-pressed {
     animation: stamp-in 220ms var(--ease-out) both;
