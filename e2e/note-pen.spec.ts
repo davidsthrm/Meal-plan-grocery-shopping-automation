@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { planAsExtra, resetHousehold, resetLibrary, signIn } from "./fixtures";
+import { planAsExtra, resetHousehold, resetLibrary, setStaple, signIn } from "./fixtures";
 import { sheet } from "./helpers";
 
 // A week far enough ahead that every errand of it is still to come.
@@ -119,4 +119,36 @@ test("saving only an amount keeps the note another phone wrote meanwhile @webkit
   await pen(page).getByLabel("Menge von Eier").fill("10");
   await pen(page).getByRole("button", { name: "Speichern" }).click();
   await expect(eggs(page)).toContainText("10x Eier Freiland (Plan: 20x)");
+});
+
+test("Immer im Vorrat in the pen puts a line at home, every week, until taken out @webkit", async ({
+  page,
+}) => {
+  const open = () =>
+    eggs(page).getByRole("button", { name: "Eier: Menge oder Notiz ändern" }).click();
+  try {
+    // The bin says "only this week"; what is always at home is said here, on purpose. The
+    // shelf read as this, and Gouda seemed learned for good (7 December 2026).
+    await open();
+    await pen(page)
+      .getByRole("button", { name: /^Immer im Vorrat/ })
+      .click();
+    await expect(pen(page)).toBeHidden();
+    await expect(eggs(page)).toHaveCount(0);
+
+    // Bought after all this week, the eggs are still in the Vorrat, and can be taken out.
+    await page.goto(`/einkauf?w=${WEEK}`);
+    await page.getByText("Haben wir schon", { exact: true }).click();
+    await page.getByRole("button", { name: "Eier doch kaufen" }).click();
+    await expect(page.getByRole("button", { name: "Eier doch kaufen" })).toHaveCount(0);
+    await page.goto(`/einkauf?w=${WEEK}&zettel=${WEEK}.supermarket`);
+    await open();
+    await expect(pen(page)).toContainText("Im Vorrat");
+    await pen(page).getByRole("button", { name: "Nicht mehr im Vorrat" }).click();
+    await expect(pen(page)).toBeHidden();
+    await open();
+    await expect(pen(page).getByRole("button", { name: /^Immer im Vorrat/ })).toBeVisible();
+  } finally {
+    await setStaple("Eier", false);
+  }
 });

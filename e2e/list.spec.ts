@@ -557,7 +557,7 @@ test("a note written next to a line stays with it @webkit", async ({ page }) => 
   await expect(sheet(page, MONDAY)).toContainText("Angebot 1,29");
 });
 
-test("on a note the shelf says what is at home; only a typed line can be removed @webkit", async ({
+test("on a note the bin says what is still at home; only a typed line can be removed @webkit", async ({
   page,
 }) => {
   await planMeal("Pfeffersteak", "2027-03-02", "dinner");
@@ -568,7 +568,7 @@ test("on a note the shelf says what is at home; only a typed line can be removed
   await page.getByLabel("Auf den Zettel schreiben").press("Enter");
   await expect(row("Lakritzschnecken")).toHaveCount(1);
 
-  // No bin on the note: what is not bought there is at home. Its pen removes nothing.
+  // The bin on the note removes nothing: what is not bought there is at home. Nor does its pen.
   await expect(row("200 ml Sahne").getByRole("button", { name: "Sahne entfernen" })).toHaveCount(0);
   await row("200 ml Sahne").getByRole("button", { name: "Sahne: Menge oder Notiz ändern" }).click();
   const cream = page.getByRole("dialog", { name: "Sahne" });
@@ -587,7 +587,9 @@ test("on a note the shelf says what is at home; only a typed line can be removed
     .click();
   await expect(page.getByRole("status")).toContainText("Lakritzschnecken entfernt");
 
-  await row("200 ml Sahne").getByRole("button", { name: "Sahne: haben wir schon" }).click();
+  await row("200 ml Sahne")
+    .getByRole("button", { name: "Sahne: haben wir noch, nur diese Woche" })
+    .click();
   await expect(row("200 ml Sahne")).toHaveCount(0);
   await page.goto(`/einkauf?w=${WEEK}`);
   await page.getByText("Haben wir schon").click();
@@ -653,9 +655,9 @@ test("what is at home, and Einkauf erledigt, can be taken back from the bar @web
     sheet(page, MONDAY).locator("li.swipe-row").filter({ hasText: text });
   const bar = (text: string) => page.getByRole("status").filter({ hasText: text });
 
-  await row("Eier").getByRole("button", { name: "Eier: haben wir schon" }).click();
+  await row("Eier").getByRole("button", { name: "Eier: haben wir noch, nur diese Woche" }).click();
   await expect(row("Eier")).toHaveCount(0);
-  await bar("Eier: haben wir schon").getByRole("button", { name: "Widerrufen" }).click();
+  await bar("Eier gestrichen").getByRole("button", { name: "Widerrufen" }).click();
   await expect(row("Eier")).toHaveCount(1);
   await page.reload();
   await expect(row("Eier")).toHaveCount(1);
@@ -679,9 +681,11 @@ test("Doch kaufen keeps the page at what is at home @webkit", async ({ page }) =
   await write.fill("Kerzen");
   await write.press("Enter");
   for (const name of ["Eier", "Kerzen"]) {
-    const shelf = sheet(page, MONDAY).getByRole("button", { name: `${name}: haben wir schon` });
-    await shelf.click();
-    await expect(shelf).toHaveCount(0);
+    const bin = sheet(page, MONDAY).getByRole("button", {
+      name: `${name}: haben wir noch, nur diese Woche`,
+    });
+    await bin.click();
+    await expect(bin).toHaveCount(0);
   }
   await page.goto(`/einkauf?w=${WEEK}`);
   await page.getByText("Haben wir schon", { exact: true }).click();

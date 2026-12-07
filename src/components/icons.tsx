@@ -216,20 +216,6 @@ export function PlusIcon() {
   );
 }
 
-/**
- * A shelf with a box on each board: what is at home already ("Haben wir schon"). With two
- * jars and two bottles it was heavier than the pen and the arrow beside it (audit, 24
- * November 2026).
- */
-export function ShelfIcon() {
-  return (
-    <svg {...base}>
-      <path d="M4.5 3.5v17M19.5 3.5v17M4.5 11.5h15M4.5 20h15" />
-      <path d="M8 11.5V8h3.5v3.5M12.5 20v-4.5H16V20" />
-    </svg>
-  );
-}
-
 export function TrashIcon() {
   return (
     <svg {...base}>

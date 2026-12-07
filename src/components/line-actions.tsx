@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { editLine } from "@/app/(app)/einkauf/actions";
+import { editLine, markStaple } from "@/app/(app)/einkauf/actions";
 import { ActionSheet, lessMotion, useCloseSheet } from "./action-sheet";
 import { addDays, type IsoDate } from "@/domain/dates";
 import { parseQuantity, quantityText } from "@/domain/quantity";
@@ -36,7 +36,7 @@ import { noteId, readNoteId, type ShoppingTrip } from "@/domain/shopping-list/tr
 import { convert, type Amount, type Unit } from "@/domain/units";
 import { dayName, PLACE_LOOK, problemText } from "@/lib/list-text";
 import { useOnline } from "./connection";
-import { MoveIcon, PenIcon, ShelfIcon, TickIcon, TrashIcon, UndoIcon } from "./icons";
+import { MoveIcon, PenIcon, TickIcon, TrashIcon, UndoIcon } from "./icons";
 import { SubmitButton } from "./submit-button";
 import { PictogramIcon } from "./pictogram";
 import { ShopLogo } from "./shop-logo";
@@ -61,10 +61,10 @@ import { UndoBar, type Toast } from "./undo-bar";
  * until 29 November 2026: the three buttons beside it do that job. Every one of them is decided on the device first, like a tick, so it works without
  * a connection and two people shopping at once never undo each other (`decide`); each can
  * be taken back for a few seconds from the bar at the foot. On a note that is planned and
- * looked over at home, the shelf takes the bin's place: what is at home is not bought
- * ("Haben wir schon", a form like any other), and nothing else is taken off a note there
- * but a line someone wrote by hand. The pen there changes how much is to be bought and the
- * note beside it: what was bought is said in the shop.
+ * looked over at home, the bin says the line is still at home, for this week only ("haben
+ * wir noch", a form like any other), and nothing else is taken off a note there but a line
+ * someone wrote by hand. The pen there changes how much is to be bought and the note beside
+ * it, and puts what is always at home in the Vorrat: what was bought is said in the shop.
  */
 
 /** The line as the plan has it, for the history of where it is bought. */
@@ -109,6 +109,8 @@ interface LineEdit {
   note: string;
   /** A typed line the catalog does not know: its entry, the kind it is under, the kinds. */
   kind: { entry: string; current: string; kinds: { id: string; name: string }[] } | null;
+  /** A line of the catalog on a food note: its ingredient, and whether it is in the Vorrat. */
+  pantry: { ingredient: string; staple: boolean } | null;
 }
 
 type Sheet =
@@ -117,7 +119,7 @@ type Sheet =
       kind: "note";
       line: ActionLine;
       edit: LineEdit;
-      /** A line written by hand on a food note, whose bin the shelf replaces: "Entfernen". */
+      /** A line written by hand on a food note, whose bin says "haben wir noch": "Entfernen". */
       removable: boolean;
     }
   | {
@@ -569,8 +571,8 @@ export function ActionRow({
   line: ActionLine;
   variant: "store" | "note";
   /**
-   * On a food note: the form that says the line is at home, with the fields that name it.
-   * Its shelf stands where the bin stands in the shop, and a swipe to the left does it.
+   * On a food note: the form that says the line is still at home this week, with the fields
+   * that name it. Its bin does that instead of removing, and so does a swipe to the left.
    */
   atHome?: { action: (form: FormData) => void | Promise<void>; fields: ReactNode };
   /**
@@ -591,7 +593,7 @@ export function ActionRow({
   const change = edit
     ? () => host.open({ kind: "note", line, edit, removable: home && removable })
     : null;
-  // Sent like a tap on the shelf. Without a connection the form is stopped before it goes
+  // Sent like a tap on the bin. Without a connection the form is stopped before it goes
   // (the bar at the foot says so), and the row comes back.
   const toHome = () => {
     homeForm.current?.requestSubmit();
@@ -668,17 +670,17 @@ export function ActionRow({
           onSubmit={(event) => {
             const back = new FormData(event.currentTarget);
             back.set("atHome", "0");
-            host.say(`${line.label}: haben wir schon`, () => void atHome.action(back));
+            host.say(`${line.label} gestrichen`, () => void atHome.action(back));
           }}
         >
           {atHome.fields}
           <input type="hidden" name="atHome" value="1" />
           <SubmitButton
             className="icon-button"
-            label={`${line.label}: haben wir schon`}
-            title="Haben wir schon"
+            label={`${line.label}: haben wir noch, nur diese Woche`}
+            title="Haben wir noch, nur diese Woche"
           >
-            <ShelfIcon />
+            <TrashIcon />
           </SubmitButton>
         </form>
       ) : (
@@ -710,8 +712,8 @@ export function ActionRow({
           Gekauft
         </span>
         <span className="swipe-remove">
-          {home ? "Haben wir schon" : "Entfernen"}
-          {home ? <ShelfIcon /> : <TrashIcon />}
+          {home ? "Haben wir noch" : "Entfernen"}
+          <TrashIcon />
         </span>
       </span>
       <div ref={face} className="swipe-face">
@@ -1065,6 +1067,17 @@ function NoteForm({
     : quantity === null;
   const origin = edit.written ? "geschrieben" : "geplant";
   const save = useRef<HTMLButtonElement>(null);
+  const pantry = edit.pantry;
+  // The choice is set here: a button sending the form to a function of the page does not
+  // add its own name and value, and the server could not read which one was pressed.
+  const toPantry = (staple: boolean) => async (form: FormData) => {
+    form.set("staple", staple ? "1" : "0");
+    try {
+      await markStaple(form);
+    } finally {
+      onDone();
+    }
+  };
 
   return (
     <form
@@ -1196,6 +1209,35 @@ function NoteForm({
       <SubmitButton ref={save} className="btn btn-primary w-full">
         Speichern
       </SubmitButton>
+      {/* The lasting Vorrat, one deliberate step apart from the bin's "only this week": the
+          shelf that said "Haben wir schon" read as this, and Gouda seemed learned for good
+          (7 December 2026). It goes at once, as on the Vorrat page, not with "Speichern". */}
+      {pantry && (
+        <div className="border-t border-rule pt-3">
+          <input type="hidden" name="ingredient" value={pantry.ingredient} />
+          {pantry.staple ? (
+            <div className="flex min-h-11 items-center gap-2">
+              <span className="tickbox" data-on aria-hidden>
+                <TickIcon />
+              </span>
+              <PantryText title="Im Vorrat" />
+              <SubmitButton className="link min-h-11 shrink-0 text-sm" formAction={toPantry(false)}>
+                Nicht mehr im Vorrat
+              </SubmitButton>
+            </div>
+          ) : (
+            <SubmitButton
+              className="flex min-h-11 w-full items-center gap-2 text-left"
+              formAction={toPantry(true)}
+            >
+              <span className="tickbox" data-on={false} aria-hidden>
+                <TickIcon />
+              </span>
+              <PantryText title="Immer im Vorrat" />
+            </SubmitButton>
+          )}
+        </div>
+      )}
       {/* For a slip of the pen. It was in the menu a held row opened, which is gone since
           29 November 2026: the three signs beside a row do the rest. */}
       {removable && (
@@ -1215,6 +1257,16 @@ function NoteForm({
         <p className="text-sm text-warn">Offline: Das geht erst wieder mit Verbindung.</p>
       )}
     </form>
+  );
+}
+
+/** What the Vorrat row of the pen says, and in small what it does. */
+function PantryText({ title }: { title: string }) {
+  return (
+    <span className="min-w-0 flex-1">
+      <span className="block font-semibold">{title}</span>
+      <span className="block text-sm text-muted">jede Woche als vorhanden</span>
+    </span>
   );
 }
 

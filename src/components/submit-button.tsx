@@ -12,6 +12,7 @@ export function SubmitButton({
   on,
   name,
   value,
+  formAction,
   ref,
 }: {
   children: ReactNode;
@@ -25,6 +26,8 @@ export function SubmitButton({
   /** Sent with the form when this button is the one pressed, to tell two buttons apart. */
   name?: string;
   value?: string;
+  /** Sends the form somewhere else than its own action, when this button is pressed. */
+  formAction?: (form: FormData) => void | Promise<void>;
   ref?: Ref<HTMLButtonElement>;
 }) {
   const { pending } = useFormStatus();
@@ -40,6 +43,7 @@ export function SubmitButton({
       data-on={on}
       name={name}
       value={value}
+      formAction={formAction}
     >
       {children}
     </button>

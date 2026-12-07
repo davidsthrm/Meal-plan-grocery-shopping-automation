@@ -29,6 +29,7 @@ import {
   putAwayNote,
   setEntryKind,
 } from "@/server/shopping/list";
+import { storePantryStaple } from "@/server/settings";
 import { createSessionClient } from "@/server/supabase/server";
 
 /** What a shopping note can be told to do. Each action is the target of a plain form. */
@@ -144,6 +145,18 @@ export async function markAtHome(form: FormData): Promise<void> {
   await changeLine(await createSessionClient(), household, noteOf(input.note), input.key, {
     atHome: input.atHome === "1",
   });
+  backToList(input);
+}
+
+/**
+ * "Immer im Vorrat" in a line's pen: the ingredient is usually at home, and a line of the plan
+ * for it stands under "Haben wir schon" this week and the weeks after (`defaultAtHome`).
+ * "Nicht mehr im Vorrat" puts it on the notes again. The same as on the Vorrat page.
+ */
+export async function markStaple(form: FormData): Promise<void> {
+  const input = read(place.extend({ ingredient: z.guid(), staple: z.enum(["0", "1"]) }), form);
+  await requireHousehold();
+  await storePantryStaple(await createSessionClient(), input.ingredient, input.staple === "1");
   backToList(input);
 }
 
