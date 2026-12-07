@@ -149,12 +149,9 @@ export default async function ShoppingPage(props: PageProps<"/einkauf">) {
   const family = familyName(household.name);
   const done = notes.reduce((sum, note) => sum + note.done, 0);
   // What is still to do first; an errand done goes to the foot. A note with nothing on it to
-  // buy is not shown while others have something, unless it is there to be written on.
-  const arranged = arrangeNotes(
-    notes,
-    now,
-    (note) => note.view.groups.every((group) => group.lines.length === 0),
-    (note) => note.trip.place === "drugstore" || note.openedByHand,
+  // buy is not shown while others have something, unless it was opened by hand to write on.
+  const arranged = arrangeNotes(notes, now, (note) =>
+    note.view.groups.every((group) => group.lines.length === 0),
   );
   // The week the page opens on starts with its next errand, large, a tap away from the shop.
   // From Saturday on that is the week ahead, and the errand can be a note of the week before.

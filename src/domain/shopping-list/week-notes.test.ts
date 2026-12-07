@@ -101,6 +101,13 @@ describe("notesOfWeek", () => {
     expect(monday.map((trip) => trip.place)).toEqual(["supermarket", "butcher"]);
   });
 
+  it("shows a note opened by hand on an errand's day as that errand's note, once", () => {
+    // "Neuer Zettel" for dm on the household's dm Saturday opens that errand's empty note.
+    const dmSaturday = { date: SATURDAY, place: "drugstore" as const };
+    const shown = notesOfWeek([], [...trips, dmSaturday, dmSaturday], MONDAY).map(noteId);
+    expect(shown.filter((id) => id === `${SATURDAY}.drugstore`)).toHaveLength(1);
+  });
+
   it("leaves out what is bought in the week after", () => {
     const lines = build([recipe("suppe", line("sahne", 200, "ml"))], [dinner(SUNDAY, "suppe")]);
     const nextMonday = build(
@@ -282,19 +289,21 @@ describe("nothingOnTheNotes", () => {
 
 describe("arrangeNotes", () => {
   const TUESDAY = "2026-10-13";
-  const note = (date: string, place: ShoppingTrip["place"], lines: number, done = false) => ({
+  const note = (
+    date: string,
+    place: ShoppingTrip["place"],
+    lines: number,
+    done = false,
+    openedByHand = false,
+  ) => ({
     trip: { date, place },
     lines,
     completed: done ? { at: 1, by: null } : null,
+    openedByHand,
   });
   const ids = (notes: { trip: ShoppingTrip }[]) => notes.map((entry) => noteId(entry.trip));
   const arrange = (notes: ReturnType<typeof note>[]) =>
-    arrangeNotes(
-      notes,
-      TUESDAY,
-      (entry) => entry.lines === 0,
-      (entry) => entry.trip.place === "drugstore",
-    );
+    arrangeNotes(notes, TUESDAY, (entry) => entry.lines === 0);
 
   it("puts what is still to do first, from today on, and the errands done at the foot", () => {
     const { toDo, done } = arrange([
@@ -309,16 +318,16 @@ describe("arrangeNotes", () => {
 
   it("leaves out a note whose day is over and that has nothing on it", () => {
     const { toDo, done } = arrange([
-      note(MONDAY, "drugstore", 0),
-      note(TUESDAY, "drugstore", 0),
-      note(SATURDAY, "drugstore", 0),
+      note(MONDAY, "drugstore", 0, false, true),
+      note(TUESDAY, "drugstore", 0, false, true),
+      note(SATURDAY, "drugstore", 0, false, true),
     ]);
-    // Today's and Saturday's stay, empty, to be written on.
+    // Today's and Saturday's stay, empty, opened to be written on.
     expect(ids(toDo)).toEqual([`${TUESDAY}.drugstore`, `${SATURDAY}.drugstore`]);
     expect(done).toEqual([]);
   });
 
-  it("leaves out an empty note while another one has something on it", () => {
+  it("leaves out an empty note while another one has something on it, the drugstore's too", () => {
     // The week's shopping was done on Wednesday instead of Tuesday: Tuesday's note is empty.
     const { toDo } = arrange([
       note(TUESDAY, "supermarket", 0),
@@ -326,13 +335,41 @@ describe("arrangeNotes", () => {
       note(FRIDAY, "supermarket", 0),
       note(SATURDAY, "drugstore", 0),
     ]);
-    // The drugstore's note stays, to be written on.
+    expect(ids(toDo)).toEqual(["2026-10-14.supermarket"]);
+  });
+
+  it("keeps an empty note opened by hand, to be written on", () => {
+    const { toDo } = arrange([
+      note("2026-10-14", "supermarket", 12),
+      note(FRIDAY, "bakery", 0, false, true),
+      note(SATURDAY, "drugstore", 0, false, true),
+    ]);
+    expect(ids(toDo)).toEqual([
+      "2026-10-14.supermarket",
+      `${FRIDAY}.bakery`,
+      `${SATURDAY}.drugstore`,
+    ]);
+  });
+
+  it("shows the drugstore's note with something on it", () => {
+    const { toDo } = arrange([
+      note("2026-10-14", "supermarket", 12),
+      note(SATURDAY, "drugstore", 2),
+    ]);
     expect(ids(toDo)).toEqual(["2026-10-14.supermarket", `${SATURDAY}.drugstore`]);
   });
 
   it("shows every note of a week with nothing on any of them", () => {
-    const { toDo } = arrange([note(TUESDAY, "supermarket", 0), note(FRIDAY, "supermarket", 0)]);
-    expect(ids(toDo)).toEqual([`${TUESDAY}.supermarket`, `${FRIDAY}.supermarket`]);
+    const { toDo } = arrange([
+      note(TUESDAY, "supermarket", 0),
+      note(FRIDAY, "supermarket", 0),
+      note(SATURDAY, "drugstore", 0),
+    ]);
+    expect(ids(toDo)).toEqual([
+      `${TUESDAY}.supermarket`,
+      `${FRIDAY}.supermarket`,
+      `${SATURDAY}.drugstore`,
+    ]);
   });
 
   it("keeps an errand whose day is over while something on it is open, after those to come", () => {
