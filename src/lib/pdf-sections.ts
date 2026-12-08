@@ -9,7 +9,7 @@ export type PdfSection =
   /** A note: it starts a new page, and the sections after it belong to it. */
   | { title: string; subtitle: string }
   /** A supermarket of a note that is taken to several: its kinds of grocery follow. */
-  | { shop: string }
+  | { shop: string; open: number }
   /** The lines of one kind of grocery. */
   | { heading: string; lines: string[] };
 
@@ -49,7 +49,8 @@ export function pdfSections(
           }))
           .filter((group) => group.lines.length > 0);
         if (groups.length === 0) return [];
-        return named && part.shop ? [{ shop: part.shop.name }, ...groups] : groups;
+        const open = groups.reduce((sum, group) => sum + group.lines.length, 0);
+        return named && part.shop ? [{ shop: part.shop.name, open }, ...groups] : groups;
       }),
     ];
   });

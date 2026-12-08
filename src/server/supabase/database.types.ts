@@ -1189,6 +1189,7 @@ export type Database = {
           ingredient_id: string | null
           is_approximate: boolean
           is_optional: boolean
+          name: string | null
           note: string | null
           original_text: string
           position: number
@@ -1208,6 +1209,7 @@ export type Database = {
           ingredient_id?: string | null
           is_approximate?: boolean
           is_optional?: boolean
+          name?: string | null
           note?: string | null
           original_text: string
           position: number
@@ -1227,6 +1229,7 @@ export type Database = {
           ingredient_id?: string | null
           is_approximate?: boolean
           is_optional?: boolean
+          name?: string | null
           note?: string | null
           original_text?: string
           position?: number
@@ -1926,6 +1929,16 @@ export type Database = {
         Returns: string
       }
       leave_household: { Args: never; Returns: undefined }
+      merge_ingredient: {
+        Args: {
+          grams: Json
+          keep: string
+          merged: string
+          pantry: boolean
+          synonyms: string[]
+        }
+        Returns: undefined
+      }
       merge_recipes: {
         Args: { drop_id: string; keep_id: string }
         Returns: undefined

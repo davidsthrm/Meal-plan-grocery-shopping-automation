@@ -83,7 +83,13 @@ specification of the receipt upload (not built yet).
   Di 27. Supermarkt" with "Dort mitkaufen" under the lines was taken out: the household did
   not need it (October 2026). The arrow of a line moves it.
 - The household's word is shown, not the recipe's (Karotten for Möhren). Synonyms map to one
-  catalog ingredient. One piece takes the singular when the catalog lists it among the other
+  catalog ingredient. The exception is a recipe line that keeps its own name, which a line
+  merged into another ingredient does ([RECIPES.md](RECIPES.md#duplicate-ingredients)): a
+  line all of whose recipes use that same name goes by it ("Kapstachelbeeren", merged into
+  Physalis, when only that recipe asks for them); where recipes name it differently, the line
+  goes by the catalog's name and the opened line says the recipe's name beside its meal
+  ("Di Abend: Bollywood-Becher („Kapstachelbeeren“)"). Merged, the recipe had read "Physalis"
+  on the note (7 December 2026). Such a name has no singular of its own. One piece takes the singular when the catalog lists it among the other
   names: "1 Zitrone", and "1x Apfel" for "Äpfel" (it read "1x Äpfel" until November 2026).
   A name the catalog does not know keeps the form it was printed in: no plural is guessed,
   "Käse" would become "Käsen". What is bought often in pieces belongs in the catalog with
@@ -189,7 +195,9 @@ specification of the receipt upload (not built yet).
   another one for the week ("Kaufe ich bei: Rewe", `shopping_line_state.shop_id`, the main
   one stored by name too, so that it wins over the kind): that supermarket then has a
   section of its own on the note, on paper and in the PDF (`sectionsByShop`). One without such a line has none. Where
-  the catalog buys a thing (`preferredShopId`) does not decide the section.
+  the catalog buys a thing (`preferredShopId`) does not decide the section. On the note and
+  in the view for the shop each section's head stands apart from the kinds of grocery, with
+  how many of its lines are open (look in [DESIGN.md](DESIGN.md#paper-and-notes)).
 - The logos stand
   wherever a supermarket is named (`ShopLogo`, the name's first letter without one): the
   supermarket note is named after the markets it is taken to, the main one first, and shows
@@ -295,11 +303,30 @@ specification of the receipt upload (not built yet).
   the real errands are held against it (`tests/acceptance/sample-weeks.test.ts`).
 - "An einem anderen Tag einkaufen" does a whole errand on another day, earlier or later:
   from today, or six days before it, to three days after it (`noteDays`). A day is ruled
-  out only when it is over or something on the note is needed before it (`blocks`); that
-  something would not keep so long is said beside the day and stops nothing: the catalog's
-  shelf lives are estimates. A decision the server
-  refuses says so at the foot ("nicht gespeichert"), and another shop on the same note keeps
-  the line on it while it is stored (`leavesNote`), not "→ Di".
+  out only when it is over (`blocks`); that something would not keep so long is said beside
+  the day and stops nothing: the catalog's shelf lives are estimates. That something on the
+  note is needed before the day is said beside it too, and the day asks first when tapped
+  (`tooLateOn`, `NoteDay`): "Gouda, Hack werden am Mittwochmittag gebraucht. Wirklich erst
+  am Mi 9. kaufen?", with "Ja, alles am Mi 9.", which moves the errand as any day does, and
+  "Diese am Di 8. · Zettel Aldi": each line needed earlier goes to the last other note still
+  to shop that sells it and is in time for it (`lastNoteInTime`, as for the arrow below),
+  and the errand moves with the rest. Where they go to different notes it reads "Diese
+  früher kaufen" and names each line's note in small text. The button said "…, den Rest am
+  Mi 9." too and took two lines on a phone; the question's title already names the new day
+  (7 December 2026); a line with no note in time is said and stays with the errand, and where none
+  has one only "Ja" is offered. "Abbrechen" or Escape leaves the errand where it is. The
+  server works the lines and their notes out again; a form without scripts moves it all.
+  Each line's move is stored on the list of the note it is on by itself, and then, once the
+  errand has moved, once more from the note the week worked out anew puts it on, where that
+  comes before the note chosen for it (`strayLines`): with the errand moved past its meal,
+  another note before it drew the lines. Tuesday's errand done on Wednesday with "Ja, alles"
+  put Wednesday lunch's Hack on Monday's note, from which it would not keep, though the
+  household had said Wednesday (found 7 December 2026). A line that also holds what that
+  note buys anyway stays there. Before, such a day was refused. Decided 7 December 2026: the household sometimes buys on
+  the meal's morning, Wednesday lunch's things on Wednesday morning; the app asks instead of
+  refusing, and offers the latest note in time. A decision the server refuses says so at the
+  foot ("nicht gespeichert"), and another shop on the same note keeps the line on it while
+  it is stored (`leavesNote`), not "→ Di".
 - A note not shopped by 21:00 on its day goes on to the next day by itself (`rollOn`,
   `rollOnErrands`), every evening again until it is shopped: on 1 December 2026 Monday's
   Aldi and Metzger notes stayed open, nothing bought, and had to be moved to Tuesday by
@@ -332,7 +359,11 @@ specification of the receipt upload (not built yet).
   (October 2026). A note whose lines were only removed was not shopped. A done note pales,
   moves to the foot of the page under "Erledigt" (`arrangeNotes`), and carries a stamp with
   the name of whoever made the last tick (`NoteList.completed`, from
-  `shopping_line_state.checked_by` and the member's `display_name`). Nothing is stored for
+  `shopping_line_state.checked_by` and the member's `display_name`). There it is a small
+  tile with its supermarkets or place, its day and that stamp, without lines or counts; a
+  tap opens it as any note (`DoneTile`, look in
+  [DESIGN.md](DESIGN.md#paper-and-notes)). Chosen on 7 December 2026: as full notes the
+  errands done took as much room as those still to shop. Nothing is stored for
   it (`completion`): a line the plan adds afterwards opens the errand again, which is what
   it is, and so does a line typed onto the note. What was planned after the last tick does
   not: that errand has not bought it. The notes are worked out a second time with the
@@ -360,8 +391,14 @@ specification of the receipt upload (not built yet).
 - The notes still to do lie first, from today on in order of day and place, then one whose
   day is over with something still open. A note whose day is over and that has nothing on
   it is not shown: Monday's empty dm note said nothing on a Tuesday (October 2026). Nor is
-  an empty note while another one of the week has something on it, unless it is there to be
-  written on: the drugstore's, or one opened by hand.
+  an empty note while another one of the week has something on it, unless it was opened by
+  hand to be written on (`openedByHand`): the household found empty notes beside the ones to
+  shop with needless (October 2026). The drugstore's empty note is no exception any more: it
+  took a whole note's room on most days, and "Neuer Zettel" opens it when something is to be
+  bought there (7 December 2026). Opened there on the day of the household's dm errand, it
+  is that errand's note, shown, not a second one beside it. A dm note with something on it,
+  written, carried over from an earlier dm note or from the Merkzettel, is shown as any
+  other. A week with nothing on any note shows them all, the empty dm note too.
 - On the week the page opens on (the running week, from Saturday on the week ahead; not on
   a week chosen with the arrows) it starts with the next errand that is not done and has
   something open (`nextErrand`): its own note, first, as its tile would show it (its
@@ -390,7 +427,8 @@ specification of the receipt upload (not built yet).
   notes of the week as rows, in the order above: the next errand first under "Nächster
   Einkauf", what is still to do, the Merkzettel while it has entries, what is done under
   "Erledigt", each with its supermarkets or place, its day and how much is open, as its tile
-  has them (`NoteRow`); under them "Neuer Zettel", "Haben wir schon" and "Alle Zettel als
+  has them (`NoteRow`), a done one as one compact line with its stamp in place of the count,
+  as its small tile (7 December 2026); under them "Neuer Zettel", "Haben wir schon" and "Alle Zettel als
   PDF". At the right the open note: the same sheet as the note's own page (`NoteSheet`), with
   "Drucken", "Als PDF" and "Jetzt einkaufen". The week's arrows and "Zum Wochenplan" stay in
   the head above both. Below 64rem, a phone and an iPad upright, the page is as it was.
@@ -428,8 +466,16 @@ specification of the receipt upload (not built yet).
   after it (`moveDays`, `canMoveTo`): bought earlier (the salad for Sunday on Wednesday,
   toilet paper on the main errand) or later, also where the plan needs it earlier: the
   decision is the household's. The form says what would come too late or not keep
-  (`lineWindow`, `windowProblems`), and stops nothing. It starts on the note's own day, or
-  on today where that is over (`moveStartDay`): started on a day that was over, the server
+  (`lineWindow`, `windowProblems`), and stops nothing. A day too late for the line's first
+  meal asks first on saving: "Wird am Mittwochmittag gebraucht. Wirklich erst am Mi 9.
+  kaufen?", with "Ja, am Mi 9." and "Am Di 8. kaufen · Zettel Aldi", the last note still to
+  shop that sells it (`placeSells`) and is in time for that meal (`lastNoteInTime`,
+  `ActionLine.earlier`), at the shop chosen where that note is of its place. Where that note
+  is the line's own, the line stays there; where none is in time, only "Ja" is offered.
+  "Abbrechen" or Escape leaves the line. Decided 7 December 2026: the household sometimes
+  buys on the meal's morning, Wednesday lunch's things on Wednesday morning; the app asks
+  instead of refusing (here: instead of only warning in small type), and offers the latest
+  note in time. It starts on the note's own day, or on today where that is over (`moveStartDay`): started on a day that was over, the server
   refused the move and the Wiener stayed at the butcher. The arrow is the one way to move a
   line, and the bin on a food note the one way to say it is at home this week: "Lieber
   woanders kaufen" and "Bei EDEKA kaufen" in the opened line said the same once more
@@ -532,7 +578,10 @@ specification of the receipt upload (not built yet).
 - Any note can be opened by hand for a place on a day of the week from today on ("Neuer
   Zettel" under the notes, `daysToOpen`, `openNote`): dm on a Wednesday, the bakery on a
   Thursday. It is stored as its list with `shopping_list.opened_at` and lies among the notes
-  of its week while it is empty; "Leeren Zettel wegwerfen" puts it away again. It is no
+  of its week while it is empty; "Leeren Zettel wegwerfen" puts it away again. This is also
+  how the drugstore's note of its own day comes up while nothing is on it: since 7 December
+  2026 an empty dm note is hidden like any other empty note
+  ([the order of the notes](#when-an-errand-is-done-and-the-order-of-the-notes)). It is no
   errand the plan is bought on: what is planned goes where it always goes, and a line can
   be moved there.
   What is still open on a dm note whose day is over comes along to the next one from today

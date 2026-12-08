@@ -95,8 +95,9 @@ test("the Monday errand closes with what was not bought, and the eggs go to Tues
   await expect(monday.getByRole("region", { name: "Verschoben" })).toContainText("Eier→ Di 2.");
 
   await page.getByRole("link", { name: "← Alle Zettel" }).click();
-  await expect(tile(page, MONDAY)).toContainText("Erledigt");
-  await expect(tile(page, MONDAY)).toContainText("2 Einträge nicht gekauft");
+  await expect(tile(page, MONDAY)).toHaveAccessibleName(/: erledigt$/);
+  // Small under "Erledigt": no lines and no counts, those are on the note.
+  await expect(tile(page, MONDAY)).not.toContainText("nicht gekauft");
   await expect(tile(page, TUESDAY)).toContainText("Eier");
 
   // Put back on the note, the shots open the errand again.

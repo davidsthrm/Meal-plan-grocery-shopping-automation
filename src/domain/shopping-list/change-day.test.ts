@@ -203,9 +203,12 @@ describe("one line on another day", () => {
 });
 
 describe("blocks", () => {
-  it("rules out a day that is over or too late, and only warns what would not keep", () => {
+  it("rules out only a day that is over, and warns what is too late or would not keep", () => {
     expect(blocks({ kind: "past" })).toBe(true);
-    expect(blocks({ kind: "too-late", label: "Sahne", neededOn: MONDAY, lunch: false })).toBe(true);
+    // Asked, not refused: Wednesday lunch's things may be bought on Wednesday morning.
+    expect(blocks({ kind: "too-late", label: "Sahne", neededOn: MONDAY, lunch: false })).toBe(
+      false,
+    );
     // Steaks bought on Sunday for Wednesday: the household is told, and decides.
     const early = check(SUNDAY);
     expect(early).toHaveLength(1);

@@ -121,8 +121,30 @@ The shopping notes of a week:
 - A note is as tall as what is on it, and one with nothing on it is a slim strip with its
   place, its day and "Nichts zu kaufen": a full sheet for every note, empty or with one line,
   made the shopping page twice as long as it needed to be (October 2026). Such a strip is
-  shown only where it is to be written on (dm, a note opened by hand) or in a week with
-  nothing on any note (`arrangeNotes`).
+  shown only where it was opened by hand to be written on or in a week with nothing on any
+  note (`arrangeNotes`). The empty dm note is no exception since 7 December 2026: it took a
+  whole note's room on most days, and "Neuer Zettel" opens it
+  ([SHOPPING.md](SHOPPING.md#when-an-errand-is-done-and-the-order-of-the-notes)).
+- A note done lies under "Erledigt" as a small tile (`DoneTile`), as a meal of the week is:
+  a soft fill of the green's pastel with a small radius, no edge, no holes, no shadow, not
+  askew; the supermarkets' logos (24px) or the place's pictogram, the name, the day in few
+  letters ("Mo 1.", "Heute") pale, and the stamp of who made the last tick at full strength,
+  "✓ Lena" ("✓ Erledigt" where nobody is named), in the green with a thin edge and a slight
+  slant (`.done-stamp`). No lines and no counts. Two in a row on a phone, three, four or five
+  where there is room. Beside the open note from 64rem the same three things are one compact
+  row (`.done-row`), the stamp where the count stands on the other rows. Chosen on 7
+  December 2026: as full notes with a large stamp the errands done took as much room as
+  those still to shop.
+- On a note for several supermarkets each shop's head is set apart from the kinds of
+  grocery (`Sections` in `ticked-last.tsx`), on the note, in the view for the shop and on
+  paper: a gap of 2rem before every shop after the first, a heavy rule of 2px in the text's
+  colour above the head (`border-current`, black on paper) in place of a thin line of the
+  paper's under it, the name at `text-lg` and the logo at 36px, and at the right how many of
+  the shop's lines are open in muted figures. Chosen on 7 December 2026: with a thin line
+  under a name of the text's size and the gap of a kind of grocery, the ruled line looked
+  like one of the note's own and a new shop read as one more kind of grocery. The PDF of the
+  notes draws the same: a 24pt gap, a 2pt rule above the name, the open count at the right
+  (`shoppingListPdf`).
 - A screen reader names a note's tile, the next errand's too, by what it shows: "Aldi &
   Rewe, Montag, 23. November", not "Supermarkt", which is nowhere on it (`shownName`;
   audit, 24 November 2026).

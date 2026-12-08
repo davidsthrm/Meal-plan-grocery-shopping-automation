@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { groupAtHome, noteAfter, noteToBuyOn, type AtHomeLine } from "./at-home";
+import {
+  groupAtHome,
+  lastNoteInTime,
+  noteAfter,
+  noteToBuyOn,
+  tooLateOn,
+  type AtHomeLine,
+} from "./at-home";
 import { resolveLine } from "./present";
 import { testIndex } from "./test-catalog";
 import { DEFAULT_SHOPPING_DAYS, withDrugstore } from "./trips";
@@ -169,6 +176,85 @@ describe("noteAfter", () => {
     expect(noteAfter(salt, dm, dm.date, days, testIndex)).toBe(null);
     expect(noteAfter({ ...salt, key: "salz+250g" }, MONDAY, MONDAY.date, days, testIndex)).toBe(
       null,
+    );
+  });
+});
+
+describe("lastNoteInTime", () => {
+  // The week of Monday 7 December 2026: Wednesday's errand is to be done on Wednesday 9.
+  const MON = { date: "2026-12-07", place: "supermarket" as const };
+  const TUE_MARKET = { date: "2026-12-08", place: "market" as const };
+  const TUE_BUTCHER = { date: "2026-12-08", place: "butcher" as const };
+  const WED = { date: "2026-12-09", place: "supermarket" as const };
+  const gouda = atHome("gouda", "Gouda", "molkerei", WED).line.line;
+  const forMeal = (line: ShoppingLine, date: string, meal: "lunch" | "dinner"): ShoppingLine => ({
+    ...line,
+    contributions: [
+      {
+        source: {
+          type: "recipe",
+          slotId: `${date}-${meal}`,
+          date,
+          meal,
+          recipeId: "auflauf",
+          recipeTitle: "Auflauf",
+        },
+        amount: null,
+        originalText: line.label,
+        optional: false,
+      },
+    ],
+  });
+  const notes = [MON, TUE_MARKET, WED];
+
+  it("is the day before for a lunch on a working day, the day itself for a dinner", () => {
+    const lunch = forMeal(gouda, WED.date, "lunch");
+    expect(lastNoteInTime(lunch, WED, notes, MON.date, testIndex)).toEqual(TUE_MARKET);
+    const dinner = forMeal(gouda, WED.date, "dinner");
+    expect(lastNoteInTime(dinner, WED, notes, MON.date, testIndex)).toEqual(WED);
+  });
+
+  it("is the latest of several in time, its own place first on one day", () => {
+    const lunch = forMeal(gouda, "2026-12-10", "lunch");
+    expect(lastNoteInTime(lunch, WED, notes, MON.date, testIndex)).toEqual(WED);
+    const tuesday = { date: TUE_MARKET.date, place: "supermarket" as const };
+    const both = [MON, TUE_MARKET, tuesday];
+    expect(
+      lastNoteInTime(forMeal(gouda, WED.date, "lunch"), WED, both, MON.date, testIndex),
+    ).toEqual(tuesday);
+  });
+
+  it("skips a shop that does not sell it", () => {
+    const lunch = forMeal(gouda, WED.date, "lunch");
+    expect(lastNoteInTime(lunch, WED, [MON, TUE_BUTCHER], MON.date, testIndex)).toEqual(MON);
+    const meat = forMeal(atHome("hack", "Hack", "fleisch", WED).line.line, WED.date, "lunch");
+    expect(lastNoteInTime(meat, WED, [MON, TUE_BUTCHER], MON.date, testIndex)).toEqual(TUE_BUTCHER);
+  });
+
+  it("skips a note that is over", () => {
+    const lunch = forMeal(gouda, WED.date, "lunch");
+    expect(lastNoteInTime(lunch, WED, [MON], TUE_MARKET.date, testIndex)).toBe(null);
+  });
+
+  it("is none where no note is in time, and for a line of no meal", () => {
+    const lunch = forMeal(gouda, MON.date, "lunch");
+    expect(lastNoteInTime(lunch, WED, notes, MON.date, testIndex)).toBe(null);
+    expect(lastNoteInTime(gouda, WED, notes, MON.date, testIndex)).toBe(null);
+  });
+
+  it("finds what of a whole errand is too late on another day, and the other notes for it", () => {
+    // Tuesday's supermarket errand done on Wednesday: the Gouda for Wednesday lunch would be
+    // too late and goes to Monday, not to Tuesday's note, which is the one that moves.
+    const TUE = { date: TUE_MARKET.date, place: "supermarket" as const };
+    const lunch = forMeal(gouda, WED.date, "lunch");
+    const dinner = forMeal(atHome("sahne", "Sahne", "molkerei", TUE).line.line, WED.date, "dinner");
+    const late = tooLateOn([lunch, dinner, gouda], TUE, WED, [MON, TUE], MON.date, testIndex);
+    expect(late.map(({ line, problem, to }) => [line.label, problem.lunch, to])).toEqual([
+      ["Gouda", true, MON],
+    ]);
+    // Bought shortly before its meal anyway: not asked about.
+    expect(tooLateOn([{ ...lunch, trip: "later" }], TUE, WED, [MON], MON.date, testIndex)).toEqual(
+      [],
     );
   });
 });

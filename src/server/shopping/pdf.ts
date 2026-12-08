@@ -83,25 +83,34 @@ export async function shoppingListPdf(
       continue;
     }
     if ("shop" in section) {
-      // The supermarket, its name over the column with a rule beneath, and its kinds of
-      // grocery below it. It does not stand alone at the bottom of a column either.
-      const shopSize = size.heading + 1.5;
-      const sheet = need(shopSize + 8 + size.heading + 10 + lineHeight);
-      if (y !== top) y -= 12;
+      // The supermarket: a heavy rule, its name and how many lines are open for it, and its
+      // kinds of grocery below. A thin rule under the name and the gap of a kind of grocery
+      // made a second supermarket read as one more kind of grocery, as on the screen
+      // (7 December 2026). It does not stand alone at the bottom of a column either.
+      const shopSize = size.heading + 3;
+      const sheet = need(shopSize + 12 + size.heading + 10 + lineHeight);
+      if (y !== top) y -= 24;
+      sheet.drawLine({
+        start: { x: x(), y },
+        end: { x: x() + column, y },
+        color: BLACK,
+        thickness: 2,
+      });
+      y -= 6;
       sheet.drawText(printable(section.shop, bold), {
         x: x(),
         y: y - shopSize,
         size: shopSize,
         font: bold,
       });
-      y -= shopSize + 4;
-      sheet.drawLine({
-        start: { x: x(), y },
-        end: { x: x() + column, y },
-        color: BLACK,
-        thickness: 0.8,
+      const open = String(section.open);
+      sheet.drawText(open, {
+        x: x() + column - regular.widthOfTextAtSize(open, size.heading),
+        y: y - shopSize,
+        size: size.heading,
+        font: regular,
       });
-      y -= 2;
+      y -= shopSize + 6;
       continue;
     }
     if (section.lines.length === 0) continue;

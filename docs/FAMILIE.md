@@ -50,6 +50,11 @@ wieder mit Netz.
   vorhanden da.
 - **„Einkauf erledigt“** fragt, wenn noch etwas offen ist: **„Alles gekauft“**, oder
   **„Nicht bekommen“**, dann kommt, was fehlte, auf den nächsten Einkauf.
+- Der **dm-Zettel** steht unter Einkauf nur da, wenn etwas darauf steht. Willst du etwas
+  für dm aufschreiben, tippe unten auf **„Neuer Zettel“**, wähle **dm** und den Tag, dann
+  **„Zettel anlegen“**.
+- Erledigte Zettel liegen klein unten unter **„Erledigt“**, mit dem Namen, wer zuletzt
+  abgehakt hat. Antippen öffnet sie.
 - Ein neues Rezept aus dem Kochbuch fotografierst du unter **Rezepte** mit **„+ Rezept“**.
 - Am Handy fotografierst du ein Rezept. Geprüft, in ganzen Stapeln eingelesen und sortiert
   werden die Rezepte am iPad oder Laptop: unter **Rezepte**, **„+ Rezept“**.

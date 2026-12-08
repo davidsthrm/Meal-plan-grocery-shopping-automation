@@ -54,6 +54,12 @@ export interface Contribution {
   part?: { of: string; amount: Amount | null };
   /** The recipe line or free entry as written. */
   originalText: string;
+  /**
+   * The product as its recipe names it, where that is not the catalog's name: what a line
+   * merged into another ingredient showed ("Kapstachelbeeren" on Physalis). Only where the
+   * shopping line goes by another name; a line all of whose parts say it goes by it.
+   */
+  ownName?: string;
   optional: boolean;
   /**
    * The moment what asks for it was put on the plan, in milliseconds. Null where that is not

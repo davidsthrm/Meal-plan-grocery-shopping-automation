@@ -224,7 +224,7 @@ export async function loadRecipeForm(
     db
       .from("recipe_ingredient")
       .select(
-        "id, position, ingredient_id, proposal_id, quantity, quantity_max, unit, is_optional, is_approximate, alternative_to, original_text, note, secondary_quantity, secondary_unit, secondary_scope",
+        "id, position, ingredient_id, proposal_id, quantity, quantity_max, unit, is_optional, is_approximate, alternative_to, original_text, note, name, secondary_quantity, secondary_unit, secondary_scope",
       )
       .eq("recipe_id", recipeId)
       .order("position"),
@@ -267,7 +267,7 @@ export async function loadRecipeForm(
     lines: rows.map((row) => ({
       // A line the catalog does not know shows as it was printed, to be corrected or kept.
       ingredient: row.ingredient_id
-        ? (names.get(row.ingredient_id) ?? "")
+        ? (row.name ?? names.get(row.ingredient_id) ?? "")
         : ((row.proposal_id && proposedName.get(row.proposal_id)) ??
           productName(row.original_text)),
       known: row.ingredient_id !== null,
@@ -279,6 +279,7 @@ export async function loadRecipeForm(
       approximate: row.is_approximate,
       alternativeTo: row.alternative_to ? (positionOf.get(row.alternative_to) ?? null) : null,
       originalText: row.original_text,
+      ownName: row.name,
       secondary:
         row.secondary_quantity !== null && row.secondary_unit !== null
           ? {

@@ -42,6 +42,17 @@ const form = (patch: Partial<ReviewInput> = {}): ReviewInput => ({
 });
 
 describe("readReview", () => {
+  it("keeps a line's own name while it is left as it was", () => {
+    const read = (ingredient: string, ownName: string | null) => {
+      const result = readReview(form({ lines: [line({ ingredient, ownName })] }), index);
+      return result.ok ? [result.lines[0].ingredientId, result.lines[0].ownName] : result;
+    };
+    expect(read("Möhren", "Möhren")).toEqual(["karotten", "Möhren"]);
+    // Changed, or never its own: the line goes by what was typed, as any other.
+    expect(read("Karotten", "Möhren")).toEqual(["karotten", null]);
+    expect(read("Möhren", null)).toEqual(["karotten", null]);
+  });
+
   it("turns a correct form into recipe lines mapped to the catalog", () => {
     const result = readReview(form(), index);
     expect(result).toMatchObject({ ok: true, servings: { min: 2, max: 2 }, page: 97, prep: 20 });

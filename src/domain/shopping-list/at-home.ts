@@ -1,8 +1,9 @@
 import { normalizeName, type AisleGroup, type CatalogIndex } from "../catalog";
 import { addDays, type IsoDate } from "../dates";
-import { lineWindow, windowProblems } from "./change-day";
+import { lineWindow, windowProblems, type DayProblem } from "./change-day";
 import { canMoveTo } from "./decisions";
 import { isRest, type ViewLine } from "./present";
+import { placeSells } from "./shop-choice";
 import { noteId, tripsBetween, type ShoppingDay, type ShoppingTrip } from "./trips";
 import { daysOf, type ShoppingLine } from "./types";
 
@@ -91,6 +92,94 @@ export function noteAfter(
   const from = trip.date < today ? today : addDays(trip.date, 1);
   const next = errandInTime(line, from, days, index);
   return next && canMoveTo(noteId(next), trip, today) ? next : null;
+}
+
+/**
+ * Where a line goes when the day chosen for it is too late for its first meal: the last of
+ * `notes`, the errands there are already, that sells it (`placeSells`), is in time for that
+ * meal (`lineWindow`: a lunch on a working day the day before, a dinner on its day) and is
+ * one the arrow could move it to (`canMoveTo`: none that is over). Its own place first on
+ * one day. Null for a line that belongs to no meal, and where no note is in time. Decided on
+ * 7 December 2026: the household sometimes buys on the meal's morning, so the app asks
+ * instead of refusing, and offers this note.
+ */
+export function lastNoteInTime(
+  line: ShoppingLine,
+  from: ShoppingTrip,
+  notes: readonly ShoppingTrip[],
+  today: IsoDate,
+  index: CatalogIndex,
+): ShoppingTrip | null {
+  const window = lineWindow(line, index);
+  if (!window) return null;
+  const own = (note: ShoppingTrip) => Number(note.place === from.place);
+  return (
+    notes
+      .filter(
+        (note) =>
+          note.date <= window.first.lastErrand &&
+          placeSells(note.place, line.aisleGroupId, index) &&
+          canMoveTo(noteId(note), from, today) !== null,
+      )
+      .sort((a, b) => a.date.localeCompare(b.date) || own(a) - own(b))
+      .at(-1) ?? null
+  );
+}
+
+/** A line of an errand that would be too late on another day, and where it can go instead. */
+export interface TooLate {
+  line: ShoppingLine;
+  problem: Extract<DayProblem, { kind: "too-late" }>;
+  /** The last other note still in time that sells it (`lastNoteInTime`), or none. */
+  to: ShoppingTrip | null;
+}
+
+/**
+ * What of an errand moved to `target` ("An einem anderen Tag einkaufen") is needed before
+ * that day, each with the last other note in time for it. A line bought shortly before its
+ * meal anyway is not asked about, as `dayProblems` leaves it.
+ */
+export function tooLateOn(
+  lines: readonly ShoppingLine[],
+  from: ShoppingTrip,
+  target: ShoppingTrip,
+  notes: readonly ShoppingTrip[],
+  today: IsoDate,
+  index: CatalogIndex,
+): TooLate[] {
+  const others = notes.filter((note) => noteId(note) !== noteId(from));
+  return lines.flatMap((line) => {
+    const [problem] = windowProblems(lineWindow(line, index), target, "skip");
+    if (problem?.kind !== "too-late") return [];
+    return [{ line, problem, to: lastNoteInTime(line, from, others, today, index) }];
+  });
+}
+
+/**
+ * The lines of an errand moved to another day that the week, worked out with it there,
+ * puts on a note before the one chosen for them (`chosen`: each line of the note, with the
+ * note it was sent to). A move is stored by the note a line would be on by itself, and that
+ * changes with the errand: Wednesday lunch's Hack of Tuesday's errand, done on Wednesday
+ * with "Ja, alles", went to Monday's note ("later"), and its move stored on Tuesday's no
+ * longer found it (7 December 2026). Each `after` line whose parts all come from one chosen
+ * line, with that line's note: a line that holds what the note it lands on buys anyway is
+ * left there, as moving it would take that along.
+ */
+export function strayLines(
+  chosen: readonly { line: ShoppingLine; to: ShoppingTrip }[],
+  after: readonly ShoppingLine[],
+): { line: ShoppingLine; to: ShoppingTrip }[] {
+  const part = (contribution: ShoppingLine["contributions"][number]) =>
+    JSON.stringify(contribution.source);
+  return after.flatMap((line) => {
+    const from = chosen.find(({ line: was }) => {
+      const parts = new Set(was.contributions.map(part));
+      return line.contributions.every((each) => parts.has(part(each)));
+    });
+    return line.contributions.length > 0 && from && line.shoppingDate < from.to.date
+      ? [{ line, to: from.to }]
+      : [];
+  });
 }
 
 /** The first errand from `from` on that sells the line and is in time for its meal. */

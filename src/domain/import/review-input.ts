@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { findIngredient, type CatalogIndex } from "../catalog";
+import { findIngredient, normalizeName, type CatalogIndex } from "../catalog";
 import type { RecipeIngredient, Servings } from "../recipe";
 import { parseQuantity } from "../quantity";
 import { isUnit, type Unit } from "../units";
@@ -33,6 +33,8 @@ const lineInput = z.object({
       scope: z.enum(["total", "perPiece"]).nullable(),
     })
     .nullable(),
+  /** The line's own name as the form was opened with it ("Kapstachelbeeren"), or none. */
+  ownName: z.string().nullable().optional(),
 });
 
 export const reviewInput = z.object({
@@ -124,6 +126,13 @@ export function readReview(
       mapToCatalog(index, { raw: name, name }) ??
       mapDescribed(index, name) ??
       null;
+    // The recipe's own name stays while the name is left as it was and is still not the
+    // catalog's: changed, the line goes by what was typed, as any other.
+    const same = (a: string, b: string) => normalizeName(a) === normalizeName(b);
+    const ownName =
+      ingredient && line.ownName && same(line.ownName, name) && !same(ingredient.name, name)
+        ? name
+        : null;
     const secondary =
       line.secondary && isUnit(line.secondary.unit)
         ? { ...line.secondary, unit: line.secondary.unit as Unit }
@@ -145,6 +154,7 @@ export function readReview(
       originalText: line.originalText.trim() || name,
       note: line.note.trim() || null,
       readName: name,
+      ownName,
     };
   });
 

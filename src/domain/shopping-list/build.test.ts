@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PlanSlot } from "../plan";
 import type { Ingredient } from "../catalog";
 import type { Recipe, RecipeIngredient, Servings } from "../recipe";
+import { strayLines } from "./at-home";
 import { buildShoppingList, moveKey, originsOf, partKey, toDefaultUnit } from "./build";
 import { createCatalogIndex } from "../catalog";
 import { resolveLine } from "./present";
@@ -12,6 +13,7 @@ import {
   noteId,
   singleTrip,
   tripsBetween,
+  withMovedErrands,
   type ShoppingTrip,
 } from "./trips";
 import type { ManualEntry, ShoppingLine } from "./types";
@@ -1448,5 +1450,77 @@ describe("several errands", () => {
     expect(() =>
       buildShoppingList({ index: testIndex, recipes: [], slots: [], trips: [] }),
     ).toThrow(/shopping day/);
+  });
+});
+
+describe("an errand done on a day after its meal, as the household chose", () => {
+  // Hack keeps a day, and this household buys its meat at the supermarket (`onDemand: []`).
+  const hack: Ingredient = {
+    ...(testIndex.ingredientById.get("steak") as Ingredient),
+    id: "hack",
+    name: "Hack",
+    defaultUnit: "g",
+    buyingMode: "weight",
+    shelfLifeDays: 1,
+  };
+  const index = createCatalogIndex({
+    ...testCatalog,
+    ingredients: [...testCatalog.ingredients, hack],
+  });
+  const MON = { date: "2026-12-07", place: "supermarket" as const };
+  const TUE = { date: "2026-12-08", place: "supermarket" as const };
+  const TUE_MARKET = { date: "2026-12-08", place: "market" as const };
+  const WED = { date: "2026-12-09", place: "supermarket" as const };
+  const bolognese = recipe("bolognese", [line("hack", 500, "g")]);
+  const lunch: PlanSlot = { ...slot(WED.date, "bolognese"), meal: "lunch" };
+  const build = (trips: ShoppingTrip[], moves?: Map<string, ShoppingTrip>) =>
+    buildShoppingList({
+      index,
+      recipes: [bolognese],
+      slots: [lunch],
+      trips,
+      onDemand: [],
+      moves,
+    });
+  const notes = (lines: ShoppingLine[]) =>
+    lines.map((each) => `${noteId({ date: each.shoppingDate, place: each.place })} ${each.key}`);
+  /**
+   * What `changeNoteDay` stores, each line of Tuesday's note to the note chosen for it:
+   * first on Tuesday's list, which `moveErrand` takes along to Wednesday's (a move to
+   * Wednesday itself is none there); then, worked out with the errand on Wednesday, from the
+   * note a line lands on before the one chosen (`strayLines`).
+   */
+  const moved = (trips: ShoppingTrip[], to: ShoppingTrip) => {
+    const chosen = build(trips)
+      .filter((each) => noteId({ date: each.shoppingDate, place: each.place }) === noteId(TUE))
+      .map((each) => ({ line: each, to }));
+    const moves = new Map<string, ShoppingTrip>();
+    for (const { line: each } of chosen) {
+      moves.set(moveKey(TUE, each.key), to);
+      if (noteId(to) !== noteId(WED)) moves.set(moveKey(WED, each.key), to);
+    }
+    const week = withMovedErrands(trips, new Map([[noteId(TUE), WED.date]]));
+    for (const { line: each, to: there } of strayLines(chosen, build(week, moves))) {
+      const landed = { date: each.shoppingDate, place: each.place };
+      for (const origin of originsOf(each, landed)) moves.set(moveKey(origin, each.key), there);
+    }
+    return notes(build(week, moves));
+  };
+
+  it('buys on Wednesday what Tuesday\'s errand bought, with "Ja, alles"', () => {
+    expect(notes(build([TUE]))).toEqual([`${noteId(TUE)} hack@main`]);
+    expect(moved([TUE], WED)).toEqual([`${noteId(WED)} hack@main`]);
+  });
+
+  it("is not drawn to an errand before it, which was not in time for it either", () => {
+    // Monday's would not keep it until Wednesday: Tuesday's errand bought it. Worked out
+    // from Wednesday, Monday's note buys it shortly before ("later"), unless moved from there.
+    expect(notes(build([MON, TUE]))).toEqual([`${noteId(TUE)} hack@main`]);
+    expect(moved([MON, TUE], WED)).toEqual([`${noteId(WED)} hack@later`]);
+  });
+
+  it("buys it on the note chosen instead, not on one before that", () => {
+    // "Diese am Di 8. · Zettel Markt".
+    expect(moved([MON, TUE_MARKET, TUE], TUE_MARKET)).toEqual([`${noteId(TUE_MARKET)} hack@later`]);
   });
 });

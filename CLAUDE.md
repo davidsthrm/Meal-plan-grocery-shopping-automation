@@ -56,6 +56,7 @@ only; another doc that needs it links to it.
 | Redraw the home screen icons from `src/app/icon.svg`                      | `npm run icons:build`                           |
 | Give already imported recipes the servings unit their photo prints        | `npm run import:servings-units -- "<name>"`     |
 | Tags of "Hauptzutat" from the ingredients (dry run, then `--apply`)       | `npm run library:main-ingredients -- "<name>"`  |
+| Duplicate ingredients: list the groups, then `--groups 1-9 --apply`       | `npm run library:merge-ingredients -- "<name>"` |
 | Describe recipes with tags: effort, dish, cuisine, season (calls the API) | `npm run import:tag-recipes -- "<name>"`        |
 | Describe recipes that have no tag but their effort (calls the API)        | `npm run import:tag-recipes -- "<name>" --more` |
 | Turn stored page photos upright and cut out each recipe (calls the API)   | `npm run import:frame-photos -- "<name>"`       |

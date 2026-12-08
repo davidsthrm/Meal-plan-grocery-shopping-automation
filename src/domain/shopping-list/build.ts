@@ -160,6 +160,19 @@ function neededBy(contributions: Contribution[]): IsoDate | null {
   return daysOf(contributions)[0] ?? null;
 }
 
+/** A part whose own name the line already goes by. */
+function withoutOwnName(contribution: Contribution): Contribution {
+  const part = { ...contribution };
+  delete part.ownName;
+  return part;
+}
+
+/** The recipes' own name of a line's product, where every part of the line has the same. */
+function ownWord(contributions: readonly Contribution[]): string | null {
+  const word = contributions[0]?.ownName;
+  return word && contributions.every((c) => c.ownName === word) ? word : null;
+}
+
 function isOptional(contributions: Contribution[]): boolean {
   return contributions.length > 0 && contributions.every((c) => c.optional);
 }
@@ -267,10 +280,21 @@ function linesForBucket(bucket: Bucket): ShoppingLine[] {
   // read "Weintrauben Grüne" (November 2026).
   const before = bucket.described.join(", ");
   const named = (name: string) => (before ? `${before} ${name}` : name);
-  const forms = { one: named(nameForOne(ingredient)), many: named(ingredient.name) };
+  const catalogForms = { one: named(nameForOne(ingredient)), many: named(ingredient.name) };
+  // A line goes by its recipes' own name where all of them call the product so: merged into
+  // Physalis, "Kapstachelbeeren" still reads as the recipe says (7 December 2026). Where the
+  // names differ, it goes by the catalog's, and each part says what its recipe calls it.
+  const naming = (parts: Contribution[]) => {
+    const word = ownWord(parts);
+    return word
+      ? {
+          forms: { one: named(word), many: named(word) },
+          contributions: parts.map(withoutOwnName),
+        }
+      : { forms: catalogForms, contributions: parts };
+  };
   const common = {
     ingredientId: ingredient.id,
-    forms,
     shoppingDate: bucket.shoppingDate,
     place: bucket.place,
     trip,
@@ -308,8 +332,10 @@ function linesForBucket(bucket: Bucket): ShoppingLine[] {
     const purchase = sum !== null && !nameAlone ? purchaseFor(ingredient, sum) : null;
     // What is bought whole says what it was asked for in: "Genau: 8 Zehen".
     const bySum = !ingredient.whole?.unit && !primary.some((c) => c.part);
+    const { forms, contributions } = naming(primary);
     lines.push({
       ...common,
+      forms,
       label: labelFor(forms, ingredient.name, purchase),
       key,
       neededBy: dated ? neededBy(primary) : null,
@@ -318,19 +344,21 @@ function linesForBucket(bucket: Bucket): ShoppingLine[] {
       amounts:
         sum === null ? [] : bySum ? [{ quantity: tidy(sum), unit: ingredient.defaultUnit }] : asked,
       hasUnquantified,
-      contributions: primary,
+      contributions,
       note,
       defaultAtHome,
       optional: isOptional(primary),
     });
   }
-  for (const { dimension, exact, contributions } of apart) {
+  for (const { dimension, exact, contributions: parts } of apart) {
+    const { forms, contributions } = naming(parts);
     const purchase = {
       quantity: roundUpTo(exact.quantity, naturalStep(exact.quantity, exact.unit)),
       unit: exact.unit,
     };
     lines.push({
       ...common,
+      forms,
       label: labelFor(forms, ingredient.name, purchase),
       key: `${key}#${dimension}`,
       neededBy: dated ? neededBy(contributions) : null,
@@ -567,6 +595,7 @@ export function buildShoppingList(input: BuildInput): ShoppingLine[] {
         plannedAt,
         optional: line.optional,
       };
+      const ownName = line.ownName ?? undefined;
       // Zest is bought as its fruit, an organic one, and adds up with what else needs the
       // fruit (David, 22 November 2026). Without an amount it takes one, and says so among
       // what was asked for: "Schale von 1 Zitrone" says so in its name.
@@ -574,12 +603,15 @@ export function buildShoppingList(input: BuildInput): ShoppingLine[] {
       const fruit = id ? index.ingredientById.get(id) : undefined;
       const wholes = amount ? wholesOf(ingredient, amount) : 1;
       if (fruit && wholes !== null) {
-        const part = { of: ingredient.name, amount: amount ?? { quantity: 1, unit: "Stück" } };
+        const part = {
+          of: ownName ?? ingredient.name,
+          amount: amount ?? { quantity: 1, unit: "Stück" },
+        };
         const inWholes = { quantity: tidy(wholes), unit: fruit.defaultUnit };
         add(fruit, errand(fruit), { ...contribution, amount: inWholes, part }, "Bio");
         continue;
       }
-      add(ingredient, errand(ingredient), contribution);
+      add(ingredient, errand(ingredient), ownName ? { ...contribution, ownName } : contribution);
     }
   };
 

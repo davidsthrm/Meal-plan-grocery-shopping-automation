@@ -93,12 +93,14 @@ export function windowProblems(
 }
 
 /**
- * Whether a problem rules a day out: it is over, or something is needed before it. That
- * something would not keep so long only warns: the catalog's shelf lives are estimates, and
- * the household knows whether its salad lasts from Wednesday to Sunday (October 2026).
+ * Whether a problem rules a day out: only that it is over. That something would not keep so
+ * long only warns: the catalog's shelf lives are estimates, and the household knows whether
+ * its salad lasts from Wednesday to Sunday (October 2026). That something is needed before
+ * it is asked about, not refused: the household sometimes buys on the meal's morning,
+ * Wednesday lunch's things on Wednesday morning (decided 7 December 2026).
  */
 export function blocks(problem: DayProblem): boolean {
-  return problem.kind !== "does-not-keep";
+  return problem.kind === "past";
 }
 
 /**
