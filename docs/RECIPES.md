@@ -583,3 +583,6 @@ after.
 - A part of what is bought whole is merged into it only where none of its lines counts
   pieces: "4 Chicoréeblätter" in pieces would buy four heads of Chicorée, and
   "Krustenbrotscheiben" in pieces whole loaves.
+- Groups 1–74 were combined on 9 December 2026, after a backup of the same day: 78
+  ingredients went into the ones kept (1,366 to 1,288), and every one of the 16,021 recipe
+  lines read as before, by its word, amount and unit; 130 lines keep a name of their own.
