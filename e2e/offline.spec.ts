@@ -56,7 +56,7 @@ test("a note works in the shop without a connection, and its ticks arrive later"
     "true",
   );
   await expect(shop).toContainText("1 von 2");
-  await expect(shop).toContainText("Offline – 1 Häkchen wartet");
+  await expect(shop).toContainText("Offline: 1 Häkchen wartet");
   await shop.getByRole("button", { name: "Fertig" }).click();
   await expect(shop).toBeHidden();
 
@@ -70,7 +70,7 @@ test("a note works in the shop without a connection, and its ticks arrive later"
   // The app closed and opened again in the shop: the tick is still there.
   await page.reload();
   await expect(page.getByRole("button", { name: "Milch: wieder offen" })).toBeVisible();
-  await expect(page.getByText("Offline – 1 Häkchen wartet")).toBeVisible();
+  await expect(page.getByText("Offline: 1 Häkchen wartet")).toBeVisible();
 
   // A page that is not kept says that it needs a connection.
   await page.goto("/einstellungen");

@@ -148,13 +148,13 @@ export class TickQueue {
 }
 
 /**
- * The sync status on a note, or nothing while all is well: "Offline – 3 Häkchen warten".
+ * The sync status on a note, or nothing while all is well: "Offline: 3 Häkchen warten".
  * `online` is what the browser says of its connection.
  */
 export function syncText(waitingCount: number, state: SyncState, online: boolean): string {
   const ticks = waitingCount === 1 ? "1 Häkchen wartet" : `${waitingCount} Häkchen warten`;
-  if (!online || state === "offline") return waitingCount > 0 ? `Offline – ${ticks}` : "Offline";
+  if (!online || state === "offline") return waitingCount > 0 ? `Offline: ${ticks}` : "Offline";
   if (waitingCount === 0 || state === "sending") return "";
-  if (state === "signed-out") return `${ticks} – bitte neu anmelden`;
+  if (state === "signed-out") return `${ticks}. Bitte neu anmelden.`;
   return ticks;
 }

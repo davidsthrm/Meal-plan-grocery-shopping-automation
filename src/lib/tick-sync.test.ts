@@ -207,8 +207,8 @@ describe("TickQueue", () => {
 
 describe("syncText", () => {
   it("says how many ticks wait while there is no connection", () => {
-    expect(syncText(3, "offline", true)).toBe("Offline – 3 Häkchen warten");
-    expect(syncText(1, "idle", false)).toBe("Offline – 1 Häkchen wartet");
+    expect(syncText(3, "offline", true)).toBe("Offline: 3 Häkchen warten");
+    expect(syncText(1, "idle", false)).toBe("Offline: 1 Häkchen wartet");
     expect(syncText(0, "idle", false)).toBe("Offline");
   });
 
@@ -218,7 +218,7 @@ describe("syncText", () => {
   });
 
   it("asks to sign in again when the login is gone", () => {
-    expect(syncText(2, "signed-out", true)).toBe("2 Häkchen warten – bitte neu anmelden");
+    expect(syncText(2, "signed-out", true)).toBe("2 Häkchen warten. Bitte neu anmelden.");
   });
 
   it("says that ticks wait when the server did not take them", () => {
