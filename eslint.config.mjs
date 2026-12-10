@@ -41,6 +41,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Worktrees of other branches on this machine, each with its own build output.
+    ".claude/worktrees/**",
   ]),
 ]);
 
