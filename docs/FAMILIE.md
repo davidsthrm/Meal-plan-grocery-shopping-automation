@@ -34,7 +34,7 @@ mit derselben E-Mail und demselben Passwort.
 Woche dabei.
 
 Im Laden geht das Abhaken auch ohne Netz: tippe auf **„Jetzt einkaufen“** und hake ab, was
-im Wagen liegt. Oben steht dann zum Beispiel „Offline – 3 Häkchen warten“. Sobald das
+im Wagen liegt. Oben steht dann zum Beispiel „Offline: 3 Häkchen warten“. Sobald das
 Handy wieder Netz hat, gehen die Häkchen von selbst raus, und alle anderen sehen sie.
 
 Ohne Netz geht nur das Abhaken. Neue Einträge schreiben oder etwas verschieben geht erst

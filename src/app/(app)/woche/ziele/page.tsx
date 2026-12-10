@@ -27,7 +27,7 @@ export default async function TargetsPage(props: PageProps<"/woche/ziele">) {
       {first && <p className="eyebrow mt-3">Bevor es losgeht</p>}
       <h1 className={`title ${first ? "mt-1" : "mt-3"}`}>Ziele der Woche</h1>
       <p className="mt-2 text-muted">
-        Wie oft soll es in einer Woche was geben? Die Vorschläge richten sich danach.
+        Wie oft es in einer Woche was geben soll. Die Vorschläge richten sich danach.
       </p>
       {one(params.fehler) === "1" && (
         <p role="alert" className="mt-4 rounded-lg bg-warn-soft px-4 py-3 font-semibold text-warn">

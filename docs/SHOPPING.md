@@ -757,7 +757,7 @@ The service worker, kept pages and forms without a connection: see [ARCHITECTURE
 - "Jetzt einkaufen" on a note opens the view for the shop (`StoreView`, a `<dialog>` over
   the whole screen; `#laden` opens it too): the note's lines by supermarket and kind of
   grocery, what is bought at the end (above), each row one large button to tick, how many
-  are ticked of how many, whether ticks wait for a connection ("Offline – 3 Häkchen
+  are ticked of how many, whether ticks wait for a connection ("Offline: 3 Häkchen
   warten", `SyncStatus`), and "Einkauf erledigt". The screen stays on while it is open (Wake Lock, where the browser has it).
 
 ## Export and PDF

@@ -466,7 +466,7 @@ export function CompleteNote<Line extends PageLine>({
   );
 }
 
-/** "Offline – 3 Häkchen warten", or nothing while every tick has arrived. */
+/** "Offline: 3 Häkchen warten", or nothing while every tick has arrived. */
 export function SyncStatus({ className = "" }: { className?: string }) {
   const { ticks, state } = useTicks();
   const online = useOnline();

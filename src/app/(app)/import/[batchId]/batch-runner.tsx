@@ -118,7 +118,7 @@ export function BatchRunner({ batchId, initial }: { batchId: string; initial: Ba
         ) : failed ? (
           <>
             <p className="font-semibold text-danger">Das Einlesen wurde unterbrochen.</p>
-            <p className="mt-1 text-muted">Nichts ist verloren. Was fertig war, bleibt fertig.</p>
+            <p className="mt-1 text-muted">Was fertig war, bleibt fertig.</p>
             <button
               type="button"
               className="btn btn-primary mt-3"

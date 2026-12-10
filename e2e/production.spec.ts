@@ -56,7 +56,7 @@ test("@production sign in, plan a meal, tick offline, and the family's data stay
   await page.reload();
   await expect(page.getByRole("status").filter({ hasText: "Offline:" })).toBeVisible();
   await page.getByRole("button", { name: "Milch: gekauft" }).click();
-  await expect(page.getByText("Offline – 1 Häkchen wartet")).toBeVisible();
+  await expect(page.getByText("Offline: 1 Häkchen wartet")).toBeVisible();
   await context.setOffline(false);
   await expect(page.getByText("Häkchen wartet")).toHaveCount(0, { timeout: 30_000 });
   await page.reload();
